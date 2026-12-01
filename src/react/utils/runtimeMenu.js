@@ -26,61 +26,6 @@ const normalizeRuntimeMenuItem = (menu = {}) => ({
   sortOrder: Number(menu?.sortOrder ?? menu?.sort_order ?? 0),
 });
 
-const ADMIN_RUNTIME_MENU_FALLBACK = [
-  {
-    id: 'admin-configuracoes',
-    label: 'Configuracoes',
-    icon: 'settings',
-    menus: [
-      {
-        id: 'menu_access',
-        menuKey: 'menu_access',
-        label: 'Menus por perfil',
-        route: 'MenuAccessConfigPage',
-        icon: 'list',
-        color: '#64748B',
-        sortOrder: 10,
-      },
-      {
-        id: 'test_results',
-        menuKey: 'test_results',
-        label: 'Resultados de testes',
-        route: 'TestsPlaygroundPage',
-        icon: 'clipboard',
-        color: '#0EA5E9',
-        sortOrder: 20,
-      },
-      {
-        id: 'tenancies',
-        menuKey: 'tenancies',
-        label: 'Tenancies',
-        route: 'TenanciesPage',
-        icon: 'server',
-        color: '#0F766E',
-        sortOrder: 25,
-      },
-      {
-        id: 'people_domains',
-        menuKey: 'people_domains',
-        label: 'Domínios',
-        route: 'PeopleDomainsPage',
-        icon: 'globe',
-        color: '#0EA5E9',
-        sortOrder: 30,
-      },
-      {
-        id: 'flowcharts',
-        menuKey: 'flowcharts',
-        label: 'Fluxogramas',
-        route: 'FlowchartsPage',
-        icon: 'git-branch',
-        color: '#0F766E',
-        sortOrder: 40,
-      },
-    ],
-  },
-];
-
 const cloneRuntimeMenuModules = modules =>
   (Array.isArray(modules) ? modules : []).map(module => ({
     ...module,
@@ -105,10 +50,7 @@ const resolveRuntimeModuleSortOrder = module => {
   return 0;
 };
 
-export const normalizeRuntimeMenuResponse = (
-  result,
-  {appType, allowFallback = true} = {},
-) => {
+export const normalizeRuntimeMenuResponse = result => {
   const modules =
     result?.response?.data?.modules ||
     result?.data?.modules ||
@@ -137,12 +79,6 @@ export const normalizeRuntimeMenuResponse = (
 
   if (normalizedModules.length > 0) {
     return normalizedModules;
-  }
-
-  const normalizedAppType = String(appType || '').trim().toUpperCase();
-
-  if (allowFallback && normalizedAppType === 'ADMIN') {
-    return cloneRuntimeMenuModules(ADMIN_RUNTIME_MENU_FALLBACK);
   }
 
   return [];
