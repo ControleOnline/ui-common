@@ -153,9 +153,9 @@ describe('runtimeMenu', () => {
     ).toEqual(['ToolbarPage']);
   });
 
-  it('does not invent a fallback menu for the manager app', () => {
+  it('does not invent a fallback menu for the admin app', () => {
     expect(
-      normalizeRuntimeMenuResponse({}, {appType: 'MANAGER'}),
+      normalizeRuntimeMenuResponse({}, {appType: 'ADMIN'}),
     ).toEqual([]);
   });
 
