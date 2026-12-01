@@ -26,127 +26,6 @@ const normalizeRuntimeMenuItem = (menu = {}) => ({
   sortOrder: Number(menu?.sortOrder ?? menu?.sort_order ?? 0),
 });
 
-const MANAGER_RUNTIME_MENU_FALLBACK = [
-  {
-    id: 'manager-financeiro',
-    label: 'Financeiro',
-    icon: 'dollar-sign',
-    menus: [
-      {
-        id: 'financial_hub',
-        menuKey: 'financial_hub',
-        label: 'Financeiro',
-        route: 'FinancialHubPage',
-        icon: 'dollar-sign',
-        color: '#0284C7',
-        sortOrder: 10,
-      },
-      {
-        id: 'income_statement',
-        menuKey: 'income_statement',
-        label: 'Demonstrativo de resultados',
-        route: 'IncomeStatement',
-        icon: 'bar-chart-2',
-        color: '#0F766E',
-        sortOrder: 15,
-      },
-    ],
-  },
-  {
-    id: 'manager-operacoes',
-    label: 'Operacoes',
-    icon: 'shopping-bag',
-    menus: [
-      {
-        id: 'orders',
-        menuKey: 'orders',
-        label: 'Pedidos',
-        route: 'OrderHistoryPage',
-        icon: 'shopping-bag',
-        color: '#0EA5E9',
-        sortOrder: 20,
-      },
-    ],
-  },
-  {
-    id: 'manager-comercial',
-    label: 'Comercial',
-    icon: 'users',
-    menus: [
-      {
-        id: 'products',
-        menuKey: 'products',
-        label: 'Produtos',
-        route: 'ProductsPage',
-        icon: 'package',
-        color: '#16A34A',
-        sortOrder: 25,
-      },
-      {
-        id: 'clients',
-        menuKey: 'clients',
-        label: 'Cadastro de clientes',
-        route: 'ClientsIndex',
-        icon: 'users',
-        color: '#16A34A',
-        sortOrder: 30,
-      },
-      {
-        id: 'providers',
-        menuKey: 'providers',
-        label: 'Fornecedores',
-        route: 'ProvidersIndex',
-        icon: 'truck',
-        color: '#EA580C',
-        sortOrder: 35,
-      },
-      {
-        id: 'franchisees',
-        menuKey: 'franchisees',
-        label: 'Cadastro de franquias',
-        route: 'FranchiseesIndex',
-        icon: 'map-pin',
-        color: '#0EA5E9',
-        sortOrder: 40,
-      },
-    ],
-  },
-  {
-    id: 'manager-configuracoes',
-    label: 'Configuracoes',
-    icon: 'settings',
-    menus: [
-      {
-        id: 'devices',
-        menuKey: 'devices',
-        label: 'Dispositivos',
-        route: 'DevicesIndex',
-        icon: 'credit-card',
-        color: '#e67e22',
-        sortOrder: 50,
-      },
-      {
-        id: 'configurator',
-        menuKey: 'configurator',
-        label: 'Configurador',
-        route: 'ConfiguratorPage',
-        icon: 'settings',
-        color: '#64748B',
-        sortOrder: 60,
-      },
-      {
-        id: 'product_showcases',
-        menuKey: 'product_showcases',
-        label: 'Vitrines de preços',
-        route: 'ProductShowcasesPage',
-        icon: 'grid',
-        color: '#0F766E',
-        sortOrder: 65,
-      },
-    ],
-  },
-];
-
 const ADMIN_RUNTIME_MENU_FALLBACK = [
   {
     id: 'admin-configuracoes',
@@ -261,10 +140,6 @@ export const normalizeRuntimeMenuResponse = (
   }
 
   const normalizedAppType = String(appType || '').trim().toUpperCase();
-
-  if (allowFallback && normalizedAppType === 'MANAGER') {
-    return cloneRuntimeMenuModules(MANAGER_RUNTIME_MENU_FALLBACK);
-  }
 
   if (allowFallback && normalizedAppType === 'ADMIN') {
     return cloneRuntimeMenuModules(ADMIN_RUNTIME_MENU_FALLBACK);
