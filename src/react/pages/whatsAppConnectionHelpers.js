@@ -56,7 +56,6 @@ export const normalizeConnection = item => {
         ? item?.status?.status || item?.status?.name
         : item?.status) || 'Pendente',
     statusIri: resolveStatusIri(item?.status),
-    type: item?.type || 'Nenhum',
     channel,
     provider: channel,
     phone: item?.phone || {},

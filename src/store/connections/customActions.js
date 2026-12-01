@@ -34,7 +34,6 @@ export const saveOfficialWhatsappConnection = ({ commit }, params = {}) => {
   const body = {
     name: params.name || `WA Oficial ${params.phoneNumberId || ""}`.trim().slice(0, 50),
     channel: "whatsapp_official",
-    type: params.type || "relationship",
     people: params.people,
     channelConfig: JSON.stringify({
       access_token: params.accessToken,
@@ -81,7 +80,6 @@ export const saveEmailConnection = ({ commit }, params = {}) => {
   const body = {
     name: params.name || `E-mail ${params.from_address || ''}`.trim(),
     channel: 'email',
-    type: params.type || 'support',
     people: params.people,
     channelConfig: JSON.stringify({
       from_address: params.from_address,
@@ -134,7 +132,6 @@ export const completeWhatsappEmbeddedSignup = ({ commit }, params = {}) => {
         waba_id: params.wabaId,
         phone_number_id: params.phoneNumberId,
         coexistence: !!params.coexistence,
-        type: params.type || null,
         connection: params.connection || null,
       },
     })
