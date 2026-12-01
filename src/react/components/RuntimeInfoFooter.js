@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -25,6 +25,7 @@ import styles from './RuntimeInfoFooter.styles';
 import RuntimeFooterMarqueeText from './RuntimeFooterMarqueeText';
 import resolveHomeFooterSpacing from './RuntimeInfoFooter.home.spacing';
 
+const ROTATION_INTERVAL_MS = 4000;
 const COMPACT_BREAKPOINT = 720;
 const MAX_INLINE_TEXT_LENGTH = 84;
 const FALLBACK_TEXT_COLOR = '#0f172a';
@@ -71,6 +72,7 @@ const RuntimeInfoFooter = ({
 }) => {
   const {width} = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [activeIndex, setActiveIndex] = useState(0);
   const allStores = useStores(state => state);
   const deviceConfigStore = useStore('device_config');
   const runtimeDebugStore = useStore('runtime_debug');
@@ -137,9 +139,10 @@ const RuntimeInfoFooter = ({
       }),
     [companyFooterText, primaryText],
   );
-  // Ticker: the text written by the user (company footer) comes first, then the
-  // system text (e.g. "web • MANAGER (ip) / v1.10.x"). Both scroll together,
-  // right to left, in a continuous loop (no more alternating between them).
+  // Mobile (native): ticker. The text written by the user (company footer) comes
+  // first, then the system text (e.g. "Android • MANAGER (ip) / v1.10.x"). Both
+  // scroll together, right to left, in a continuous loop.
+  // Web: no ticker; the entries alternate every ROTATION_INTERVAL_MS.
   const inlineText = useMemo(
     () => getRuntimeFooterTickerText({companyFooterText, primaryText}),
     [companyFooterText, primaryText],
@@ -215,12 +218,29 @@ const RuntimeInfoFooter = ({
       ? 0
       : Math.max(Number(insets.bottom) || 0, 16);
 
+  const isWeb = Platform.OS === 'web';
+  const shouldRotate = isWeb && !showDebugInfo && rotationEntries.length > 1;
+
+  useEffect(() => {
+    if (!shouldRotate) {
+      setActiveIndex(0);
+      return undefined;
+    }
+
+    const intervalId = setInterval(() => {
+      setActiveIndex(current => (current + 1) % rotationEntries.length);
+    }, ROTATION_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [rotationEntries.length, shouldRotate]);
+
   if (rotationEntries.length === 0 && !showDebugInfo) {
     return null;
   }
 
   const displayedText =
-    inlineText || primaryText || formatRuntimeFooterIdentifier(device?.id) || '';
+    (shouldRotate ? rotationEntries[activeIndex % rotationEntries.length] : inlineText) ||
+    primaryText || formatRuntimeFooterIdentifier(device?.id) || '';
   const backgroundColor = colors?.footerBackground;
   const homeSpacing = resolveHomeFooterSpacing(appearance, Platform.OS, insets.bottom);
   const borderColor = colors?.footerBorder;
@@ -266,7 +286,7 @@ const RuntimeInfoFooter = ({
             }
             color={textColor}
             opacity={1}
-            continuous
+            continuous={!isWeb}
             style={styles.primaryText}
             testID="runtime-footer-primary-text"
           />
