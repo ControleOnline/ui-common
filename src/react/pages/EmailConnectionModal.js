@@ -18,14 +18,10 @@ const FIELDS = [
   ['smtp_host', 'Servidor SMTP', 'smtp.gmail.com'],
   ['smtp_port', 'Porta SMTP', '587'],
 ];
-const TYPES = [
-  ['support', 'Suporte'],
-  ['relationship', 'Comercial'],
-];
 
 export default function EmailConnectionModal({visible, peopleIri, onClose, onSaved}) {
   const connectionsStore = useStore('connections');
-  const [form, setForm] = useState({imap_port: '993', smtp_port: '587', type: 'support'});
+  const [form, setForm] = useState({imap_port: '993', smtp_port: '587'});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = key => value => setForm(prev => ({...prev, [key]: value}));
@@ -40,7 +36,7 @@ export default function EmailConnectionModal({visible, peopleIri, onClose, onSav
     setError('');
     try {
       await connectionsStore.actions.saveEmailConnection({...form, people: peopleIri});
-      setForm({imap_port: '993', smtp_port: '587', type: 'support'});
+      setForm({imap_port: '993', smtp_port: '587'});
       onSaved?.();
     } catch (e) {
       setError(e?.message || 'Não foi possível salvar a conexão.');
@@ -59,13 +55,6 @@ export default function EmailConnectionModal({visible, peopleIri, onClose, onSav
             As respostas saem por este endereço.
           </Text>
           <ScrollView style={s.scroll}>
-            <View style={s.typeRow}>
-              {TYPES.map(([value, label]) => (
-                <TouchableOpacity key={value} onPress={() => set('type')(value)} style={[s.chip, form.type === value && s.chipActive]}>
-                  <Text style={[s.chipText, form.type === value && s.chipTextActive]}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
             {FIELDS.map(([key, label, placeholder]) => (
               <View key={key} style={s.field}>
                 <Text style={s.label}>{label}</Text>

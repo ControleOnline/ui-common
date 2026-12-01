@@ -20,6 +20,7 @@ import {
   buildOfficialProviderConfig,
 } from './whatsAppConnectionHelpers';
 import WhatsAppProviderForm from './WhatsAppProviderForm';
+import ConversationContextsCard from './ConversationContextsCard';
 import { isEmbeddedSignupSupported, launchEmbeddedSignup } from './whatsAppEmbeddedSignup';
 import {
   resolveThemePalette,
@@ -74,7 +75,6 @@ export default function WhatsAppConnectionPage() {
   const [accessToken, setAccessToken] = useState('');
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [apiVersion, setApiVersion] = useState('v22.0');
-  const [connectionType, setConnectionType] = useState('support');
   const [qrValue, setQrValue] = useState('');
   const [connectionStatus, setConnectionStatus] = useState('');
   const [lastRequestedPhone, setLastRequestedPhone] = useState('');
@@ -192,7 +192,6 @@ export default function WhatsAppConnectionPage() {
         accessToken: token,
         phoneNumberId: pnid,
         apiVersion: apiVersion || 'v22.0',
-        type: connectionType,
         people: peopleIri,
         name: `WhatsApp Oficial ${pnid}`,
       });
@@ -207,7 +206,7 @@ export default function WhatsAppConnectionPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [accessToken, phoneNumberId, apiVersion, connectionType, connectionsActions, peopleIri, loadConnections, showError, showSuccess]);
+  }, [accessToken, phoneNumberId, apiVersion, connectionsActions, peopleIri, loadConnections, showError, showSuccess]);
 
   // Meta Embedded Signup only runs in the browser (Facebook JS SDK popup).
   useEffect(() => {
@@ -236,7 +235,6 @@ export default function WhatsAppConnectionPage() {
       const response = await connectionsActions.completeWhatsappEmbeddedSignup({
         ...session,
         coexistence,
-        type: connectionType,
         people: peopleIri,
       });
       showSuccess(
@@ -254,7 +252,7 @@ export default function WhatsAppConnectionPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [embeddedSignupConfig, connectionsActions, connectionType, peopleIri, loadConnections, showError, showSuccess]);
+  }, [embeddedSignupConfig, connectionsActions, peopleIri, loadConnections, showError, showSuccess]);
 
   const handlePrimaryAction = useCallback(async () => {
     if (providerMode === PROVIDER_OFFICIAL) {
@@ -419,27 +417,13 @@ export default function WhatsAppConnectionPage() {
             onEmbeddedSignup={handleEmbeddedSignup}
           />
 
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-            {[['support', 'Suporte'], ['relationship', 'Comercial']].map(([value, label]) => (
-              <TouchableOpacity
-                key={value}
-                onPress={() => setConnectionType(value)}
-                style={{
-                  borderWidth: 1,
-                  borderColor: connectionType === value ? brandColors.primary : '#CBD5E1',
-                  backgroundColor: connectionType === value ? brandColors.primary : 'transparent',
-                  borderRadius: 14,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                }}>
-                <Text style={{ color: connectionType === value ? '#FFFFFF' : '#334155', fontSize: 12 }}>{label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          <Text style={styles.helperText}>
-            Sem IA configurada, as conversas deste numero vao para {connectionType === 'support' ? 'Suporte' : 'o CRM'}.
-            Com IA, ela atende primeiro e encaminha.
-          </Text>
+          <ConversationContextsCard
+            peopleIri={peopleIri}
+            styles={styles}
+            brandColors={brandColors}
+            showError={showError}
+            showSuccess={showSuccess}
+          />
           {providerMode === PROVIDER_OFFICIAL ? (
             <Text style={styles.helperText}>
               Webhook no app Meta: https://api.controleonline.com/webhook/whatsapp-cloud (campo messages).
@@ -515,10 +499,6 @@ export default function WhatsAppConnectionPage() {
                   <View style={styles.connectionMetaItem}>
                     <Text style={styles.connectionMetaLabel}>Telefone</Text>
                     <Text style={styles.connectionMetaValue}>{item.phoneLabel}</Text>
-                  </View>
-                  <View style={styles.connectionMetaItem}>
-                    <Text style={styles.connectionMetaLabel}>Tipo</Text>
-                    <Text style={styles.connectionMetaValue}>{item.type}</Text>
                   </View>
                 </View>
 
