@@ -3,10 +3,11 @@
  * - Fonte: evento `conversation_message` (status `received`) do websocket, o mesmo que atualiza as telas.
  * - Só no MANAGER e no CRM, para a empresa atual, quando a aba não está em foco.
  * - Notificação do navegador; a permissão é pedida no primeiro clique do usuário (o navegador exige um gesto).
- * - Com o navegador fechado, o aviso vem do push (Firebase), não daqui.
+ * - Com o navegador fechado, o aviso vem do push (Firebase): com a permissão concedida, este serviço
+ *   registra o token do navegador no device (utils/webPush) e a API envia para ele.
  */
-import {useEffect, useRef} from 'react';
-import {useStores} from '@store';
+import {useEffect, useRef, useState} from 'react';
+import {useStore, useStores} from '@store';
 import {app_type} from '@appType';
 import {
   conversationAlertContent,
@@ -14,6 +15,12 @@ import {
   idOf,
   isConversationAlert,
 } from '@controleonline/ui-common/src/react/utils/conversationAlert';
+import {
+  mergeWebPushToken,
+  peopleIdOf,
+  requestWebPushToken,
+  webPushNeedsSave,
+} from '@controleonline/ui-common/src/react/utils/webPush';
 
 const ALERT_APPS = ['MANAGER', 'CRM'];
 const MAX_SEEN = 300;
@@ -35,6 +42,11 @@ const ConversationAlertService = () => {
   const seenRef = useRef(new Set());
   const enabled = ALERT_APPS.includes(normalizeText(app_type).toUpperCase());
   const companyId = idOf(currentCompany?.id);
+  const {user} = useStore('auth').getters;
+  const deviceStore = useStore('device');
+  const {item: device} = deviceStore.getters;
+  const [permission, setPermission] = useState(() => webNotification()?.permission || 'default');
+  const peopleId = peopleIdOf(user);
 
   useEffect(() => {
     const Notification = webNotification();
@@ -44,7 +56,7 @@ const ConversationAlertService = () => {
     const ask = () => {
       document.removeEventListener('click', ask, true);
       try {
-        Notification.requestPermission();
+        Promise.resolve(Notification.requestPermission()).then(result => setPermission(result)).catch(() => {});
       } catch {
         // Navegadores antigos: segue sem alerta.
       }
@@ -80,6 +92,41 @@ const ConversationAlertService = () => {
       }
     });
   }, [companyId, enabled, websocketMessages]);
+
+  // Push com o navegador fechado: registra o token deste navegador no device (app-community#1766).
+  useEffect(() => {
+    if (!enabled || permission !== 'granted' || !peopleId) return undefined;
+    let cancelled = false;
+    const appKey = normalizeText(app_type).toLowerCase();
+    requestWebPushToken()
+      .then(token => {
+        const local = (() => {
+          try {
+            return JSON.parse(localStorage.getItem('device') || '{}');
+          } catch {
+            return {};
+          }
+        })();
+        const current = device?.id ? device : local;
+        if (cancelled || !token || !current?.id || !webPushNeedsSave(current?.metadata, appKey, token, peopleId)) return;
+        const metadata = mergeWebPushToken(current?.metadata, appKey, token, peopleId);
+        const next = {...current, metadata};
+        localStorage.setItem('device', JSON.stringify(next));
+        deviceStore?.actions?.setItem?.(next);
+        const entityId = normalizeText(current?.entityId || current?.apiId || current?.['@id']).replace(/\D+/g, '');
+        if (entityId) {
+          deviceStore?.actions
+            ?.save?.({id: entityId, device: current.device || current.id, alias: current.alias, metadata})
+            ?.catch?.(() => {});
+        }
+      })
+      .catch(() => {
+        // Sem suporte, bloqueado ou offline: segue só com o alerta da aba aberta.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, permission, peopleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };
