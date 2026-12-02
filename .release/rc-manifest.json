@@ -1,15 +1,14 @@
 {
-  "version": "1.2.140",
+  "version": "1.2.141",
   "rc": 1,
-  "branch": "rc/1.2.140-rc.1",
-  "baseMaster": "208f0d67142877d715cc1f2d7640cfafc8326451",
-  "baseTag": "v1.2.137",
+  "branch": "rc/1.2.141-rc.1",
+  "baseMaster": "37059521852cd73265e08e87f335a1473c6b3531",
+  "baseTag": "v1.2.140",
   "tasks": [
-    171,
-    180
+    1766
   ],
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "65e6c3f3245bc019e1ee8c97a1819bb3f6a311c8"
+    "ControleOnline/ui-common": "ae28b00d8f8b2737c7aa676dc8cce6efb34e1407"
   }
 }
