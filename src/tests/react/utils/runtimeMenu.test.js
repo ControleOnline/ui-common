@@ -153,106 +153,15 @@ describe('runtimeMenu', () => {
     ).toEqual(['ToolbarPage']);
   });
 
-  it('falls back to the manager core menu when the runtime menu is empty', () => {
-    const menus = normalizeRuntimeMenuResponse({}, {appType: 'MANAGER'});
-
-    expect(menus).toHaveLength(4);
-    expect(menus.map(module => module.label)).toEqual([
-      'Financeiro',
-      'Operacoes',
-      'Comercial',
-      'Configuracoes',
-    ]);
-    expect(menus[0].menus[0]).toMatchObject({
-      label: 'Financeiro',
-      menuKey: 'financial_hub',
-      route: 'FinancialHubPage',
-      menuType: 'home',
-    });
-    expect(menus[0].menus[1]).toMatchObject({
-      label: 'Demonstrativo de resultados',
-      menuKey: 'income_statement',
-      route: 'IncomeStatement',
-    });
-    expect(menus[1].menus[0]).toMatchObject({
-      label: 'Pedidos',
-      menuKey: 'orders',
-      route: 'OrderHistoryPage',
-    });
-    expect(menus[2].menus[0]).toMatchObject({
-      label: 'Produtos',
-      menuKey: 'products',
-      route: 'ProductsPage',
-    });
-    expect(menus[2].menus[1]).toMatchObject({
-      label: 'Cadastro de clientes',
-      menuKey: 'clients',
-      route: 'ClientsIndex',
-    });
-    expect(menus[2].menus[2]).toMatchObject({
-      label: 'Fornecedores',
-      menuKey: 'providers',
-      route: 'ProvidersIndex',
-    });
-    expect(menus[2].menus[3]).toMatchObject({
-      label: 'Cadastro de franquias',
-      menuKey: 'franchisees',
-      route: 'FranchiseesIndex',
-    });
-    expect(menus[3].menus.map(item => item.route)).toEqual([
-      'DevicesIndex',
-      'ConfiguratorPage',
-      'ProductShowcasesPage',
-    ]);
-  });
-
-  it('falls back to the admin starter menu when the runtime menu is empty', () => {
-    const menus = normalizeRuntimeMenuResponse({}, {appType: 'ADMIN'});
-
-    expect(menus).toHaveLength(1);
-    expect(menus[0].label).toBe('Configuracoes');
-    expect(menus[0].menus).toHaveLength(5);
-    expect(menus[0].menus[0]).toMatchObject({
-      label: 'Menus por perfil',
-      menuKey: 'menu_access',
-      route: 'MenuAccessConfigPage',
-      menuType: 'home',
-    });
-    expect(menus[0].menus[1]).toMatchObject({
-      label: 'Resultados de testes',
-      menuKey: 'test_results',
-      route: 'TestsPlaygroundPage',
-      menuType: 'home',
-    });
-    expect(menus[0].menus[2]).toMatchObject({
-      label: 'Tenancies',
-      menuKey: 'tenancies',
-      route: 'TenanciesPage',
-      menuType: 'home',
-    });
-    expect(menus[0].menus[3]).toMatchObject({
-      label: 'Domínios',
-      menuKey: 'people_domains',
-      route: 'PeopleDomainsPage',
-      menuType: 'home',
-    });
-    expect(menus[0].menus[4]).toMatchObject({
-      label: 'Fluxogramas',
-      menuKey: 'flowcharts',
-      route: 'FlowchartsPage',
-      menuType: 'home',
-    });
+  it('does not invent a fallback menu for the admin app', () => {
+    expect(
+      normalizeRuntimeMenuResponse({}, {appType: 'ADMIN'}),
+    ).toEqual([]);
   });
 
   it('does not invent a fallback menu for non-manager apps', () => {
     expect(
       normalizeRuntimeMenuResponse({}, {appType: 'SHOP'}),
-    ).toEqual([]);
-  });
-
-  it('can skip the manager fallback when requested', () => {
-    expect(
-      normalizeRuntimeMenuResponse({}, {appType: 'MANAGER', allowFallback: false}),
     ).toEqual([]);
   });
 });
