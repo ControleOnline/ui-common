@@ -1,0 +1,87 @@
+/*
+ * Alerta de novas mensagens dos chamados no navegador (app-community#1766).
+ * - Fonte: evento `conversation_message` (status `received`) do websocket, o mesmo que atualiza as telas.
+ * - Só no MANAGER e no CRM, para a empresa atual, quando a aba não está em foco.
+ * - Notificação do navegador; a permissão é pedida no primeiro clique do usuário (o navegador exige um gesto).
+ * - Com o navegador fechado, o aviso vem do push (Firebase), não daqui.
+ */
+import {useEffect, useRef} from 'react';
+import {useStores} from '@store';
+import {app_type} from '@appType';
+import {
+  conversationAlertContent,
+  conversationAlertKey,
+  idOf,
+  isConversationAlert,
+} from '@controleonline/ui-common/src/react/utils/conversationAlert';
+
+const ALERT_APPS = ['MANAGER', 'CRM'];
+const MAX_SEEN = 300;
+
+const normalizeText = value => String(value ?? '').trim();
+
+const webNotification = () =>
+  typeof globalThis !== 'undefined' ? globalThis.Notification : undefined;
+
+const isTabFocused = () => {
+  if (typeof document === 'undefined') return false;
+  if (document.visibilityState === 'hidden') return false;
+  return typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+};
+
+const ConversationAlertService = () => {
+  const websocketMessages = useStores(state => state?.websocket?.getters?.messages);
+  const currentCompany = useStores(state => state?.people?.getters?.currentCompany);
+  const seenRef = useRef(new Set());
+  const enabled = ALERT_APPS.includes(normalizeText(app_type).toUpperCase());
+  const companyId = idOf(currentCompany?.id);
+
+  useEffect(() => {
+    const Notification = webNotification();
+    if (!enabled || !Notification || Notification.permission !== 'default' || typeof document === 'undefined') {
+      return undefined;
+    }
+    const ask = () => {
+      document.removeEventListener('click', ask, true);
+      try {
+        Notification.requestPermission();
+      } catch {
+        // Navegadores antigos: segue sem alerta.
+      }
+    };
+    document.addEventListener('click', ask, true);
+    return () => document.removeEventListener('click', ask, true);
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled || !Array.isArray(websocketMessages)) return;
+    const Notification = webNotification();
+    const seen = seenRef.current;
+    websocketMessages.forEach(message => {
+      if (!isConversationAlert(message, companyId)) return;
+      const key = conversationAlertKey(message);
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (seen.size > MAX_SEEN) seen.delete(seen.values().next().value);
+      if (!Notification || Notification.permission !== 'granted' || isTabFocused()) return;
+      try {
+        const {title, body, tag} = conversationAlertContent(message);
+        const notification = new Notification(title, {body, tag, renotify: true});
+        notification.onclick = () => {
+          try {
+            globalThis.focus?.();
+            notification.close();
+          } catch {
+            // ignora
+          }
+        };
+      } catch {
+        // Sem permissão ou bloqueado pelo navegador.
+      }
+    });
+  }, [companyId, enabled, websocketMessages]);
+
+  return null;
+};
+
+export default ConversationAlertService;
