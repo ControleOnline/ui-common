@@ -25,6 +25,19 @@ import {resolveThemePalette} from '@controleonline/../../src/styles/branding';
 
 const DEFAULT_TYPES = {mediawiki: 'MediaWiki', wordpress: 'WordPress'};
 
+const FILTER_HELP = {
+  mediawiki: {
+    button: 'Carregar categorias',
+    empty: 'Nenhuma categoria marcada: a IA lê a wiki inteira.',
+    title: 'Categorias que entram na base',
+  },
+  wordpress: {
+    button: 'Carregar post types',
+    empty: 'Nenhum post type marcado: a IA lê páginas e posts.',
+    title: 'Post types que entram na base',
+  },
+};
+
 const TYPE_HELP = {
   mediawiki: {
     url: 'Endereço da wiki, ex.: https://ajuda.suaempresa.com',
@@ -46,6 +59,8 @@ const newSource = () => ({
   user: '',
   secret: '',
   enabled: true,
+  filters: [],
+  options: null,
   has_secret: false,
   secret_masked: null,
 });
@@ -121,7 +136,7 @@ export default function KnowledgeBaseConfigPage() {
       const res = await api.fetch('/mcp/chat/config', {params: {company_id: Number(companyId)}});
       const knowledge = res?.knowledge || {};
       setTypes(knowledge.types && Object.keys(knowledge.types).length ? knowledge.types : DEFAULT_TYPES);
-      setSources((knowledge.sources || []).map(s => ({...newSource(), ...s, secret: ''})));
+      setSources((knowledge.sources || []).map(s => ({...newSource(), ...s, filters: s.filters || [], secret: ''})));
     } catch (e) {
       showError(e?.message || 'Falha ao carregar a base de conhecimento');
     } finally {
@@ -137,6 +152,50 @@ export default function KnowledgeBaseConfigPage() {
 
   const update = (index, field, value) =>
     setSources(prev => prev.map((s, i) => (i === index ? {...s, [field]: value} : s)));
+
+  const [loadingOptions, setLoadingOptions] = useState(null);
+
+  const loadOptions = async index => {
+    const source = sources[index];
+    setLoadingOptions(index);
+    try {
+      const res = await api.post('/mcp/chat/knowledge/options', {
+        company_id: Number(companyId),
+        source: {
+          id: source.id,
+          type: source.type,
+          url: String(source.url || '').trim(),
+          user: String(source.user || '').trim(),
+          secret: String(source.secret || '').trim(),
+        },
+      });
+      const options = res?.options || [];
+      // Keep the chosen ones that the site no longer lists, so nothing is dropped silently.
+      const known = new Set(options.map(o => o.value));
+      const missing = (source.filters || []).filter(f => !known.has(f)).map(f => ({value: f, label: `${f} (não encontrado)`}));
+      update(index, 'options', [...options, ...missing]);
+    } catch (e) {
+      showError(e?.message || 'Falha ao carregar as opções da fonte');
+    } finally {
+      setLoadingOptions(null);
+    }
+  };
+
+  const toggleFilter = (index, value, on) =>
+    setSources(prev =>
+      prev.map((s, i) => {
+        if (i !== index) {
+          return s;
+        }
+        const current = new Set(s.filters || []);
+        if (on) {
+          current.add(value);
+        } else {
+          current.delete(value);
+        }
+        return {...s, filters: [...current]};
+      }),
+    );
 
   const save = useCallback(async () => {
     if (!companyId) {
@@ -159,6 +218,7 @@ export default function KnowledgeBaseConfigPage() {
           user: String(s.user || '').trim(),
           secret: String(s.secret || '').trim(),
           enabled: !!s.enabled,
+          filters: s.filters || [],
         })),
       });
       showSuccess('Base de conhecimento salva.');
@@ -215,7 +275,7 @@ export default function KnowledgeBaseConfigPage() {
               <View style={styles.picker}>
                 <Picker
                   selectedValue={source.type}
-                  onValueChange={v => update(index, 'type', v)}
+                  onValueChange={v => setSources(prev => prev.map((s, i) => (i === index ? {...s, type: v, filters: [], options: null} : s)))}
                   enabled={!saving}>
                   {Object.entries(types).map(([value, label]) => (
                     <Picker.Item key={value} label={label} value={value} />
@@ -265,6 +325,34 @@ export default function KnowledgeBaseConfigPage() {
                 editable={!saving}
               />
               <Text style={styles.helper}>{help.secret}</Text>
+
+              <Text style={styles.label}>{(FILTER_HELP[source.type] || FILTER_HELP.mediawiki).title}</Text>
+              {(source.filters || []).length === 0 ? (
+                <Text style={styles.helper}>{(FILTER_HELP[source.type] || FILTER_HELP.mediawiki).empty}</Text>
+              ) : (
+                <Text style={styles.helper}>Selecionados: {source.filters.join(', ')}</Text>
+              )}
+              {source.options ? (
+                source.options.length === 0 ? (
+                  <Text style={styles.helper}>A fonte não retornou opções.</Text>
+                ) : (
+                  source.options.map(option => (
+                    <View key={option.value} style={[styles.row, {marginTop: 6}]}>
+                      <Text style={[styles.helper, {flex: 1, marginTop: 0}]}>{option.label}</Text>
+                      <Switch
+                        value={(source.filters || []).includes(option.value)}
+                        onValueChange={v => toggleFilter(index, option.value, v)}
+                        disabled={saving}
+                      />
+                    </View>
+                  ))
+                )
+              ) : null}
+              <TouchableOpacity onPress={() => loadOptions(index)} disabled={saving || loadingOptions !== null}>
+                <Text style={styles.link}>
+                  {loadingOptions === index ? 'Carregando...' : (FILTER_HELP[source.type] || FILTER_HELP.mediawiki).button}
+                </Text>
+              </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => setSources(prev => prev.filter((_, i) => i !== index))}
