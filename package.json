@@ -1,12 +1,12 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.143",
+  "version": "1.2.144",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
   "main": "src/react/index.js",
   "scripts": {
-    "test": "npm run test:receita-federal && npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:device-detail-dependencies && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push",
+    "test": "npm run test:receita-federal && npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:device-detail-dependencies && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push && npm run test:ticket-manager",
     "test:conversation-alert": "node --test src/tests/react/utils/conversationAlert.test.js",
     "test:web-push": "node --test src/tests/react/utils/webPush.test.js",
     "test:receita-federal": "node --test src/tests/react/pages/receitaFederalIntegrationContract.test.mjs",
@@ -27,7 +27,8 @@
     "test:runtime-footer-platform": "node --test src/tests/react/components/RuntimeInfoFooter.platform.contract.test.mjs",
     "test:runtime-footer-marquee": "node --test src/tests/react/components/RuntimeFooterMarqueeText.test.js src/tests/react/components/RuntimeFooterMarqueeText.build.test.js",
     "test:device-detail-dependencies": "node --test src/tests/react/pages/deviceDetailLoaderDependencies.test.mjs",
-    "test:runtime-zoom": "node --test src/tests/react/utils/runtimeZoom.test.js"
+    "test:runtime-zoom": "node --test src/tests/react/utils/runtimeZoom.test.js",
+    "test:ticket-manager": "node --test src/tests/react/pages/ticketManagerIntegrationContract.test.mjs"
   },
   "devDependencies": {
     "c8": "^10.1.3",
