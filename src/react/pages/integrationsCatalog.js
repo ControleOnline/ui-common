@@ -123,6 +123,14 @@ export const INTEGRATION_LIST = [
     icon: 'cpu',
   },
   {
+    key: 'ai-knowledge-base',
+    label: 'Base de conhecimento (IA)',
+    route: 'KnowledgeBaseConfigPage',
+    routeParams: {},
+    accent: '#7C3AED',
+    icon: 'book-open',
+  },
+  {
     key: 'google-oauth',
     label: 'Google Login',
     route: 'IntegrationConfigPage',
