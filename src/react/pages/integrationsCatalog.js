@@ -130,6 +130,15 @@ export const INTEGRATION_LIST = [
     accent: '#7C3AED',
     icon: 'book-open',
   },
+  // AI answers in audio: voice, speed, cadence and personality (api-whisper#19).
+  {
+    key: 'ai-voice',
+    label: 'Voz da IA',
+    route: 'AiVoiceConfigPage',
+    routeParams: {},
+    accent: '#7C3AED',
+    icon: 'mic',
+  },
   // Ticket manager where the AI opens tasks (app-community#1819). The backend (api-platform-mcp
   // McpTicketManager) reads ai-ticket-manager and the private JSON configs TICKET_*.
   {
