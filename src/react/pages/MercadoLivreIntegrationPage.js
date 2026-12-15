@@ -23,6 +23,7 @@ import {
 } from '@controleonline/ui-layout/src/styles/branding';
 
 import styles from './IntegrationConfigPage.styles';
+import MercadoLivreInitialStockCard from './MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard';
 import {
   normalizeTextValue, isConnected, formatApiError, resolveFrontOAuthRedirectUri,
   replaceFrontOAuthStatus, formatOAuthStatusError,
@@ -391,6 +392,16 @@ export default function MercadoLivreIntegrationPage() {
               'Webhook indisponivel.'}
           </Text>
         </View>
+
+        {connected ? (
+          <MercadoLivreInitialStockCard
+            providerId={providerId}
+            accent={PROVIDER.button}
+            shadowStyle={shadowStyle}
+            showError={showError}
+            showSuccess={showSuccess}
+          />
+        ) : null}
 
         <View style={[styles.formCard, shadowStyle]}>
           <Text style={styles.cardTitle}>
