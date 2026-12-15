@@ -64,15 +64,25 @@ const webPushSupported = () =>
 // bundler from trying to resolve the URL.
 const importFromUrl = url => new Function('u', 'return import(u)')(url);
 
-/** Registers the service worker and returns the FCM token of this browser ('' when not possible). */
-const requestWebPushToken = async () => {
+/** getToken options: the project's Web Push certificate (public VAPID key) when configured. */
+const webPushTokenOptions = (registration, vapidKey) => {
+  const key = normalizeText(vapidKey);
+  return key ? {serviceWorkerRegistration: registration, vapidKey: key} : {serviceWorkerRegistration: registration};
+};
+
+/**
+ * Registers the service worker and returns the FCM token of this browser ('' when not possible).
+ * vapidKey is the public key of the Firebase Web Push certificate (env FIREBASE_WEB_VAPID_KEY);
+ * without it the SDK uses the default FCM key.
+ */
+const requestWebPushToken = async ({vapidKey} = {}) => {
   if (!webPushSupported() || globalThis.Notification.permission !== 'granted') return '';
   const registration = await globalThis.navigator.serviceWorker.register(SERVICE_WORKER_URL);
   const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
   const {initializeApp, getApps} = await importFromUrl(`${base}/firebase-app.js`);
   const {getMessaging, getToken} = await importFromUrl(`${base}/firebase-messaging.js`);
   const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_WEB_CONFIG);
-  return normalizeText(await getToken(getMessaging(app), {serviceWorkerRegistration: registration}));
+  return normalizeText(await getToken(getMessaging(app), webPushTokenOptions(registration, vapidKey)));
 };
 
 module.exports = {
@@ -85,4 +95,5 @@ module.exports = {
   webPushNeedsSave,
   webPushSupported,
   webPushTokenOf,
+  webPushTokenOptions,
 };
