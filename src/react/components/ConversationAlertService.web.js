@@ -9,6 +9,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {useStore, useStores} from '@store';
 import {app_type} from '@appType';
+import {env} from '@env';
 import {
   conversationAlertContent,
   conversationAlertKey,
@@ -98,7 +99,7 @@ const ConversationAlertService = () => {
     if (!enabled || permission !== 'granted' || !peopleId) return undefined;
     let cancelled = false;
     const appKey = normalizeText(app_type).toLowerCase();
-    requestWebPushToken()
+    requestWebPushToken({vapidKey: env?.FIREBASE_WEB_VAPID_KEY})
       .then(token => {
         const local = (() => {
           try {
