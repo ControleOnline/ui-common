@@ -17,16 +17,27 @@ import {
   isConversationAlert,
 } from '@controleonline/ui-common/src/react/utils/conversationAlert';
 import {
+  deviceEntityIdOf,
   mergeWebPushToken,
   peopleIdOf,
   requestWebPushToken,
   webPushNeedsSave,
+  webPushTarget,
+  webPushTokenOf,
 } from '@controleonline/ui-common/src/react/utils/webPush';
 
 const ALERT_APPS = ['MANAGER', 'CRM', 'ADMIN'];
 const MAX_SEEN = 300;
 
 const normalizeText = value => String(value ?? '').trim();
+
+const readLocalDevice = () => {
+  try {
+    return JSON.parse(localStorage.getItem('device') || '{}');
+  } catch {
+    return {};
+  }
+};
 
 const webNotification = () =>
   typeof globalThis !== 'undefined' ? globalThis.Notification : undefined;
@@ -95,31 +106,26 @@ const ConversationAlertService = () => {
   }, [companyId, enabled, websocketMessages]);
 
   // Push com o navegador fechado: registra o token deste navegador no device (app-community#1766).
+  // Só grava quando o aparelho já tem id na API e roda de novo quando o id aparece ou quando o token
+  // gravado some (o registro do aparelho pode regravar o metadata), ui-common#239.
+  const appKey = normalizeText(app_type).toLowerCase();
+  const entityId = deviceEntityIdOf(device) || deviceEntityIdOf(readLocalDevice());
+  const savedToken = webPushTokenOf(device?.metadata, appKey);
   useEffect(() => {
-    if (!enabled || permission !== 'granted' || !peopleId) return undefined;
+    if (!enabled || permission !== 'granted' || !peopleId || !entityId) return undefined;
     let cancelled = false;
-    const appKey = normalizeText(app_type).toLowerCase();
     requestWebPushToken({vapidKey: env?.FIREBASE_WEB_VAPID_KEY})
       .then(token => {
-        const local = (() => {
-          try {
-            return JSON.parse(localStorage.getItem('device') || '{}');
-          } catch {
-            return {};
-          }
-        })();
-        const current = device?.id ? device : local;
-        if (cancelled || !token || !current?.id || !webPushNeedsSave(current?.metadata, appKey, token, peopleId)) return;
+        const target = webPushTarget(device, readLocalDevice());
+        if (cancelled || !token || !target || !webPushNeedsSave(target.device?.metadata, appKey, token, peopleId)) return;
+        const current = target.device;
         const metadata = mergeWebPushToken(current?.metadata, appKey, token, peopleId);
         const next = {...current, metadata};
         localStorage.setItem('device', JSON.stringify(next));
         deviceStore?.actions?.setItem?.(next);
-        const entityId = normalizeText(current?.entityId || current?.apiId || current?.['@id']).replace(/\D+/g, '');
-        if (entityId) {
-          deviceStore?.actions
-            ?.save?.({id: entityId, device: current.device || current.id, alias: current.alias, metadata})
-            ?.catch?.(() => {});
-        }
+        deviceStore?.actions
+          ?.save?.({id: target.entityId, device: current.device || current.id, alias: current.alias, metadata})
+          ?.catch?.(() => {});
       })
       .catch(() => {
         // Sem suporte, bloqueado ou offline: segue só com o alerta da aba aberta.
@@ -127,7 +133,7 @@ const ConversationAlertService = () => {
     return () => {
       cancelled = true;
     };
-  }, [enabled, permission, peopleId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [enabled, permission, peopleId, entityId, savedToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };
