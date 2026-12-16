@@ -14,6 +14,7 @@ export const ML_ROUTINES = [
   'mercadolivre_fees_sync',
   'mercadolivre_full_replenishment_sync',
   'products_auto_manage',
+  'mercadolivre_purchases_cost',
 ];
 
 export const parseRoutines = value => {
