@@ -109,4 +109,5 @@ module.exports = {
   webPushSupported,
   webPushTokenOf,
   webPushTokenOptions,
+  withServerPushTokens,
 };
