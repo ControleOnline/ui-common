@@ -298,8 +298,8 @@ export const INTEGRATION_CONFIGS = {
     accent: '#166534',
     icon: 'file-text',
     description:
-      'Configuracoes fiscais por tipo de documento (NF-e, cupom, NFS-e, CT-e, pre-notas).',
-    saveLabel: 'Salvar configuracoes fiscais',
+      'Configurações fiscais por tipo de documento (NF-e, cupom, NFS-e, CT-e, pré-notas).',
+    saveLabel: 'Salvar configurações fiscais',
     requiredKeys: [
       'receita-federal-tax-regime',
       'receita-federal-certificate-file',
@@ -309,11 +309,11 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'general',
         label: 'Gerais',
-        description: 'Dados compartilhados pela empresa para emissao fiscal.',
+        description: 'Dados compartilhados pela empresa para emissão fiscal.',
         fields: [
           {
             key: 'receita-federal-tax-regime',
-            label: 'Regime tributario',
+            label: 'Regime tributário',
             type: 'select',
             options: [
               { value: '1', label: 'Simples Nacional' },
@@ -326,8 +326,8 @@ export const INTEGRATION_CONFIGS = {
             label: 'Ambiente SEFAZ',
             type: 'select',
             options: [
-              { value: '2', label: 'Homologacao' },
-              { value: '1', label: 'Producao' },
+              { value: '2', label: 'Homologação' },
+              { value: '1', label: 'Produção' },
             ],
           },
           {
@@ -346,7 +346,7 @@ export const INTEGRATION_CONFIGS = {
           },
           {
             key: 'receita-federal-state-registration',
-            label: 'Inscricao estadual',
+            label: 'Inscrição estadual',
             placeholder: 'IE do emitente',
           },
         ],
@@ -354,11 +354,11 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'nfe',
         label: 'NF-e (produtos)',
-        description: 'Nota Fiscal Eletronica modelo 55 — saida de mercadorias.',
+        description: 'Nota Fiscal Eletrônica modelo 55 — saída de mercadorias.',
         fields: [
           {
             key: 'receita-federal-nfe-serie',
-            label: 'Serie NF-e',
+            label: 'Série da NF-e',
             placeholder: 'Ex.: 1',
           },
         ],
@@ -366,19 +366,19 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'nfce',
         label: 'NFC-e / Cupom',
-        description: 'Cupom fiscal eletronico modelo 65 — consumidor final.',
+        description: 'Cupom fiscal eletrônico modelo 65 — consumidor final.',
         fields: [
           {
             key: 'receita-federal-nfce-serie',
-            label: 'Serie NFC-e',
+            label: 'Série da NFC-e',
             placeholder: 'Ex.: 1',
           },
         ],
       },
       {
         key: 'nfse',
-        label: 'NFS-e (servicos)',
-        description: 'Nota de servicos eletronica — prestacao de servicos.',
+        label: 'NFS-e (serviços)',
+        description: 'Nota de serviços eletrônica — prestação de serviços.',
         fields: [
           // NFS-e provider-specific fields are not supported by the current backend.
         ],
@@ -386,11 +386,11 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'cte',
         label: 'CT-e',
-        description: 'Conhecimento de Transporte Eletronico.',
+        description: 'Conhecimento de Transporte Eletrônico.',
         fields: [
           {
             key: 'receita-federal-cte-serie',
-            label: 'Serie CT-e',
+            label: 'Série do CT-e',
             placeholder: 'Ex.: 1',
           },
           {
@@ -405,7 +405,7 @@ export const INTEGRATION_CONFIGS = {
           },
           {
             key: 'receita-federal-mdfe-serie',
-            label: 'Serie MDF-e',
+            label: 'Série do MDF-e',
             placeholder: 'Ex.: 1',
           },
         ],
