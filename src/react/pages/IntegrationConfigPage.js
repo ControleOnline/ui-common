@@ -336,7 +336,7 @@ export default function IntegrationConfigPage({ route, embedded = false, fiscalT
             </View>
             <View style={styles.heroBadge}><Icon name={providerConfig.icon} size={22} color={providerConfig.accent} /></View>
           </View>
-        ) : <View style={[styles.embeddedHeader, shadowStyle]}><Text style={styles.embeddedTitle}>Configuracoes fiscais</Text></View>}
+        ) : <View style={[styles.embeddedHeader, shadowStyle]}><Text style={styles.embeddedTitle}>Configurações fiscais</Text></View>}
 
         {!embedded ? (
           <View style={[styles.statusCard, shadowStyle]}>
