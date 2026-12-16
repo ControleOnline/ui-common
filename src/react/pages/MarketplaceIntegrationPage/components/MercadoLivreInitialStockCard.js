@@ -1,124 +1,109 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {ActivityIndicator, Modal, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 
 import {api} from '@controleonline/ui-common/src/api';
 import {ConfirmModal} from '@controleonline/ui-common/src/react/components/ConfirmModal';
+import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 
-import styles from '../../IntegrationConfigPage.styles';
 import IntegrationJobsPanel from '../../../components/integrations/IntegrationJobsPanel';
 import useIntegrationJobs, {isJobRunning} from '../../../components/integrations/useIntegrationJobs';
 
-// "Estoque inicial" of the Mercado Livre integration (api-platform-integration#175, ui-common#200): three
-// numbered steps. 1) link an ERP warehouse to each ML stock (own warehouse; Full), 2) queue a preview,
-// 3) queue the load after confirming it. Every load is the new mark: only sales after it take stock out.
+// "Estoque inicial" of the Mercado Livre integration (api-platform-integration#175/#197, ui-common#200),
+// built from the approved prototype: 1) choose the ERP warehouse of each ML stock, 2) queue a preview
+// (read by location: the same product can have stock in Full and in the own warehouse), 3) queue the
+// load after confirming. Every load is the new mark: only sales after it take stock out.
 const TYPES = ['ml_stock_preview', 'ml_stock_load'];
 const tt = (type, key) => global.t?.t('configs', type, key);
 
 export const SLOTS = [
-  {key: 'own', type: 'sales', titleKey: 'ownWarehouse', hintKey: 'ownWarehouseHint', defaultNameKey: 'ownWarehouseDefaultName'},
-  {key: 'fulfillment', type: 'fulfillment', titleKey: 'fullWarehouse', hintKey: 'fullWarehouseHint', defaultNameKey: 'fullWarehouseDefaultName'},
+  {key: 'own', type: 'sales', labelKey: 'ownWarehouse', hintKey: 'ownWarehouseHint', defaultNameKey: 'ownWarehouseDefaultName', kindKey: 'ownWarehouseKind'},
+  {key: 'fulfillment', type: 'fulfillment', labelKey: 'fullWarehouse', hintKey: 'fullWarehouseHint', defaultNameKey: 'fullWarehouseDefaultName', kindKey: 'fullWarehouseKind'},
 ];
 
-const COLORS = {
-  text: '#0F172A',
-  muted: '#475569',
-  subtle: '#64748B',
-  border: '#CBD5E1',
-  line: '#E2E8F0',
-  disabled: '#94A3B8',
+export const DEFAULT_PALETTE = {
+  primary: '#7A3B1E',
+  text: '#3D2A1E',
+  textSecondary: '#7D6A5D',
+  border: '#E8DED6',
 };
 
 const formatDate = value => {
   if (!value) return '';
   const date = new Date(String(value).replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
 };
 
-/** Warehouse type shown to people: "sales" → galpão próprio, "fulfillment" → Full (translated). */
-export const inventoryTypeLabel = type => tt('ml_stock', type === 'fulfillment' ? 'typeFulfillment' : 'typeOwn');
-
-export const inventoryLabel = inventory =>
-  inventory ? `${inventory.name} (${inventoryTypeLabel(inventory.type)})` : '';
-
-/** Why a step button is disabled (null = enabled). */
-export const stepBlockers = ({selection, mapping, dirty, running, previewReady}) => {
+/** Why each step is blocked (null = available). Keys are translation keys of the ml_stock type. */
+export const stepState = ({selection, mapping, dirty, running, previewReady}) => {
   const complete = Boolean(selection.own && selection.fulfillment);
   const same = complete && String(selection.own) === String(selection.fulfillment);
+  const saved = Boolean(mapping) && !dirty;
   return {
-    save: !complete ? 'chooseBothWarehouses' : same ? 'sameWarehouse' : !dirty ? 'linkSaved' : null,
-    preview: !mapping || dirty ? 'saveLinkFirst' : running ? 'waitRunning' : null,
-    sync: !mapping || dirty ? 'saveLinkFirst' : running ? 'waitRunning' : !previewReady ? 'previewFirst' : null,
+    save: !complete ? 'chooseBothWarehouses' : same ? 'sameWarehouse' : null,
+    saved,
+    preview: !saved ? 'saveWarehousesFirst' : running ? 'waitRunning' : null,
+    sync: !saved ? 'saveWarehousesFirst' : running ? 'waitRunning' : !previewReady ? 'previewFirst' : null,
   };
 };
 
 export const describeStockResult = job => {
   const result = job?.result;
   if (!result || job.state !== 'done') return '';
-  const products = result.products || {};
-  const units = result.units || {};
-  const parts = [
-    `${tt('ml_stock', 'typeOwn')}: ${products.own ?? 0} ${tt('ml_stock', 'productsShort')}, ${units.own ?? 0} ${tt('ml_stock', 'unitsShort')}`,
-    `${tt('ml_stock', 'typeFulfillment')}: ${products.fulfillment ?? 0} ${tt('ml_stock', 'productsShort')}, ${units.fulfillment ?? 0} ${tt('ml_stock', 'unitsShort')}`,
-    `${result.changed ?? 0} ${tt('ml_stock', 'changeShort')}`,
-  ];
-  return parts.join(' · ');
+  return `${result.changed ?? 0} ${tt('ml_stock', 'willChangeShort')}`;
 };
 
-function StepHeader({number, title, text}) {
+function StepTitle({number, title, enabled, palette}) {
   return (
-    <View style={{gap: 4}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
-        <View style={{width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.text, alignItems: 'center', justifyContent: 'center'}}>
-          <Text style={{color: '#FFFFFF', fontWeight: '700'}}>{number}</Text>
-        </View>
-        <Text style={{fontSize: 16, fontWeight: '700', color: COLORS.text}}>{title}</Text>
-      </View>
-      <Text style={{marginLeft: 38, fontSize: 13, lineHeight: 19, color: COLORS.muted}}>{text}</Text>
-    </View>
-  );
-}
-
-function StepButton({label, icon, onPress, blocker, busy = false, primary = true}) {
-  const disabled = Boolean(blocker) || busy;
-  return (
-    <View style={{marginLeft: 38, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12}}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityState={{disabled}}
-        disabled={disabled}
-        activeOpacity={0.9}
-        onPress={onPress}
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+      <View
         style={{
-          minHeight: 44,
-          paddingHorizontal: 18,
-          borderRadius: 10,
-          flexDirection: 'row',
+          width: 28,
+          height: 28,
+          borderRadius: 14,
           alignItems: 'center',
-          gap: 8,
-          borderWidth: 1,
-          borderColor: disabled ? COLORS.disabled : COLORS.text,
-          backgroundColor: primary ? (disabled ? COLORS.disabled : COLORS.text) : '#FFFFFF',
+          justifyContent: 'center',
+          backgroundColor: enabled ? palette.primary : withOpacity(palette.primary, 0.35),
         }}>
-        {busy ? (
-          <ActivityIndicator color={primary ? '#FFFFFF' : COLORS.text} />
-        ) : (
-          <Icon name={icon} size={16} color={primary ? '#FFFFFF' : disabled ? COLORS.disabled : COLORS.text} />
-        )}
-        <Text style={{fontWeight: '700', color: primary ? '#FFFFFF' : disabled ? COLORS.disabled : COLORS.text}}>{label}</Text>
-      </TouchableOpacity>
-      {blocker && blocker !== 'linkSaved' ? (
-        <Text style={{fontSize: 12, color: COLORS.subtle, flexShrink: 1}}>{tt('ml_stock', blocker)}</Text>
-      ) : null}
-      {blocker === 'linkSaved' ? (
-        <Text style={{fontSize: 12, color: '#166534', flexShrink: 1}}>{tt('ml_stock', 'linkSaved')}</Text>
-      ) : null}
+        <Text style={{color: '#FFFFFF', fontSize: 14, fontWeight: '700'}}>{number}</Text>
+      </View>
+      <Text style={{fontSize: 16, fontWeight: '600', color: palette.text}}>{title}</Text>
     </View>
   );
 }
 
-function NewWarehouseModal({slot, visible, saving, onCancel, onCreate}) {
+function ActionButton({label, onPress, disabled = false, busy = false, outline = false, palette}) {
+  const color = disabled ? withOpacity(palette.primary, 0.35) : palette.primary;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{disabled: disabled || busy}}
+      disabled={disabled || busy}
+      activeOpacity={0.9}
+      onPress={onPress}
+      style={{
+        minHeight: 44,
+        paddingHorizontal: 20,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: outline ? 1 : 0,
+        borderColor: color,
+        backgroundColor: outline ? '#FFFFFF' : color,
+      }}>
+      {busy ? (
+        <ActivityIndicator color={outline ? palette.primary : '#FFFFFF'} />
+      ) : (
+        <Text style={{fontSize: 14, fontWeight: '600', color: outline ? color : '#FFFFFF'}}>{label}</Text>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+function NewWarehouseModal({slot, visible, saving, onCancel, onCreate, palette}) {
   const [name, setName] = useState('');
   useEffect(() => {
     if (visible && slot) setName(tt('ml_stock', slot.defaultNameKey));
@@ -126,46 +111,40 @@ function NewWarehouseModal({slot, visible, saving, onCancel, onCreate}) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={{flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', alignItems: 'center', justifyContent: 'center', padding: 16}}>
-        <View style={{backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20, width: '100%', maxWidth: 420, gap: 12}}>
-          <Text style={{fontSize: 18, fontWeight: '700', color: COLORS.text}}>{tt('ml_stock', 'newWarehouse')}</Text>
-          <Text style={{fontSize: 13, fontWeight: '600', color: COLORS.text}}>{tt('ml_stock', 'warehouseName')}</Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            autoFocus
-            accessibilityLabel={tt('ml_stock', 'warehouseName')}
-            style={{minHeight: 44, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, color: COLORS.text}}
-          />
-          {slot ? (
-            <Text style={{fontSize: 12, color: COLORS.subtle}}>
-              {tt('ml_stock', 'warehouseType')}: {inventoryTypeLabel(slot.type)}
+      <View style={{flex: 1, backgroundColor: 'rgba(61,42,30,0.35)', alignItems: 'center', justifyContent: 'center', padding: 24}}>
+        <View
+          accessibilityRole="dialog"
+          accessibilityLabel={tt('ml_stock', 'newWarehouse')}
+          style={{backgroundColor: '#FFFFFF', borderRadius: 12, padding: 24, width: '100%', maxWidth: 420, gap: 16}}>
+          <Text style={{fontSize: 18, fontWeight: '700', color: palette.text}}>{tt('ml_stock', 'newWarehouse')}</Text>
+          <View style={{gap: 6}}>
+            <Text nativeID="ml-new-warehouse-name" style={{fontSize: 14, fontWeight: '600', color: palette.text}}>
+              {tt('ml_stock', 'warehouseName')}
             </Text>
-          ) : null}
-          <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 4}}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              autoFocus
+              accessibilityLabelledBy="ml-new-warehouse-name"
+              accessibilityLabel={tt('ml_stock', 'warehouseName')}
+              style={{minHeight: 44, borderWidth: 1, borderColor: palette.border, borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: palette.text}}
+            />
+          </View>
+          {slot ? <Text style={{fontSize: 13, color: palette.textSecondary}}>{tt('ml_stock', slot.kindKey)}</Text> : null}
+          <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 8}}>
             <TouchableOpacity
               accessibilityRole="button"
               onPress={onCancel}
-              style={{minHeight: 44, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, justifyContent: 'center'}}>
-              <Text style={{color: COLORS.text}}>{global.t?.t('confirmModal', 'button', 'cancel')}</Text>
+              style={{minHeight: 44, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: palette.border, justifyContent: 'center'}}>
+              <Text style={{fontSize: 14, color: palette.text}}>{global.t?.t('confirmModal', 'button', 'cancel')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              disabled={saving || !name.trim()}
+            <ActionButton
+              label={tt('ml_stock', 'createAndSelect')}
               onPress={() => onCreate(name.trim())}
-              style={{
-                minHeight: 44,
-                paddingHorizontal: 16,
-                borderRadius: 10,
-                justifyContent: 'center',
-                backgroundColor: saving || !name.trim() ? COLORS.disabled : COLORS.text,
-              }}>
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={{color: '#FFFFFF', fontWeight: '700'}}>{tt('ml_stock', 'createAndSelect')}</Text>
-              )}
-            </TouchableOpacity>
+              disabled={!name.trim()}
+              busy={saving}
+              palette={palette}
+            />
           </View>
         </View>
       </View>
@@ -173,54 +152,44 @@ function NewWarehouseModal({slot, visible, saving, onCancel, onCreate}) {
   );
 }
 
-function PreviewTable({result, inventories, mapping}) {
-  const byId = id => inventories.find(inventory => String(inventory.id) === String(id));
+function PreviewTable({result, inventories, mapping, palette}) {
+  const nameOf = id => inventories.find(inventory => String(inventory.id) === String(id))?.name;
   const products = result?.products || {};
   const units = result?.units || {};
-  const changed = result?.changed_by_type || null;
-  const rows = SLOTS.map(slot => ({
-    key: slot.key,
-    label: inventoryLabel(byId(mapping?.[slot.key])) || inventoryTypeLabel(slot.type),
-    products: products[slot.key] ?? 0,
-    units: units[slot.key] ?? 0,
-    changed: changed ? changed[slot.key] ?? 0 : null,
-  }));
-  const cell = {flex: 1, paddingVertical: 8, paddingHorizontal: 6, fontSize: 14, color: COLORS.text, textAlign: 'right'};
-  const head = {...cell, fontSize: 12, color: COLORS.muted, fontWeight: '600'};
-  const first = {flex: 2.4, textAlign: 'left'};
+  const changed = result?.changed_by_type || {};
+  const cell = {flex: 1, paddingVertical: 10, paddingHorizontal: 14, fontSize: 14, color: palette.text, textAlign: 'right'};
+  const first = {flex: 2, textAlign: 'left'};
+  const head = {fontWeight: '600'};
+  const unlinked = Number(result?.unlinked_listings || 0);
 
   return (
-    <View style={{marginLeft: 38, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, overflow: 'hidden'}}>
-      <View style={{flexDirection: 'row', backgroundColor: '#F8FAFC'}}>
-        <Text style={[head, first]}>{tt('ml_stock', 'columnWarehouse')}</Text>
-        <Text style={head}>{tt('ml_stock', 'columnProducts')}</Text>
-        <Text style={head}>{tt('ml_stock', 'columnUnits')}</Text>
-        <Text style={head}>{tt('ml_stock', 'columnChange')}</Text>
-      </View>
-      {rows.map(row => (
-        <View key={row.key} style={{flexDirection: 'row', borderTopWidth: 1, borderTopColor: COLORS.line}}>
-          <Text style={[cell, first]}>{row.label}</Text>
-          <Text style={cell}>{row.products}</Text>
-          <Text style={cell}>{row.units}</Text>
-          <Text style={cell}>{row.changed ?? '—'}</Text>
+    <View style={{gap: 12}}>
+      <View style={{borderWidth: 1, borderColor: palette.border, borderRadius: 10, overflow: 'hidden'}}>
+        <View style={{flexDirection: 'row', backgroundColor: withOpacity(palette.border, 0.35)}}>
+          <Text style={[cell, first, head]}>{tt('ml_stock', 'columnWarehouse')}</Text>
+          <Text style={[cell, head]}>{tt('ml_stock', 'columnProducts')}</Text>
+          <Text style={[cell, head]}>{tt('ml_stock', 'columnUnits')}</Text>
+          <Text style={[cell, head]}>{tt('ml_stock', 'columnWillChange')}</Text>
         </View>
-      ))}
-      <View style={{flexDirection: 'row', borderTopWidth: 1, borderTopColor: COLORS.line}}>
-        <Text style={[cell, first, {fontWeight: '700'}]}>{tt('ml_stock', 'total')}</Text>
-        <Text style={[cell, {fontWeight: '700'}]}>{rows.reduce((sum, row) => sum + row.products, 0)}</Text>
-        <Text style={[cell, {fontWeight: '700'}]}>{rows.reduce((sum, row) => sum + row.units, 0)}</Text>
-        <Text style={[cell, {fontWeight: '700'}]}>{result?.changed ?? 0}</Text>
+        {SLOTS.map(slot => (
+          <View key={slot.key} style={{flexDirection: 'row', borderTopWidth: 1, borderTopColor: palette.border}}>
+            <Text style={[cell, first]}>{nameOf(mapping?.[slot.key]) || tt('ml_stock', slot.labelKey)}</Text>
+            <Text style={cell}>{products[slot.key] ?? 0}</Text>
+            <Text style={cell}>{units[slot.key] ?? 0}</Text>
+            <Text style={cell}>{changed[slot.key] ?? 0}</Text>
+          </View>
+        ))}
       </View>
-      {result?.both_locations ? (
-        <Text style={{padding: 8, fontSize: 12, color: COLORS.subtle, borderTopWidth: 1, borderTopColor: COLORS.line}}>
-          {tt('ml_stock', 'bothLocations')}: {result.both_locations}
-        </Text>
-      ) : null}
+      <Text style={{fontSize: 13, color: palette.textSecondary}}>
+        {`${result?.both_locations ?? 0} ${tt('ml_stock', 'bothLocations')} `}
+        {unlinked > 0 ? `${unlinked} ${tt('ml_stock', 'unlinkedListings')}` : tt('ml_stock', 'noUnlinkedListings')}
+      </Text>
     </View>
   );
 }
 
-export default function MercadoLivreInitialStockCard({providerId, shadowStyle, showError, showSuccess}) {
+export default function MercadoLivreInitialStockCard({providerId, palette: paletteProp, showError, showSuccess}) {
+  const palette = {...DEFAULT_PALETTE, ...(paletteProp || {})};
   const [setup, setSetup] = useState(null);
   const [selection, setSelection] = useState({own: '', fulfillment: ''});
   const [saving, setSaving] = useState(false);
@@ -238,13 +207,10 @@ export default function MercadoLivreInitialStockCard({providerId, shadowStyle, s
     });
   }, []);
 
-  const loadSetup = useCallback(async () => {
+  const fetchSetup = useCallback(async () => {
     if (!providerId) return null;
     try {
-      const response = await api.fetch('/marketplace/integrations/mercadolivre/stock/setup', {
-        params: {provider_id: providerId},
-      });
-      return response;
+      return await api.fetch('/marketplace/integrations/mercadolivre/stock/setup', {params: {provider_id: providerId}});
     } catch (error) {
       showError?.(error?.message || tt('ml_stock', 'loadError'));
       return null;
@@ -252,214 +218,185 @@ export default function MercadoLivreInitialStockCard({providerId, shadowStyle, s
   }, [providerId, showError]);
 
   useEffect(() => {
-    loadSetup().then(response => response && applySetup(response));
-  }, [loadSetup, applySetup]);
+    fetchSetup().then(response => response && applySetup(response));
+  }, [fetchSetup, applySetup]);
 
   const lastLoadJob = jobs.find(job => job.type === 'ml_stock_load');
   useEffect(() => {
-    if (lastLoadJob?.state === 'done') loadSetup().then(response => response && applySetup(response));
-  }, [lastLoadJob?.id, lastLoadJob?.state, loadSetup, applySetup]);
+    if (lastLoadJob?.state === 'done') fetchSetup().then(response => response && applySetup(response));
+  }, [lastLoadJob?.id, lastLoadJob?.state, fetchSetup, applySetup]);
 
   const inventories = Array.isArray(setup?.inventories) ? setup.inventories : [];
   const mapping = setup?.mapping || null;
-  const lastLoad = setup?.last_load || null;
   const running = jobs.some(isJobRunning);
   const lastPreview = jobs.find(job => job.type === 'ml_stock_preview');
+  const previewRunning = Boolean(lastPreview && isJobRunning(lastPreview));
   const previewReady =
     lastPreview?.state === 'done' && (!lastLoadJob || Number(lastPreview.id) > Number(lastLoadJob.id));
   const dirty =
     String(selection.own || '') !== String(mapping?.own || '') ||
     String(selection.fulfillment || '') !== String(mapping?.fulfillment || '');
-  const blockers = stepBlockers({selection, mapping, dirty, running, previewReady});
+  const steps = stepState({selection, mapping, dirty, running, previewReady});
 
   const saveMapping = useCallback(async () => {
     setSaving(true);
     try {
       const response = await api.fetch('/marketplace/integrations/mercadolivre/stock/setup', {
         method: 'POST',
-        body: {
-          provider_id: providerId,
-          own_inventory_id: selection.own,
-          fulfillment_inventory_id: selection.fulfillment,
-        },
+        body: {provider_id: providerId, own_inventory_id: selection.own, fulfillment_inventory_id: selection.fulfillment},
       });
-      if (response?.success === false) {
-        throw {error: response.error};
-      }
+      if (response?.success === false) throw {error: response.error};
       applySetup(response);
-      showSuccess?.(tt('ml_stock', 'linkSavedToast'));
     } catch (error) {
-      const code = error?.error || error?.message;
-      showError?.(code === 'same_inventory' ? tt('ml_stock', 'sameWarehouse') : tt('ml_stock', 'saveError'));
+      showError?.(tt('ml_stock', (error?.error || error?.message) === 'same_inventory' ? 'sameWarehouse' : 'saveError'));
     } finally {
       setSaving(false);
     }
-  }, [applySetup, providerId, selection, showError, showSuccess]);
+  }, [applySetup, providerId, selection, showError]);
 
   const createWarehouse = useCallback(
     async name => {
       const slot = creatingFor;
-      if (!slot) return;
+      if (!slot || !name) return;
       setCreating(true);
       try {
         const created = await api.fetch('/inventories', {
           method: 'POST',
           body: {inventory: name, type: slot.type, people: `/people/${providerId}`},
         });
-        const response = await loadSetup();
-        if (response) {
-          setSetup(response);
-        }
-        if (created?.id) {
-          setSelection(current => ({...current, [slot.key]: String(created.id)}));
-        }
+        const response = await fetchSetup();
+        if (response) setSetup(response);
+        if (created?.id) setSelection(current => ({...current, [slot.key]: String(created.id)}));
         setCreatingFor(null);
-        showSuccess?.(tt('ml_stock', 'warehouseCreated'));
       } catch (error) {
         showError?.(error?.message || tt('ml_stock', 'createError'));
       } finally {
         setCreating(false);
       }
     },
-    [creatingFor, loadSetup, providerId, showError, showSuccess],
+    [creatingFor, fetchSetup, providerId, showError],
   );
 
-  const queuePreview = useCallback(async () => {
-    setQueueing(true);
-    try {
-      await api.fetch('/marketplace/integrations/mercadolivre/stock/initial/preview', {
-        method: 'POST',
-        body: {provider_id: providerId},
-      });
-      await refresh();
-      showSuccess?.(tt('ml_stock', 'previewQueued'));
-    } catch (error) {
-      showError?.(error?.message || tt('ml_stock', 'previewError'));
-    } finally {
-      setQueueing(false);
-    }
-  }, [providerId, refresh, showError, showSuccess]);
+  const enqueue = useCallback(
+    async (path, body, errorKey) => {
+      setQueueing(true);
+      try {
+        await api.fetch(path, {method: 'POST', body: {provider_id: providerId, ...body}});
+        await refresh();
+      } catch (error) {
+        showError?.(error?.message || tt('ml_stock', errorKey));
+      } finally {
+        setQueueing(false);
+      }
+    },
+    [providerId, refresh, showError],
+  );
 
-  const queueLoad = useCallback(async () => {
-    setConfirmVisible(false);
-    setQueueing(true);
-    try {
-      await api.fetch('/marketplace/integrations/mercadolivre/stock/initial/apply', {
-        method: 'POST',
-        body: {provider_id: providerId, confirm: true},
-      });
-      await refresh();
-      showSuccess?.(tt('ml_stock', 'syncQueued'));
-    } catch (error) {
-      showError?.(error?.message || tt('ml_stock', 'syncError'));
-    } finally {
-      setQueueing(false);
-    }
-  }, [providerId, refresh, showError, showSuccess]);
-
-  const confirmMessage = useMemo(() => {
-    const result = lastPreview?.result || {};
-    return [
-      `${result.changed ?? 0} ${tt('ml_stock', 'confirmChanges')}`,
-      describeStockResult(lastPreview),
-      tt('ml_stock', 'confirmSnapshot'),
-      tt('ml_stock', 'confirmMark'),
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-  }, [lastPreview]);
+  const syncHint = steps.sync ? tt('ml_stock', steps.sync) : tt('ml_stock', 'confirmBeforeWriting');
+  const previewHint = steps.preview ? tt('ml_stock', steps.preview) : tt('ml_stock', 'previewTakesMoments');
 
   const renderSlot = slot => (
-    <View
-      key={slot.key}
-      style={{marginLeft: 38, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 12, gap: 8}}>
-      <View style={{gap: 2}}>
-        <Text nativeID={`ml-stock-${slot.key}`} style={{fontSize: 14, fontWeight: '700', color: COLORS.text}}>
-          {tt('ml_stock', slot.titleKey)}
-        </Text>
-        <Text style={{fontSize: 12, color: COLORS.subtle}}>{tt('ml_stock', slot.hintKey)}</Text>
-      </View>
-      <View style={{flexDirection: 'row', gap: 8, alignItems: 'center'}}>
-        <View style={{flex: 1, minHeight: 44, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, justifyContent: 'center', overflow: 'hidden'}}>
+    <View key={slot.key} style={{flexGrow: 1, flexShrink: 1, flexBasis: 260, minWidth: 0, gap: 6}}>
+      <Text nativeID={`ml-stock-${slot.key}`} style={{fontSize: 14, fontWeight: '600', color: palette.text}}>
+        {tt('ml_stock', slot.labelKey)}
+      </Text>
+      <Text style={{fontSize: 13, color: palette.textSecondary}}>{tt('ml_stock', slot.hintKey)}</Text>
+      <View style={{flexDirection: 'row', gap: 8}}>
+        <View style={{flex: 1, minWidth: 0, height: 44, borderWidth: 1, borderColor: palette.border, borderRadius: 8, justifyContent: 'center', overflow: 'hidden', backgroundColor: '#FFFFFF'}}>
           <Picker
-            accessibilityLabel={tt('ml_stock', slot.titleKey)}
+            accessibilityLabel={tt('ml_stock', slot.labelKey)}
             selectedValue={selection[slot.key] || ''}
             onValueChange={value => setSelection(current => ({...current, [slot.key]: value ? String(value) : ''}))}
-            style={{minHeight: 42, borderWidth: 0, paddingHorizontal: 8, backgroundColor: 'transparent', color: COLORS.text}}>
+            style={{height: 42, borderWidth: 0, paddingHorizontal: 12, backgroundColor: 'transparent', color: palette.text, fontSize: 14}}>
             <Picker.Item label={tt('ml_stock', 'selectWarehouse')} value="" />
             {inventories.map(inventory => (
-              <Picker.Item key={inventory.id} label={inventoryLabel(inventory)} value={String(inventory.id)} />
+              <Picker.Item key={inventory.id} label={inventory.name} value={String(inventory.id)} />
             ))}
           </Picker>
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={`${tt('ml_stock', 'newWarehouse')}: ${tt('ml_stock', slot.titleKey)}`}
+          accessibilityLabel={`${tt('ml_stock', 'createWarehouseFor')} ${tt('ml_stock', slot.labelKey)}`}
           onPress={() => setCreatingFor(slot)}
-          style={{width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center'}}>
-          <Icon name="plus" size={20} color={COLORS.text} />
+          style={{width: 44, height: 44, borderRadius: 8, borderWidth: 1, borderColor: palette.border, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF'}}>
+          <Icon name="plus" size={18} color={palette.primary} />
         </TouchableOpacity>
       </View>
     </View>
   );
 
+  const section = {borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 20, gap: 12};
+  const indent = {paddingLeft: 40};
+  const hint = {fontSize: 13, color: palette.textSecondary, flexShrink: 1};
+
   return (
     <>
-      <View style={[styles.formCard, shadowStyle, {gap: 20}]}>
+      <View style={{backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 12, padding: 24, gap: 20}}>
         <View style={{gap: 6}}>
-          <Text style={styles.cardTitle}>{tt('ml_stock', 'title')}</Text>
-          <Text style={styles.cardSubtitle}>{tt('ml_stock', 'subtitle')}</Text>
+          <Text accessibilityRole="header" style={{fontSize: 18, fontWeight: '700', color: palette.text}}>{tt('ml_stock', 'title')}</Text>
+          <Text style={{fontSize: 14, lineHeight: 21, color: palette.textSecondary, maxWidth: 680}}>{tt('ml_stock', 'subtitle')}</Text>
         </View>
 
-        <View style={{gap: 12}}>
-          <StepHeader number={1} title={tt('ml_stock', 'step1Title')} text={tt('ml_stock', 'step1Text')} />
-          {SLOTS.map(renderSlot)}
-          <StepButton label={tt('ml_stock', 'saveLink')} icon="save" onPress={saveMapping} blocker={blockers.save} busy={saving} />
+        <View style={section}>
+          <StepTitle number={1} title={tt('ml_stock', 'step1Title')} enabled palette={palette} />
+          <View style={[indent, {flexDirection: 'row', flexWrap: 'wrap', gap: 16}]}>{SLOTS.map(renderSlot)}</View>
+          <View style={[indent, {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12}]}>
+            <ActionButton label={tt('ml_stock', 'save')} onPress={saveMapping} disabled={Boolean(steps.save) || !dirty} busy={saving} palette={palette} />
+            {steps.saved ? <Text style={{fontSize: 13, fontWeight: '600', color: '#1F6B34'}}>{tt('ml_stock', 'warehousesSaved')}</Text> : null}
+            {!steps.saved && steps.save ? <Text style={hint}>{tt('ml_stock', steps.save)}</Text> : null}
+          </View>
         </View>
 
-        <View style={{gap: 12}}>
-          <StepHeader number={2} title={tt('ml_stock', 'step2Title')} text={tt('ml_stock', 'step2Text')} />
-          <StepButton
-            label={tt('ml_stock', 'seePreview')}
-            icon="eye"
-            onPress={queuePreview}
-            blocker={blockers.preview}
-            busy={queueing && !confirmVisible && lastPreview?.state !== 'processing' ? false : false}
-            primary={false}
-          />
-          {lastPreview && isJobRunning(lastPreview) ? (
-            <Text style={{marginLeft: 38, fontSize: 12, color: COLORS.subtle}}>{tt('ml_stock', 'previewRunning')}</Text>
+        <View style={section}>
+          <StepTitle number={2} title={tt('ml_stock', 'step2Title')} enabled={steps.saved} palette={palette} />
+          <View style={[indent, {gap: 12}]}>
+            {previewRunning ? (
+              <Text style={{fontSize: 14, fontWeight: '600', color: '#8A5300'}}>{tt('ml_stock', 'previewQueued')}</Text>
+            ) : (
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12}}>
+                <ActionButton
+                  label={tt('ml_stock', 'generatePreview')}
+                  onPress={() => enqueue('/marketplace/integrations/mercadolivre/stock/initial/preview', {}, 'previewError')}
+                  disabled={Boolean(steps.preview)}
+                  busy={queueing}
+                  outline
+                  palette={palette}
+                />
+                <Text style={hint}>{previewHint}</Text>
+              </View>
+            )}
+            {previewReady && steps.saved ? (
+              <PreviewTable result={lastPreview.result} inventories={inventories} mapping={mapping} palette={palette} />
+            ) : null}
+          </View>
+        </View>
+
+        <View style={section}>
+          <StepTitle number={3} title={tt('ml_stock', 'step3Title')} enabled={!steps.sync} palette={palette} />
+          <View style={[indent, {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12}]}>
+            <ActionButton
+              label={tt('ml_stock', 'syncStock')}
+              onPress={() => setConfirmVisible(true)}
+              disabled={Boolean(steps.sync)}
+              palette={palette}
+            />
+            <Text style={hint}>{syncHint}</Text>
+          </View>
+          {setup?.last_load?.loaded_at ? (
+            <Text style={[indent, hint]}>
+              {`${tt('ml_stock', 'lastSync')} ${formatDate(setup.last_load.loaded_at)}${setup.last_load.by_name ? ` · ${setup.last_load.by_name}` : ''}`}
+            </Text>
           ) : null}
-          {previewReady && !dirty ? <PreviewTable result={lastPreview.result} inventories={inventories} mapping={mapping} /> : null}
-        </View>
-
-        <View style={{gap: 12}}>
-          <StepHeader number={3} title={tt('ml_stock', 'step3Title')} text={tt('ml_stock', 'step3Text')} />
-          <StepButton
-            label={tt('ml_stock', 'syncStock')}
-            icon="download-cloud"
-            onPress={() => setConfirmVisible(true)}
-            blocker={blockers.sync}
-          />
-          <Text style={{marginLeft: 38, fontSize: 12, color: COLORS.subtle}}>
-            {lastLoad?.loaded_at
-              ? `${tt('ml_stock', 'lastSync')}: ${formatDate(lastLoad.loaded_at)}${lastLoad.by_name ? ` · ${lastLoad.by_name}` : ''}`
-              : tt('ml_stock', 'noSyncYet')}
-          </Text>
-          <Text style={{marginLeft: 38, fontSize: 12, color: COLORS.subtle}}>
-            {setup?.stock_master === 'erp' ? tt('ml_stock', 'masterErp') : tt('ml_stock', 'masterMarketplace')}
-          </Text>
         </View>
       </View>
 
       <IntegrationJobsPanel
-        title={tt('ml_stock', 'jobsTitle')}
+        title={tt('ml_stock', 'historyTitle')}
         jobs={jobs}
         loading={loading}
         onRefresh={refresh}
         describeType={type => tt('ml_stock', type === 'ml_stock_load' ? 'jobLoad' : 'jobPreview')}
-        describeResult={describeStockResult}
-        shadowStyle={shadowStyle}
+        palette={palette}
       />
 
       <NewWarehouseModal
@@ -468,13 +405,17 @@ export default function MercadoLivreInitialStockCard({providerId, shadowStyle, s
         saving={creating}
         onCancel={() => setCreatingFor(null)}
         onCreate={createWarehouse}
+        palette={palette}
       />
 
       <ConfirmModal
         visible={confirmVisible}
         title={tt('ml_stock', 'confirmTitle')}
-        message={confirmMessage}
-        onConfirm={queueLoad}
+        message={tt('ml_stock', 'confirmText')}
+        onConfirm={() => {
+          setConfirmVisible(false);
+          enqueue('/marketplace/integrations/mercadolivre/stock/initial/apply', {confirm: true}, 'syncError');
+        }}
         onCancel={() => setConfirmVisible(false)}
       />
     </>

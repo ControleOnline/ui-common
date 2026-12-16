@@ -26,3 +26,24 @@ test('iFood catalog sync and remote menu read go through the queue', () => {
   assert.match(page, /menu\/import[\s\S]*queue: 1/);
   assert.match(page, /IntegrationJobsPanel/);
 });
+
+test('ML integration screen follows the approved prototype (ui-common#200)', () => {
+  const page = read('pages/MercadoLivreIntegrationPage.js');
+  const card = read('pages/MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard.js');
+  const panel = read('components/integrations/IntegrationJobsPanel/index.js');
+  // Connected account: state + "Mais opções"; the big button only when not connected or authorization failed.
+  assert.match(page, /moreOptions/);
+  assert.match(page, /\/marketplace\/integrations\/mercadolivre\/disconnect/);
+  assert.match(page, /!connected \|\| authError/);
+  assert.doesNotMatch(page, /reconnectMercadoLivre/);
+  // Warehouses: dropdown of the existing ones + "+" that creates and selects.
+  assert.match(card, /Picker/);
+  assert.match(card, /'\/inventories'/);
+  assert.match(card, /createAndSelect/);
+  assert.match(card, /saveWarehousesFirst/);
+  assert.match(panel, /integration_jobs/);
+  // Every visible text goes through the translator: no hardcoded Portuguese without accents.
+  for (const source of [page, card, panel]) {
+    assert.doesNotMatch(source, /'Nao |"Nao |deposito|Proprio/);
+  }
+});
