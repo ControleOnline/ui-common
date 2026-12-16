@@ -20,6 +20,10 @@ test('Receita Federal catalog exposes company fiscal configuration', () => {
   assert.match(catalog, /key: 'cte'/);
   assert.doesNotMatch(catalog, /key: 'receita-federal-ibge-code'/);
   assert.doesNotMatch(catalog, /key: 'receita-federal-(nfe|nfce|nfse|cte)-last-number'/);
+  // Next number continues another issuer; the API never reuses a number in the series.
+  assert.match(catalog, /key: 'receita-federal-nfe-next-number',\n\s+label: 'Próximo número da NF-e'/);
+  assert.match(catalog, /key: 'receita-federal-nfce-next-number',\n\s+label: 'Próximo número da NFC-e'/);
+  assert.match(catalog, /Faturador do Mercado Livre/);
 });
 
 test('Receita Federal route resolves without relying only on route params', () => {
