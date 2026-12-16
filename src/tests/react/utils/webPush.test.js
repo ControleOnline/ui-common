@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
-const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, webPushTokenOptions} = require('../../../react/utils/webPush');
+const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, webPushTokenOptions, withServerPushTokens} = require('../../../react/utils/webPush');
 
 test('browser token is stored per app next to the android one (app-community#1766)', () => {
   const metadata = {browser: {name: 'Chrome'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
