@@ -7,6 +7,7 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -25,7 +26,7 @@ import {
 
 import styles from './IntegrationConfigPage.styles';
 import {ConfirmModal} from '@controleonline/ui-common/src/react/components/ConfirmModal';
-import MercadoLivreInitialStockCard from './MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard';
+import MercadoLivreInitialStockCard, {mutedColor} from './MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard';
 import {
   normalizeTextValue, isConnected, formatApiError, resolveFrontOAuthRedirectUri,
   replaceFrontOAuthStatus, formatOAuthStatusError,
@@ -58,7 +59,8 @@ export const latestDate = (...values) =>
 
 /** "há 2 minutos" in the language of the screen (Intl), from a Date. */
 export const relativeTime = (date, now = new Date()) => {
-  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  // Server and browser clocks differ a little: a date slightly ahead reads as "agora".
+  const seconds = Math.min(0, Math.round((date.getTime() - now.getTime()) / 1000));
   const units = [
     ['day', 86400],
     ['hour', 3600],
@@ -68,7 +70,7 @@ export const relativeTime = (date, now = new Date()) => {
   for (const [unit, size] of units) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   }
-  return format.format(Math.min(0, seconds), 'second');
+  return format.format(seconds, 'second');
 };
 
 export default function MercadoLivreIntegrationPage() {
@@ -98,6 +100,7 @@ export default function MercadoLivreIntegrationPage() {
   const [detail, setDetail] = useState(null);
   const [selectedShowcaseId, setSelectedShowcaseId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const {width: windowWidth} = useWindowDimensions();
   const [disconnectVisible, setDisconnectVisible] = useState(false);
 
   const loadPageData = useCallback(
@@ -421,7 +424,7 @@ export default function MercadoLivreIntegrationPage() {
                 <Icon name="chevron-down" size={16} color={palette.text} />
               </TouchableOpacity>
               {menuOpen ? (
-                <View style={{position: 'absolute', right: 0, top: 50, width: 300, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 8, zIndex: 10, ...menuShadow}}>
+                <View style={{position: 'absolute', ...(windowWidth < 600 ? {left: 0} : {right: 0}), top: 50, width: Math.min(300, windowWidth - 48), backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 8, zIndex: 10, ...menuShadow}}>
                   <TouchableOpacity
                     accessibilityRole="menuitem"
                     disabled={!oauthClientConfigured || authorizing}
@@ -464,7 +467,7 @@ export default function MercadoLivreIntegrationPage() {
                 accessibilityRole="button"
                 disabled={!oauthClientConfigured || authorizing}
                 onPress={connectMercadoLivre}
-                style={{alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: !oauthClientConfigured ? withOpacity(palette.primary, 0.35) : palette.primary}}>
+                style={{alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: !oauthClientConfigured ? mutedColor(palette.primary) : palette.primary}}>
                 {authorizing ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="external-link" size={16} color="#FFFFFF" />}
                 <Text style={{fontSize: 14, fontWeight: '600', color: '#FFFFFF'}}>
                   {authError ? tt('marketplace_button', 'reconnectAccount') : tt('marketplace_button', 'connectMercadoLivre')}
