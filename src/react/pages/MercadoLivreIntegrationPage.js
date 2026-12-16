@@ -28,6 +28,7 @@ import styles from './IntegrationConfigPage.styles';
 import {ConfirmModal} from '@controleonline/ui-common/src/react/components/ConfirmModal';
 import MercadoLivreInitialStockCard, {mutedColor} from './MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard';
 import MercadoLivreLabelSettingsCard from './MarketplaceIntegrationPage/components/MercadoLivreLabelSettingsCard';
+import MercadoLivreFeesCard from './MarketplaceIntegrationPage/components/MercadoLivreFeesCard';
 import {
   normalizeTextValue, isConnected, formatApiError, resolveFrontOAuthRedirectUri,
   replaceFrontOAuthStatus, formatOAuthStatusError,
@@ -480,6 +481,15 @@ export default function MercadoLivreIntegrationPage() {
 
         {connected ? (
           <MercadoLivreInitialStockCard
+            providerId={providerId}
+            palette={palette}
+            showError={showError}
+            showSuccess={showSuccess}
+          />
+        ) : null}
+
+        {connected ? (
+          <MercadoLivreFeesCard
             providerId={providerId}
             palette={palette}
             showError={showError}
