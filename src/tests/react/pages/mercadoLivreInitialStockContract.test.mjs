@@ -32,7 +32,7 @@ test('ML integration screen follows the approved prototype (ui-common#200)', () 
   const card = read('pages/MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard.js');
   const panel = read('components/integrations/IntegrationJobsPanel/index.js');
   // Connected account: state + "Mais opções"; the big button only when not connected or authorization failed.
-  assert.match(page, /moreOptions/);
+  assert.match(page, /MercadoLivreTabBar/);
   assert.match(page, /\/marketplace\/integrations\/mercadolivre\/disconnect/);
   assert.match(page, /!connected \|\| authError/);
   assert.doesNotMatch(page, /reconnectMercadoLivre/);
