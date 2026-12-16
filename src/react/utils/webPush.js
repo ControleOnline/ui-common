@@ -53,6 +53,19 @@ const webPushNeedsSave = (metadata, appKey, deviceToken, peopleId) => {
     || normalizeText(current.peopleId) !== normalizeText(peopleId);
 };
 
+/**
+ * Device registration rebuilds the metadata from the runtime and rewrites the whole device. Push tokens are
+ * written and cleared only by the push bridges (ConversationAlertService, ManagerPushBridge,
+ * DeliveryPushBridge), so the server copy wins: a stale local copy must not erase them (ui-common#233).
+ */
+const withServerPushTokens = (metadata, serverMetadata) => {
+  const next = isPlainObject(metadata) ? {...metadata} : {};
+  if (isPlainObject(serverMetadata?.pushTokens) && Object.keys(serverMetadata.pushTokens).length) {
+    next.pushTokens = serverMetadata.pushTokens;
+  }
+  return next;
+};
+
 const webPushSupported = () =>
   typeof globalThis !== 'undefined'
   && typeof globalThis.Notification !== 'undefined'
@@ -85,4 +98,5 @@ module.exports = {
   webPushNeedsSave,
   webPushSupported,
   webPushTokenOf,
+  withServerPushTokens,
 };

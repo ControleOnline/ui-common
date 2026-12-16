@@ -1,7 +1,7 @@
 /*
  * Alerta de novas mensagens dos chamados no navegador (app-community#1766).
  * - Fonte: evento `conversation_message` (status `received`) do websocket, o mesmo que atualiza as telas.
- * - Só no MANAGER e no CRM, para a empresa atual, quando a aba não está em foco.
+ * - No MANAGER, no CRM e no portal ADMIN (ui-common#233), para a empresa atual, quando a aba não está em foco.
  * - Notificação do navegador; a permissão é pedida no primeiro clique do usuário (o navegador exige um gesto).
  * - Com o navegador fechado, o aviso vem do push (Firebase): com a permissão concedida, este serviço
  *   registra o token do navegador no device (utils/webPush) e a API envia para ele.
@@ -22,7 +22,7 @@ import {
   webPushNeedsSave,
 } from '@controleonline/ui-common/src/react/utils/webPush';
 
-const ALERT_APPS = ['MANAGER', 'CRM'];
+const ALERT_APPS = ['MANAGER', 'CRM', 'ADMIN'];
 const MAX_SEEN = 300;
 
 const normalizeText = value => String(value ?? '').trim();
