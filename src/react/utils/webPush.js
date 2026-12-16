@@ -53,6 +53,22 @@ const webPushNeedsSave = (metadata, appKey, deviceToken, peopleId) => {
     || normalizeText(current.peopleId) !== normalizeText(peopleId);
 };
 
+/** Id of the device row in the API (only known after the device registration answered). */
+const deviceEntityIdOf = device =>
+  normalizeText(device?.entityId || device?.apiId || device?.['@id']).replace(/\D+/g, '');
+
+/**
+ * Device that receives the browser token: the first one (store item, then localStorage) already known to the
+ * API. Without it nothing is written; the caller runs again when the id appears (ui-common#239).
+ */
+const webPushTarget = (...devices) => {
+  for (const device of devices) {
+    const entityId = deviceEntityIdOf(device);
+    if (device?.id && entityId) return {device, entityId};
+  }
+  return null;
+};
+
 /**
  * Device registration rebuilds the metadata from the runtime and rewrites the whole device. Push tokens are
  * written and cleared only by the push bridges (ConversationAlertService, ManagerPushBridge,
@@ -110,4 +126,6 @@ module.exports = {
   webPushTokenOf,
   webPushTokenOptions,
   withServerPushTokens,
+  deviceEntityIdOf,
+  webPushTarget,
 };
