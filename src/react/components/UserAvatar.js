@@ -1,4 +1,5 @@
 import {readStoredSessionToken} from '../../utils/storedSessionToken';
+import {resolveAppDomain} from '../../utils/appDomain';
 import {isTrustedApiUrl, filterApiHeaders, resolveApiFileProtocol} from '../../utils/trustedApiUrl';
 import React, {useEffect, useMemo, useState} from 'react';
 import {Image, Platform, StyleSheet, Text, View} from 'react-native';
@@ -80,8 +81,8 @@ const useDisplayUri = (uri, imageAuthContext) => {
         // Never expose a private download directly to an unauthenticated <Image>.
         if (!token) { finish(''); return; }
         const headers = {Accept: '*/*', 'API-TOKEN': token};
-        const host = normalizeUrl(APP_ENV?.DOMAIN) ||
-          (globalThis.location?.host || '');
+        // Browser host picks the tenant (custom domains); configured DOMAIN only off-browser.
+        const host = resolveAppDomain(APP_ENV?.DOMAIN);
         if (host) headers['App-Domain'] = host;
 
         for (let attempt = 0; attempt < 2 && !cancelled; attempt += 1) {
