@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
-const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, withServerPushTokens} = require('../../../react/utils/webPush');
+const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, withServerPushTokens, deviceEntityIdOf, webPushTarget} = require('../../../react/utils/webPush');
 
 test('browser token is stored per app next to the android one (app-community#1766)', () => {
   const metadata = {browser: {name: 'Chrome'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
@@ -48,4 +48,14 @@ test('without tokens on the server the local metadata is kept as is', () => {
   assert.deepEqual(withServerPushTokens(local, {pushTokens: {}}), local);
   assert.deepEqual(withServerPushTokens(local, null), local);
   assert.deepEqual(withServerPushTokens(undefined, null), {});
+});
+
+test('the browser token goes only to a device already known to the API (ui-common#239)', () => {
+  const store = {id: 'web-7', metadata: {}};
+  const local = {id: 'web-7', entityId: 131, metadata: {}};
+  assert.deepEqual(webPushTarget(store, local), {device: local, entityId: '131'});
+  assert.equal(webPushTarget(store, {id: 'web-7'}), null);
+  assert.equal(webPushTarget({}, {}), null);
+  assert.equal(deviceEntityIdOf({'@id': '/devices/9'}), '9');
+  assert.equal(webPushTarget({id: 'web-7', entityId: 5}, local).entityId, '5');
 });
