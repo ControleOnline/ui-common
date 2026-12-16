@@ -354,24 +354,36 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'nfe',
         label: 'NF-e (produtos)',
-        description: 'Nota Fiscal Eletrônica modelo 55 — saída de mercadorias.',
+        description:
+          'Nota Fiscal Eletrônica modelo 55 — saída de mercadorias. Use a série e o número seguinte ao da última nota emitida em outro sistema (ex.: Faturador do Mercado Livre).',
         fields: [
           {
             key: 'receita-federal-nfe-serie',
             label: 'Série da NF-e',
             placeholder: 'Ex.: 1',
           },
+          {
+            key: 'receita-federal-nfe-next-number',
+            label: 'Próximo número da NF-e',
+            placeholder: 'Ex.: 1501',
+          },
         ],
       },
       {
         key: 'nfce',
         label: 'NFC-e / Cupom',
-        description: 'Cupom fiscal eletrônico modelo 65 — consumidor final.',
+        description:
+          'Cupom fiscal eletrônico modelo 65 — consumidor final. Use a série e o número seguinte ao da última nota emitida em outro sistema (ex.: Faturador do Mercado Livre).',
         fields: [
           {
             key: 'receita-federal-nfce-serie',
             label: 'Série da NFC-e',
             placeholder: 'Ex.: 1',
+          },
+          {
+            key: 'receita-federal-nfce-next-number',
+            label: 'Próximo número da NFC-e',
+            placeholder: 'Ex.: 1501',
           },
         ],
       },
