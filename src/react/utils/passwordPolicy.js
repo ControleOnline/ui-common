@@ -6,6 +6,10 @@ export const PASSWORD_MIN_LENGTH = 6;
 
 export const PASSWORD_MSG_REQUIRED = 'A senha é obrigatória.';
 export const PASSWORD_MSG_MIN_LENGTH = `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`;
+/**
+ * @deprecated The API no longer rejects passwords found in public breaches
+ * (product decision 2026-12-16). Kept only to translate messages from older API versions.
+ */
 export const PASSWORD_MSG_COMPROMISED =
   'Esta senha não pode ser usada porque consta em lista de senhas comprometidas (vazamento de dados). Escolha outra senha.';
 export const PASSWORD_MSG_CONFIRM_MISMATCH =
@@ -13,12 +17,11 @@ export const PASSWORD_MSG_CONFIRM_MISMATCH =
 
 export const PASSWORD_HELP_LINES = [
   `Mínimo de ${PASSWORD_MIN_LENGTH} caracteres.`,
-  'Não use senhas que já tenham vazado em vazamentos públicos de dados.',
 ];
 
 /**
  * Client-side validation for length/required/confirm.
- * Does not call breach API — that remains server-side.
+ * Same rules as the API: no breach (Have I Been Pwned) check.
  * @returns {string|null} error message or null when valid
  */
 export function validatePasswordClient(password, confirm) {
@@ -46,6 +49,7 @@ export function mapPasswordErrorMessage(raw) {
   if (!text) {
     return text;
   }
+  // Legacy: breach messages from older API versions still get PT copy.
   if (/leaked|data breach|compromised password|have i been pwned|comprometid/i.test(text)) {
     return PASSWORD_MSG_COMPROMISED;
   }
