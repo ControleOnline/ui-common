@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
-const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf} = require('../../../react/utils/webPush');
+const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, withServerPushTokens} = require('../../../react/utils/webPush');
 
 test('browser token is stored per app next to the android one (app-community#1766)', () => {
   const metadata = {browser: {name: 'Chrome'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
@@ -31,4 +31,21 @@ test('person id and the Firebase project of the web app', () => {
   assert.equal(peopleIdOf({people: '/people/7'}), '7');
   assert.equal(peopleIdOf({people: {id: 9}}), '9');
   assert.equal(FIREBASE_WEB_CONFIG.projectId, 'controle-online');
+});
+
+test('device registration keeps the push tokens saved on the server (ui-common#233)', () => {
+  const server = {app: {version: '1'}, pushTokens: {manager: {web: {deviceToken: 'browser', peopleId: '7'}}}};
+  const local = {app: {version: '2'}, browser: {language: 'pt-BR'}};
+  const next = withServerPushTokens(local, server);
+  assert.equal(next.pushTokens.manager.web.deviceToken, 'browser');
+  assert.equal(next.app.version, '2', 'the runtime data still comes from the device');
+  assert.equal(local.pushTokens, undefined, 'input is not mutated');
+});
+
+test('without tokens on the server the local metadata is kept as is', () => {
+  const local = {app: {version: '2'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
+  assert.deepEqual(withServerPushTokens(local, {app: {version: '1'}}), local);
+  assert.deepEqual(withServerPushTokens(local, {pushTokens: {}}), local);
+  assert.deepEqual(withServerPushTokens(local, null), local);
+  assert.deepEqual(withServerPushTokens(undefined, null), {});
 });

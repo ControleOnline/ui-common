@@ -1,5 +1,6 @@
 import {Platform} from 'react-native';
 import {buildScreenMetrics} from '@controleonline/ui-common/src/react/utils/screenMetrics';
+import {withServerPushTokens} from '@controleonline/ui-common/src/react/utils/webPush';
 
 const APP_TYPE_DEVICE_MAP = {
   POS: 'PDV',
@@ -176,7 +177,8 @@ export const buildDeviceRegistrationPayload = ({
     id: existingDevice?.id,
     device: localDevice.id,
     alias: existingDevice?.alias || buildDeviceAlias({deviceInfo: localDevice, appType}),
-    metadata: localDevice.metadata,
+    // Push tokens stay as the push bridges saved them on the server (ui-common#233).
+    metadata: withServerPushTokens(localDevice.metadata, existingDevice?.metadata),
   };
 };
 
