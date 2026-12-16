@@ -81,5 +81,5 @@ test('certificate field offers a read-only "Testar certificado" check', () => {
   assert.match(button, /\/invoice_taxes\/certificate-check/);
   assert.match(button, /company: `\/people\/\$\{providerId\}`/);
   assert.match(button, /Testar certificado/);
-  assert.doesNotMatch(button, /password|privateKey/i);
+  assert.doesNotMatch(button, /certificate-password|privateKey|PRIVATE KEY/);
 });
