@@ -7,7 +7,7 @@ import {api} from '@controleonline/ui-common/src/api';
 export const JOB_STATE_LABELS = {
   queued: 'Na fila',
   processing: 'Processando',
-  done: 'Concluido',
+  done: 'Concluído',
   error: 'Erro',
 };
 
