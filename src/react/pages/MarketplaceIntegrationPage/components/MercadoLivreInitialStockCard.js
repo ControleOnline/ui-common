@@ -5,7 +5,6 @@ import Icon from 'react-native-vector-icons/Feather';
 
 import {api} from '@controleonline/ui-common/src/api';
 import {ConfirmModal} from '@controleonline/ui-common/src/react/components/ConfirmModal';
-import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 
 import IntegrationJobsPanel from '../../../components/integrations/IntegrationJobsPanel';
 import useIntegrationJobs, {isJobRunning} from '../../../components/integrations/useIntegrationJobs';
@@ -27,6 +26,16 @@ export const DEFAULT_PALETTE = {
   text: '#3D2A1E',
   textSecondary: '#7D6A5D',
   border: '#E8DED6',
+};
+
+/** Lighter version of a #RRGGBB color for disabled controls (solid, so white text stays readable). */
+export const mutedColor = (color, amount = 0.55) => {
+  const match = /^#?([0-9a-f]{6})$/i.exec(String(color || '').trim());
+  if (!match) return '#BFAFA3';
+  const value = parseInt(match[1], 16);
+  const mix = channel => Math.round(channel + (255 - channel) * amount);
+  const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map(mix);
+  return `#${[r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
 };
 
 const formatDate = value => {
@@ -66,7 +75,7 @@ function StepTitle({number, title, enabled, palette}) {
           borderRadius: 14,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: enabled ? palette.primary : withOpacity(palette.primary, 0.35),
+          backgroundColor: enabled ? palette.primary : mutedColor(palette.primary),
         }}>
         <Text style={{color: '#FFFFFF', fontSize: 14, fontWeight: '700'}}>{number}</Text>
       </View>
@@ -76,7 +85,7 @@ function StepTitle({number, title, enabled, palette}) {
 }
 
 function ActionButton({label, onPress, disabled = false, busy = false, outline = false, palette}) {
-  const color = disabled ? withOpacity(palette.primary, 0.35) : palette.primary;
+  const color = disabled ? mutedColor(palette.primary) : palette.primary;
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -165,7 +174,7 @@ function PreviewTable({result, inventories, mapping, palette}) {
   return (
     <View style={{gap: 12}}>
       <View style={{borderWidth: 1, borderColor: palette.border, borderRadius: 10, overflow: 'hidden'}}>
-        <View style={{flexDirection: 'row', backgroundColor: withOpacity(palette.border, 0.35)}}>
+        <View style={{flexDirection: 'row', backgroundColor: mutedColor(palette.border, 0.6)}}>
           <Text style={[cell, first, head]}>{tt('ml_stock', 'columnWarehouse')}</Text>
           <Text style={[cell, head]}>{tt('ml_stock', 'columnProducts')}</Text>
           <Text style={[cell, head]}>{tt('ml_stock', 'columnUnits')}</Text>
