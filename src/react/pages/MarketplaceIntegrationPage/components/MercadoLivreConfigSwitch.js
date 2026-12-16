@@ -8,7 +8,7 @@ import {fetchPeopleConfigs} from '../../fetchPeopleConfigs';
 // /configs collection and saves with /configs/add-configs, keeping the module of the stored config.
 export const isOn = value => ['1', 'true', 'yes', 'on'].includes(String(value ?? '').replace(/"/g, '').trim().toLowerCase());
 
-export default function MercadoLivreConfigSwitch({providerId, configKey, label, hint, warning, palette, showError, showSuccess, savedText, errorText}) {
+export default function MercadoLivreConfigSwitch({providerId, configKey, label, hint, warning, palette, showError, showSuccess, savedText, errorText, defaultOn = false}) {
   const [value, setValue] = useState(null);
   const [module, setModule] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -19,14 +19,16 @@ export default function MercadoLivreConfigSwitch({providerId, configKey, label, 
     fetchPeopleConfigs({peopleIri: `/people/${providerId}`, configKeys: [configKey]})
       .then(items => {
         if (!alive) return;
-        setValue(isOn(items[0]?.configValue));
+        // A config never saved shows the default of the API (e.g. the label cache is on unless turned off).
+        const stored = items[0]?.configValue;
+        setValue(stored === undefined || stored === null || String(stored).trim() === '' ? defaultOn : isOn(stored));
         setModule(items[0]?.module?.['@id'] || items[0]?.module || null);
       })
       .catch(() => alive && setValue(false));
     return () => {
       alive = false;
     };
-  }, [providerId, configKey]);
+  }, [providerId, configKey, defaultOn]);
 
   const toggle = useCallback(
     async next => {
