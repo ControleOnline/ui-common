@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {Picker} from '@react-native-picker/picker';
 import {useFocusEffect} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Feather';
 
@@ -23,6 +24,7 @@ import {
 } from '@controleonline/ui-layout/src/styles/branding';
 
 import styles from './IntegrationConfigPage.styles';
+import {ConfirmModal} from '@controleonline/ui-common/src/react/components/ConfirmModal';
 import MercadoLivreInitialStockCard from './MarketplaceIntegrationPage/components/MercadoLivreInitialStockCard';
 import {
   normalizeTextValue, isConnected, formatApiError, resolveFrontOAuthRedirectUri,
@@ -39,16 +41,35 @@ const PROVIDER = {
 
 const tt = (type, key) => global.t?.t('configs', type, key);
 
-const shadowStyle = Platform.select({
-  ios: {
-    shadowColor: '#0F172A',
-    shadowOffset: {width: 0, height: 8},
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-  },
-  android: {elevation: 3},
-  web: {boxShadow: '0 10px 24px rgba(15,23,42,0.08)'},
+
+const menuShadow = Platform.select({
+  web: {boxShadow: '0 8px 24px rgba(61,42,30,0.12)'},
+  default: {elevation: 6},
 });
+
+const parseDate = value => {
+  if (!value) return null;
+  const date = new Date(String(value).replace(' ', 'T'));
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+export const latestDate = (...values) =>
+  values.map(parseDate).filter(Boolean).sort((a, b) => b - a)[0] || null;
+
+/** "há 2 minutos" in the language of the screen (Intl), from a Date. */
+export const relativeTime = (date, now = new Date()) => {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const units = [
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  const format = new Intl.RelativeTimeFormat('pt-BR', {numeric: 'auto'});
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  }
+  return format.format(Math.min(0, seconds), 'second');
+};
 
 export default function MercadoLivreIntegrationPage() {
   const peopleStore = useStore('people');
@@ -76,6 +97,8 @@ export default function MercadoLivreIntegrationPage() {
   const [importing, setImporting] = useState(false);
   const [detail, setDetail] = useState(null);
   const [selectedShowcaseId, setSelectedShowcaseId] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [disconnectVisible, setDisconnectVisible] = useState(false);
 
   const loadPageData = useCallback(
     async ({showLoading = true} = {}) => {
@@ -217,6 +240,35 @@ export default function MercadoLivreIntegrationPage() {
     }
   }, [detail?.oauth?.client_configured, providerId, showError]);
 
+  const copyWebhook = useCallback(async () => {
+    setMenuOpen(false);
+    const url = detail?.webhook?.url || '';
+    try {
+      if (typeof navigator !== 'undefined' && navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        showSuccess(tt('marketplace_success', 'webhookCopied'));
+        return;
+      }
+    } catch (error) {
+      // falls back to showing the address
+    }
+    showSuccess(url);
+  }, [detail?.webhook?.url, showSuccess]);
+
+  const disconnectMercadoLivre = useCallback(async () => {
+    setDisconnectVisible(false);
+    try {
+      await api.fetch('/marketplace/integrations/mercadolivre/disconnect', {
+        method: 'POST',
+        body: {provider_id: providerId},
+      });
+      showSuccess(tt('marketplace_success', 'mercadoLivreDisconnected'));
+      await loadPageData({showLoading: false});
+    } catch (error) {
+      showError(error?.message || tt('marketplace_error', 'mercadoLivreDisconnect'));
+    }
+  }, [loadPageData, providerId, showError, showSuccess]);
+
   const importProducts = useCallback(async () => {
     if (!providerId || !selectedShowcaseId) {
       showError(
@@ -295,185 +347,189 @@ export default function MercadoLivreIntegrationPage() {
 
   const integration = detail?.integration || {};
   const connected = isConnected(integration.connected);
+  const authError = Boolean(integration.last_error_code);
   const oauthClientConfigured = detail?.oauth?.client_configured !== false;
-  const statusTone = connected ? '#16A34A' : '#e67e22';
   const showcases = Array.isArray(detail?.showcases) ? detail.showcases : [];
+  const palette = {
+    primary: brandColors.primary,
+    text: brandColors.text,
+    textSecondary: brandColors.textSecondary,
+    border: brandColors.border,
+  };
+  const lastOrdersSync = latestDate(
+    integration.last_orders_reconcile_at,
+    integration.last_orders_import_at,
+    integration.last_webhook_received_at,
+  );
+  const card = {backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 12};
+  const menuItem = {padding: 10, borderRadius: 8, gap: 2};
 
   return (
     <SafeAreaView style={[styles.container, {backgroundColor: brandColors.background}]} edges={['bottom']}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, {maxWidth: 1008, width: '100%', alignSelf: 'center'}]}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PROVIDER.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.primary} />
         }>
-        <View style={[styles.heroCard, shadowStyle, {backgroundColor: '#FFE600'}]}>
-          <View style={styles.heroCopy}>
-            <Text style={[styles.heroEyebrow, {color: 'rgba(17,24,39,0.64)'}]}>
-              {tt('marketplace_label', 'integration') || 'INTEGRACAO'}
-            </Text>
-            <Text style={[styles.heroTitle, {color: '#111827'}]}>{PROVIDER.label}</Text>
-            <Text style={[styles.heroText, {color: 'rgba(17,24,39,0.76)'}]}>
-              {tt('marketplace_message', 'mercadoLivreHero') ||
-                'Receba notificacoes de pedidos e importe anuncios para a vitrine escolhida.'}
-            </Text>
-          </View>
-          <View style={styles.heroBadge}>
-            <Icon name={PROVIDER.icon} size={22} color={PROVIDER.button} />
-          </View>
-        </View>
-
-        <View style={[styles.statusCard, shadowStyle]}>
-          <View style={styles.statusHeader}>
-            <View style={styles.statusCopy}>
-              <Text style={styles.sectionTitle}>
-                {tt('marketplace_title', 'status') || 'Status'}
-              </Text>
-              <Text style={styles.sectionSubtitle}>
-                {integration.user_id
-                  ? `Seller/User ID ${integration.user_id}`
-                  : tt('marketplace_message', 'connectSellerAccount') ||
-                    'Conecte a conta vendedora para habilitar importacao e webhook.'}
-              </Text>
+        <View style={[card, {padding: 20, paddingHorizontal: 24, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, zIndex: 5}]}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 16, flexShrink: 1, minWidth: 0}}>
+            <View style={{width: 48, height: 48, borderRadius: 12, backgroundColor: '#FFE600', alignItems: 'center', justifyContent: 'center'}}>
+              <Icon name={PROVIDER.icon} size={24} color="#2D3277" />
             </View>
-            <View style={[styles.statusBadge, {backgroundColor: withOpacity(statusTone, 0.12)}]}>
-              <Text style={[styles.statusBadgeText, {color: statusTone}]}>
-                {connected
-                  ? tt('marketplace_status', 'connected') || 'Conectado'
-                  : tt('marketplace_status', 'pending') || 'Pendente'}
-              </Text>
+            <View style={{gap: 4, flexShrink: 1, minWidth: 0}}>
+              <Text accessibilityRole="header" style={{fontSize: 22, fontWeight: '700', color: palette.text}}>{PROVIDER.label}</Text>
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8}}>
+                <View style={{flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: connected && !authError ? '#E8F3EA' : '#FFF4E0'}}>
+                  <View style={{width: 8, height: 8, borderRadius: 4, backgroundColor: connected && !authError ? '#2E8B4A' : '#B26A00'}} />
+                  <Text style={{fontSize: 13, fontWeight: '600', color: connected && !authError ? '#1F6B34' : '#8A5300'}}>
+                    {connected
+                      ? authError
+                        ? tt('marketplace_status', 'authorizationError')
+                        : tt('marketplace_status', 'connected')
+                      : tt('marketplace_status', 'notConnected')}
+                  </Text>
+                </View>
+                {connected ? (
+                  <Text style={{fontSize: 14, color: palette.textSecondary}}>
+                    {[
+                      integration.nickname ? `${tt('marketplace_label', 'account')} ${integration.nickname}` : null,
+                      integration.user_id ? `ID ${integration.user_id}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                ) : null}
+                {connected && lastOrdersSync ? (
+                  <Text style={{fontSize: 14, color: palette.textSecondary}}>
+                    {`· ${tt('marketplace_label', 'ordersSynced')} ${relativeTime(lastOrdersSync)}`}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           </View>
-        </View>
 
-        <View style={[styles.formCard, shadowStyle]}>
-          <Text style={styles.cardTitle}>
-            {tt('marketplace_title', 'mercadoLivreAccount') || 'Conta Mercado Livre'}
-          </Text>
-          <Text style={styles.cardSubtitle}>
-            {oauthClientConfigured
-              ? tt('marketplace_message', 'mercadoLivreOauthFlow') ||
-                'O login abre o Mercado Livre, autoriza a conta vendedora e retorna para esta tela.'
-              : tt('marketplace_message', 'mercadoLivreClientConfigRequired') ||
-                'Configure o Client ID e Secret do app Mercado Livre nesta empresa para habilitar o login.'}
-          </Text>
+          {connected ? (
+            <View style={{position: 'relative'}}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={tt('marketplace_button', 'moreAccountOptions')}
+                accessibilityState={{expanded: menuOpen}}
+                onPress={() => setMenuOpen(open => !open)}
+                style={{minHeight: 44, paddingHorizontal: 14, borderWidth: 1, borderColor: palette.border, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF'}}>
+                <Text style={{fontSize: 14, color: palette.text}}>{tt('marketplace_button', 'moreOptions')}</Text>
+                <Icon name="chevron-down" size={16} color={palette.text} />
+              </TouchableOpacity>
+              {menuOpen ? (
+                <View style={{position: 'absolute', right: 0, top: 50, width: 300, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 10, padding: 8, zIndex: 10, ...menuShadow}}>
+                  <TouchableOpacity
+                    accessibilityRole="menuitem"
+                    disabled={!oauthClientConfigured || authorizing}
+                    onPress={() => {
+                      setMenuOpen(false);
+                      connectMercadoLivre();
+                    }}
+                    style={menuItem}>
+                    <Text style={{fontSize: 14, fontWeight: '600', color: palette.text}}>{tt('marketplace_button', 'reconnectAccount')}</Text>
+                    <Text style={{fontSize: 13, color: palette.textSecondary}}>{tt('marketplace_message', 'reconnectAccountHint')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity accessibilityRole="menuitem" onPress={copyWebhook} style={menuItem}>
+                    <Text style={{fontSize: 14, fontWeight: '600', color: palette.text}}>{tt('marketplace_button', 'copyWebhook')}</Text>
+                    <Text style={{fontSize: 13, color: palette.textSecondary}}>{tt('marketplace_message', 'copyWebhookHint')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityRole="menuitem"
+                    onPress={() => {
+                      setMenuOpen(false);
+                      setDisconnectVisible(true);
+                    }}
+                    style={menuItem}>
+                    <Text style={{fontSize: 14, fontWeight: '600', color: '#A3321E'}}>{tt('marketplace_button', 'disconnect')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
-          <TouchableOpacity
-            style={[
-              styles.saveButton,
-              {backgroundColor: PROVIDER.button},
-              (!oauthClientConfigured || authorizing) && styles.saveButtonDisabled,
-            ]}
-            disabled={!oauthClientConfigured || authorizing}
-            activeOpacity={0.9}
-            onPress={connectMercadoLivre}>
-            {authorizing ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Icon name="external-link" size={16} color="#FFFFFF" />
-            )}
-            <Text style={styles.saveButtonText}>
-              {connected
-                ? tt('marketplace_button', 'reconnectMercadoLivre') ||
-                  'Reconectar Mercado Livre'
-                : tt('marketplace_button', 'connectMercadoLivre') ||
-                  'Conectar com Mercado Livre'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.formCard, shadowStyle]}>
-          <Text style={styles.cardTitle}>
-            {tt('marketplace_title', 'webhook') || 'Webhook'}
-          </Text>
-          <Text style={styles.cardSubtitle}>
-            {detail?.webhook?.url ||
-              tt('marketplace_message', 'webhookUnavailable') ||
-              'Webhook indisponivel.'}
-          </Text>
+          {!connected || authError ? (
+            <View style={{width: '100%', gap: 8}}>
+              <Text style={{fontSize: 14, color: palette.textSecondary}}>
+                {!oauthClientConfigured
+                  ? tt('marketplace_message', 'mercadoLivreClientConfigRequired')
+                  : authError
+                    ? tt('marketplace_message', 'authorizationErrorHint')
+                    : tt('marketplace_message', 'connectSellerAccount')}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={!oauthClientConfigured || authorizing}
+                onPress={connectMercadoLivre}
+                style={{alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: !oauthClientConfigured ? withOpacity(palette.primary, 0.35) : palette.primary}}>
+                {authorizing ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="external-link" size={16} color="#FFFFFF" />}
+                <Text style={{fontSize: 14, fontWeight: '600', color: '#FFFFFF'}}>
+                  {authError ? tt('marketplace_button', 'reconnectAccount') : tt('marketplace_button', 'connectMercadoLivre')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </View>
 
         {connected ? (
           <MercadoLivreInitialStockCard
             providerId={providerId}
-            accent={PROVIDER.button}
-            shadowStyle={shadowStyle}
+            palette={palette}
             showError={showError}
             showSuccess={showSuccess}
           />
         ) : null}
 
-        <View style={[styles.formCard, shadowStyle]}>
-          <Text style={styles.cardTitle}>
-            {tt('marketplace_title', 'importProducts') || 'Importar produtos'}
-          </Text>
-          <Text style={styles.cardSubtitle}>
-            {tt('marketplace_message', 'selectShowcaseForImport') ||
-              'Selecione a vitrine que recebera os produtos importados do Mercado Livre.'}
-          </Text>
-
-          <View style={styles.fieldList}>
-            {showcases.length === 0 ? (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>
-                  {tt('marketplace_label', 'noActiveShowcaseFound') ||
-                    'Nenhuma vitrine ativa encontrada'}
-                </Text>
-                <Text style={styles.fieldKey}>
-                  {tt('marketplace_message', 'createShowcaseBeforeImport') ||
-                    'Crie ou ative uma vitrine antes de importar produtos.'}
-                </Text>
-              </View>
-            ) : (
-              showcases.map(showcase => {
-                const selected = String(showcase.id) === String(selectedShowcaseId);
-                return (
-                  <TouchableOpacity
-                    key={showcase.id}
-                    activeOpacity={0.88}
-                    onPress={() => setSelectedShowcaseId(showcase.id)}
-                    style={[
-                      styles.input,
-                      {
-                        borderColor: selected ? PROVIDER.button : '#E2E8F0',
-                        backgroundColor: selected ? withOpacity('#FFE600', 0.22) : '#F8FAFC',
-                      },
-                    ]}>
-                    <Text style={styles.fieldLabel}>{showcase.name}</Text>
-                    <Text style={styles.fieldKey}>
-                      {showcase.domain ||
-                        showcase.integration_key ||
-                        tt('marketplace_label', 'showcaseWithoutDomain') ||
-                        'Vitrine sem dominio'}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })
-            )}
-          </View>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[
-              styles.saveButton,
-              {backgroundColor: PROVIDER.button},
-              (!selectedShowcaseId || importing) && styles.saveButtonDisabled,
-            ]}
-            disabled={!selectedShowcaseId || importing}
-            activeOpacity={0.9}
-            onPress={importProducts}>
-            {importing ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Icon name="download-cloud" size={16} color="#FFFFFF" />
-            )}
-            <Text style={styles.saveButtonText}>
-              {tt('marketplace_button', 'queueProductImport') ||
-                'Enviar importacao para a fila'}
+        <View style={[card, {padding: 24, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16}]}>
+          <View style={{gap: 4, flexShrink: 1, minWidth: 0}}>
+            <Text accessibilityRole="header" style={{fontSize: 18, fontWeight: '700', color: palette.text}}>
+              {tt('marketplace_title', 'importProducts')}
             </Text>
-          </TouchableOpacity>
+            <Text style={{fontSize: 14, color: palette.textSecondary}}>
+              {showcases.length === 0
+                ? tt('marketplace_message', 'createShowcaseBeforeImport')
+                : tt('marketplace_message', 'importProductsHint')}
+            </Text>
+          </View>
+          {showcases.length > 0 ? (
+            <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+              <View style={{minWidth: 200, height: 44, borderWidth: 1, borderColor: palette.border, borderRadius: 8, justifyContent: 'center', overflow: 'hidden', backgroundColor: '#FFFFFF'}}>
+                <Picker
+                  accessibilityLabel={tt('marketplace_label', 'showcase')}
+                  selectedValue={selectedShowcaseId ? String(selectedShowcaseId) : ''}
+                  onValueChange={value => setSelectedShowcaseId(value || null)}
+                  style={{height: 42, borderWidth: 0, paddingHorizontal: 12, backgroundColor: 'transparent', color: palette.text, fontSize: 14}}>
+                  {showcases.map(showcase => (
+                    <Picker.Item key={showcase.id} label={showcase.name} value={String(showcase.id)} />
+                  ))}
+                </Picker>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={!selectedShowcaseId || importing}
+                onPress={importProducts}
+                style={{minHeight: 44, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: palette.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF'}}>
+                {importing ? (
+                  <ActivityIndicator color={palette.primary} />
+                ) : (
+                  <Text style={{fontSize: 14, fontWeight: '600', color: palette.primary}}>{tt('marketplace_button', 'import')}</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
+
+      <ConfirmModal
+        visible={disconnectVisible}
+        title={tt('marketplace_title', 'disconnectMercadoLivre')}
+        message={tt('marketplace_message', 'disconnectMercadoLivreText')}
+        onConfirm={disconnectMercadoLivre}
+        onCancel={() => setDisconnectVisible(false)}
+      />
     </SafeAreaView>
   );
 }
