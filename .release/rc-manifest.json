@@ -1,12 +1,11 @@
 {
-  "version": "1.2.153",
+  "version": "1.2.154",
   "rc": 1,
-  "branch": "rc/1.2.153-rc.1",
-  "baseMaster": "0db42a1c19bfe14f96338dc38c02e65033a17709",
-  "baseTag": "v1.2.152",
+  "branch": "rc/1.2.154-rc.1",
+  "baseMaster": "211470a9b3f9534b624d9dfc7e8afc5e053f1803",
+  "baseTag": "v1.2.153",
   "tasks": [
-    221,
-    223
+    219
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
