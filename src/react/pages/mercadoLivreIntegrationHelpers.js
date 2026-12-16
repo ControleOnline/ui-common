@@ -77,3 +77,28 @@ export const formatOAuthStatusError = (error, message) => {
   } (${errorText}).`;
 };
 
+
+const parseDate = value => {
+  if (!value) return null;
+  const date = new Date(String(value).replace(' ', 'T'));
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+export const latestDate = (...values) =>
+  values.map(parseDate).filter(Boolean).sort((a, b) => b - a)[0] || null;
+
+/** "há 2 minutos" in the language of the screen (Intl), from a Date. */
+export const relativeTime = (date, now = new Date()) => {
+  // Server and browser clocks differ a little: a date slightly ahead reads as "agora".
+  const seconds = Math.min(0, Math.round((date.getTime() - now.getTime()) / 1000));
+  const units = [
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  const format = new Intl.RelativeTimeFormat('pt-BR', {numeric: 'auto'});
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  }
+  return format.format(seconds, 'second');
+};

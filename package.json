@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.154",
+  "version": "1.2.155",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
@@ -29,7 +29,7 @@
     "test:device-detail-dependencies": "node --test src/tests/react/pages/deviceDetailLoaderDependencies.test.mjs",
     "test:runtime-zoom": "node --test src/tests/react/utils/runtimeZoom.test.js",
     "test:ticket-manager": "node --test src/tests/react/pages/ticketManagerIntegrationContract.test.mjs",
-    "test:ml-fees": "node --test src/tests/react/utils/mercadoLivreFees.test.mjs"
+    "test:ml-fees": "node --test src/tests/react/utils/mercadoLivreFees.test.mjs src/tests/react/pages/mercadoLivreTabs.test.mjs"
   },
   "devDependencies": {
     "c8": "^10.1.3",
