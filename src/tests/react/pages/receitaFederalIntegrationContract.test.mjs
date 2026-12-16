@@ -73,3 +73,13 @@ test('IntegrationConfigPage delegates field rendering to a focused component', (
   assert.ok(fields.split('\n').length <= 500, `IntegrationConfigFields.js has ${fields.split('\n').length} lines`);
   assert.ok(utils.split('\n').length <= 500, `IntegrationConfigPage.utils.js has ${utils.split('\n').length} lines`);
 });
+
+test('certificate field offers a read-only "Testar certificado" check', () => {
+  const button = fs.readFileSync(new URL('../../../react/pages/CertificateCheckButton.js', import.meta.url), 'utf8');
+  assert.match(catalog, /certificateCheck: true/);
+  assert.match(fields, /field\.certificateCheck \? <CertificateCheckButton providerId=\{providerId\} \/>/);
+  assert.match(button, /\/invoice_taxes\/certificate-check/);
+  assert.match(button, /company: `\/people\/\$\{providerId\}`/);
+  assert.match(button, /Testar certificado/);
+  assert.doesNotMatch(button, /certificate-password|privateKey|PRIVATE KEY/);
+});
