@@ -39,3 +39,20 @@ test('the public VAPID key from the env is passed to getToken only when configur
   assert.deepEqual(webPushTokenOptions(registration, ''), {serviceWorkerRegistration: registration});
   assert.deepEqual(webPushTokenOptions(registration, undefined), {serviceWorkerRegistration: registration});
 });
+
+test('device registration keeps the push tokens saved on the server (ui-common#233)', () => {
+  const server = {app: {version: '1'}, pushTokens: {manager: {web: {deviceToken: 'browser', peopleId: '7'}}}};
+  const local = {app: {version: '2'}, browser: {language: 'pt-BR'}};
+  const next = withServerPushTokens(local, server);
+  assert.equal(next.pushTokens.manager.web.deviceToken, 'browser');
+  assert.equal(next.app.version, '2', 'the runtime data still comes from the device');
+  assert.equal(local.pushTokens, undefined, 'input is not mutated');
+});
+
+test('without tokens on the server the local metadata is kept as is', () => {
+  const local = {app: {version: '2'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
+  assert.deepEqual(withServerPushTokens(local, {app: {version: '1'}}), local);
+  assert.deepEqual(withServerPushTokens(local, {pushTokens: {}}), local);
+  assert.deepEqual(withServerPushTokens(local, null), local);
+  assert.deepEqual(withServerPushTokens(undefined, null), {});
+});
