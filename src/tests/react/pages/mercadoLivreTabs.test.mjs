@@ -38,3 +38,14 @@ test('every label goes through the translator', () => {
   assert.match(tabs, /tt\('marketplace_button', 'reconnectAccount'\)/);
   assert.match(tabs, /tt\('marketplace_button', 'copyWebhook'\)/);
 });
+
+test('label cache card lives in the shipping tab (ui-common#236)', () => {
+  const cacheCard = read('MarketplaceIntegrationPage/components/MercadoLivreLabelCacheCard.js');
+  assert.match(tabs, /function ShippingTab[\s\S]*<MercadoLivreLabelCacheCard/);
+  assert.match(tabs, /ml_label_cache: 'jobLabelCache'/);
+  assert.match(cacheCard, /mercadolivre-label-cache-enabled"\s+defaultOn/);
+  assert.match(cacheCard, /mercadolivre-label-cache-zpl/);
+  assert.match(cacheCard, /mercadolivre-label-cache-days/);
+  assert.match(automation, /'mercadolivre_purchases_cost'/);
+  assert.doesNotMatch(cacheCard, />[A-Za-zÀ-ú][^<>{}]*</);
+});

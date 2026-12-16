@@ -8,6 +8,7 @@ import MercadoLivreConfigSwitch from './MercadoLivreConfigSwitch';
 import MercadoLivreFeesCard from './MercadoLivreFeesCard';
 import MercadoLivreInitialStockCard from './MercadoLivreInitialStockCard';
 import MercadoLivreLabelSettingsCard from './MercadoLivreLabelSettingsCard';
+import MercadoLivreLabelCacheCard from './MercadoLivreLabelCacheCard';
 
 // Tabs of the Mercado Livre screen (ui-common#230, approved prototype). One block per tab key below: a new
 // option of the integration goes into the block of its subject (account, stock, fees, shipping, automation,
@@ -23,6 +24,7 @@ const JOB_TYPE_KEYS = {
   ml_orders_backfill: 'jobOrdersBackfill',
   ml_finance_sync: 'jobFinanceSync',
   ml_fees_sync: 'jobFeesSync',
+  ml_label_cache: 'jobLabelCache',
 };
 
 const cardStyle = palette => ({backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: palette.border, borderRadius: 12, padding: 24, gap: 16});
@@ -121,6 +123,7 @@ function ShippingTab({providerId, palette, showError, showSuccess}) {
   return (
     <View style={{gap: 16}}>
       <MercadoLivreLabelSettingsCard providerId={providerId} palette={palette} showError={showError} showSuccess={showSuccess} />
+      <MercadoLivreLabelCacheCard providerId={providerId} palette={palette} showError={showError} showSuccess={showSuccess} />
       <View style={cardStyle(palette)}>
         <Text accessibilityRole="header" style={{fontSize: 18, fontWeight: '700', color: palette.text}}>{tt('ml_tabs', 'invoiceTitle')}</Text>
         <MercadoLivreConfigSwitch
