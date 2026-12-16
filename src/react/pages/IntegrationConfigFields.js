@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'reac
 import Icon from 'react-native-vector-icons/Feather';
 import DefaultUpload from '@controleonline/ui-default/src/react/components/upload/DefaultUpload';
 import { extractFileId, toFileIri, uploadFileToApi } from '@controleonline/ui-default/src/react/components/upload/fileUpload';
+import CertificateCheckButton from './CertificateCheckButton';
 import styles from './IntegrationConfigPage.styles';
 
 const FileField = ({ field, value, editable, providerId, updateField }) => (
@@ -74,6 +75,7 @@ const FileField = ({ field, value, editable, providerId, updateField }) => (
         </TouchableOpacity>
       )}
     />
+    {field.certificateCheck ? <CertificateCheckButton providerId={providerId} /> : null}
   </View>
 );
 

@@ -337,6 +337,7 @@ export const INTEGRATION_CONFIGS = {
             accept: '.pfx,.p12,application/x-pkcs12',
             fileContext: 'company_certificate',
             companyScopedFilePicker: true,
+            certificateCheck: true,
           },
           {
             key: 'receita-federal-certificate-password',
