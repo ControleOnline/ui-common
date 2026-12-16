@@ -1290,16 +1290,16 @@ export default function IFoodIntegrationPage() {
 
         {(activeTab === 'catalog' || activeTab === 'remoteCatalog') && (
           <IntegrationJobsPanel
-            title="Execucoes do catalogo"
+            title={global.t?.t('configs', 'integration_jobs', 'ifoodCatalogHistory')}
             jobs={ifoodJobs}
             loading={ifoodJobsLoading}
             onRefresh={refreshJobs}
             describeType={type =>
-              ({ifood_menu_sync: 'Sincronizar catalogo', ifood_menu_import: 'Ler cardapio do iFood'})[type] || type
+              global.t?.t('configs', 'integration_jobs', type === 'ifood_menu_import' ? 'ifoodMenuImport' : 'ifoodMenuSync')
             }
             describeResult={job =>
               job.type === 'ifood_menu_sync' && job.state === 'done'
-                ? `${job?.result?.result?.data?.synced ?? 0} produto(s) vinculado(s)`
+                ? `${job?.result?.result?.data?.synced ?? 0} ${global.t?.t('configs', 'integration_jobs', 'ifoodProductsLinked')}`
                 : ''
             }
             shadowStyle={integrationCardShadowStyle}
