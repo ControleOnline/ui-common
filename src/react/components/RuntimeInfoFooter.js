@@ -18,8 +18,8 @@ import {
   getRuntimeFooterDebugInfo,
   getRuntimeFooterPrimaryText,
   getRuntimeFooterRotationEntries,
+  getRuntimeFooterTickerText,
   getRuntimeFooterText,
-  getRuntimeFooterTextLines,
 } from '@controleonline/ui-common/src/react/utils/runtimeFooter';
 import styles from './RuntimeInfoFooter.styles';
 import RuntimeFooterMarqueeText from './RuntimeFooterMarqueeText';
@@ -119,10 +119,6 @@ const RuntimeInfoFooter = ({
     deviceConfigItem?.configs,
     storeMainCompany?.configs,
   ]);
-  const footerTextLines = useMemo(
-    () => getRuntimeFooterTextLines(companyFooterText),
-    [companyFooterText],
-  );
   const deviceConfigs = useMemo(
     () => parseConfigsObject(deviceConfigItem?.configs),
     [deviceConfigItem?.configs],
@@ -143,14 +139,14 @@ const RuntimeInfoFooter = ({
       }),
     [companyFooterText, primaryText],
   );
+  // Mobile (native): ticker. The text written by the user (company footer) comes
+  // first, then the system text (e.g. "Android • MANAGER (ip) / v1.10.x"). Both
+  // scroll together, right to left, in a continuous loop.
+  // Web: no ticker; the entries alternate every ROTATION_INTERVAL_MS.
   const inlineText = useMemo(
-    () => [primaryText, ...footerTextLines].filter(Boolean).join('  •  '),
-    [footerTextLines, primaryText],
+    () => getRuntimeFooterTickerText({companyFooterText, primaryText}),
+    [companyFooterText, primaryText],
   );
-  // Always rotate when there is more than one entry (e.g. 1 footer line + primaryText).
-  // Do not fall back to concatenated inlineText in that case.
-  const shouldRotate =
-    !showDebugInfo && rotationEntries.length > 1;
   const footerEntries = useMemo(
     () =>
       Object.values(runtimeDebugSummary?.entries || {})
@@ -222,44 +218,29 @@ const RuntimeInfoFooter = ({
       ? 0
       : Math.max(Number(insets.bottom) || 0, 16);
 
+  const isWeb = Platform.OS === 'web';
+  const shouldRotate = isWeb && !showDebugInfo && rotationEntries.length > 1;
+
   useEffect(() => {
-    if (!shouldRotate || rotationEntries.length <= 1) {
+    if (!shouldRotate) {
       setActiveIndex(0);
       return undefined;
     }
 
-    let timeoutId;
-    let cancelled = false;
+    const intervalId = setInterval(() => {
+      setActiveIndex(current => (current + 1) % rotationEntries.length);
+    }, ROTATION_INTERVAL_MS);
 
-    const scheduleTransition = () => {
-      timeoutId = setTimeout(() => {
-        if (cancelled) {
-          return;
-        }
-        setActiveIndex(current => (current + 1) % rotationEntries.length);
-        scheduleTransition();
-      }, ROTATION_INTERVAL_MS);
-    };
-
-    scheduleTransition();
-
-    return () => {
-      cancelled = true;
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
+    return () => clearInterval(intervalId);
   }, [rotationEntries.length, shouldRotate]);
 
   if (rotationEntries.length === 0 && !showDebugInfo) {
     return null;
   }
 
-  const displayedText = (
-    shouldRotate
-      ? rotationEntries[activeIndex]
-      : inlineText
-  ) || primaryText || formatRuntimeFooterIdentifier(device?.id) || '';
+  const displayedText =
+    (shouldRotate ? rotationEntries[activeIndex % rotationEntries.length] : inlineText) ||
+    primaryText || formatRuntimeFooterIdentifier(device?.id) || '';
   const backgroundColor = colors?.footerBackground;
   const homeSpacing = resolveHomeFooterSpacing(appearance, Platform.OS, insets.bottom);
   const borderColor = colors?.footerBorder;
@@ -305,6 +286,7 @@ const RuntimeInfoFooter = ({
             }
             color={textColor}
             opacity={1}
+            continuous={!isWeb}
             style={styles.primaryText}
             testID="runtime-footer-primary-text"
           />

@@ -7,8 +7,8 @@ import Icon from 'react-native-vector-icons/Feather';
 import { api } from '@controleonline/ui-common/src/api';
 import useToastMessage from '@controleonline/ui-crm/src/react/hooks/useToastMessage';
 import { useStore } from '@store';
-import { colors } from '@controleonline/../../src/styles/colors';
-import { resolveThemePalette, withOpacity } from '@controleonline/../../src/styles/branding';
+import { colors } from '@controleonline/ui-layout/src/styles/colors';
+import { resolveThemePalette, withOpacity } from '@controleonline/ui-layout/src/styles/branding';
 import { getIntegrationConfig, getIntegrationByKey } from './integrationsCatalog';
 import { fetchPeopleConfigs } from './fetchPeopleConfigs';
 import IntegrationConfigFields from './IntegrationConfigFields';
@@ -284,8 +284,24 @@ export default function IntegrationConfigPage({ route, embedded = false, fiscalT
       }));
     }
 
+    // Secrets (secureTextEntry) are always private: public configs are served without login by
+    // /people/company/default. The API enforces the same rule (api-platform-common#71).
+    const secretKeys = new Set(
+      (visibleFields || []).filter(field => field?.secureTextEntry).map(field => field.key),
+    );
+    const anySecret = secretKeys.size > 0;
+    const secretConfigs = bundleKey
+      ? (anySecret ? configs : [])
+      : configs.filter(item => secretKeys.has(item.configKey));
+    const plainConfigs = configs.filter(item => !secretConfigs.includes(item));
+
     try {
-      await persistConfigs({ configs, people: providerIri, module: 4, visibility: configVisibility });
+      if (secretConfigs.length) {
+        await persistConfigs({ configs: secretConfigs, people: providerIri, module: 4, visibility: 'private' });
+      }
+      if (plainConfigs.length) {
+        await persistConfigs({ configs: plainConfigs, people: providerIri, module: 4, visibility: configVisibility });
+      }
       showSuccess(`${activeTabDef?.label || providerConfig.label} salvo com sucesso.`);
       await loadPageData({ showLoading: false });
     } catch (error) { showError(error?.message || 'Nao foi possivel salvar a integracao.'); }
@@ -320,7 +336,7 @@ export default function IntegrationConfigPage({ route, embedded = false, fiscalT
             </View>
             <View style={styles.heroBadge}><Icon name={providerConfig.icon} size={22} color={providerConfig.accent} /></View>
           </View>
-        ) : <View style={[styles.embeddedHeader, shadowStyle]}><Text style={styles.embeddedTitle}>Configuracoes fiscais</Text></View>}
+        ) : <View style={[styles.embeddedHeader, shadowStyle]}><Text style={styles.embeddedTitle}>Configurações fiscais</Text></View>}
 
         {!embedded ? (
           <View style={[styles.statusCard, shadowStyle]}>

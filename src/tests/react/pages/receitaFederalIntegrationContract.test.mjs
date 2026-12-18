@@ -20,6 +20,10 @@ test('Receita Federal catalog exposes company fiscal configuration', () => {
   assert.match(catalog, /key: 'cte'/);
   assert.doesNotMatch(catalog, /key: 'receita-federal-ibge-code'/);
   assert.doesNotMatch(catalog, /key: 'receita-federal-(nfe|nfce|nfse|cte)-last-number'/);
+  // Next number continues another issuer; the API never reuses a number in the series.
+  assert.match(catalog, /key: 'receita-federal-nfe-next-number',\n\s+label: 'Próximo número da NF-e'/);
+  assert.match(catalog, /key: 'receita-federal-nfce-next-number',\n\s+label: 'Próximo número da NFC-e'/);
+  assert.match(catalog, /Faturador do Mercado Livre/);
 });
 
 test('Receita Federal route resolves without relying only on route params', () => {
@@ -37,7 +41,9 @@ test('embedded fiscal configuration keeps reads and writes on the company being 
   assert.match(page, /resolveProviderId\(\{ route, currentCompany, embedded \}\)/);
   assert.match(page, /fetchPeopleConfigs/);
   assert.match(page, /visibleFields/);
-  assert.match(page, /persistConfigs\(\{ configs, people: providerIri/);
+  assert.match(page, /persistConfigs\(\{ configs: plainConfigs, people: providerIri/);
+  // Secret fields are always saved private (api-platform-common#71).
+  assert.match(page, /persistConfigs\(\{ configs: secretConfigs, people: providerIri, module: 4, visibility: 'private' \}\)/);
 });
 
 test('fiscal tabs load all keys once; save only the current tab keys', () => {
@@ -66,4 +72,14 @@ test('IntegrationConfigPage delegates field rendering to a focused component', (
   assert.ok(page.split('\n').length <= 500, `IntegrationConfigPage.js has ${page.split('\n').length} lines`);
   assert.ok(fields.split('\n').length <= 500, `IntegrationConfigFields.js has ${fields.split('\n').length} lines`);
   assert.ok(utils.split('\n').length <= 500, `IntegrationConfigPage.utils.js has ${utils.split('\n').length} lines`);
+});
+
+test('certificate field offers a read-only "Testar certificado" check', () => {
+  const button = fs.readFileSync(new URL('../../../react/pages/CertificateCheckButton.js', import.meta.url), 'utf8');
+  assert.match(catalog, /certificateCheck: true/);
+  assert.match(fields, /field\.certificateCheck \? <CertificateCheckButton providerId=\{providerId\} \/>/);
+  assert.match(button, /\/invoice_taxes\/certificate-check/);
+  assert.match(button, /company: `\/people\/\$\{providerId\}`/);
+  assert.match(button, /Testar certificado/);
+  assert.doesNotMatch(button, /certificate-password|privateKey|PRIVATE KEY/);
 });

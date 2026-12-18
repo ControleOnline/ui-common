@@ -13,8 +13,8 @@ import Icon from 'react-native-vector-icons/Feather';
 import {api} from '@controleonline/ui-common/src/api';
 import useToastMessage from '@controleonline/ui-crm/src/react/hooks/useToastMessage';
 import {useStore} from '@store';
-import {colors} from '@controleonline/../../src/styles/colors';
-import {resolveThemePalette} from '@controleonline/../../src/styles/branding';
+import {colors} from '@controleonline/ui-layout/src/styles/colors';
+import {resolveThemePalette} from '@controleonline/ui-layout/src/styles/branding';
 import {getOrderChannelLogo} from '@assets/ppc/channels';
 
 import IntegrationHero from '../../components/integrations/IntegrationHero';
@@ -26,6 +26,8 @@ import IFoodOverviewTab from './components/IFoodOverviewTab';
 import IFoodPreviewModal from './components/IFoodPreviewModal';
 import IFoodStoreTab from './components/IFoodStoreTab';
 import RemoteMarketplaceMenuTab from '../MarketplaceIntegrationPage/components/RemoteMarketplaceMenuTab';
+import IntegrationJobsPanel from '../../components/integrations/IntegrationJobsPanel';
+import useIntegrationJobs from '../../components/integrations/useIntegrationJobs';
 import styles from './styles';
 import {
   calcDuration,
@@ -58,6 +60,12 @@ export default function IFoodIntegrationPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
+  const {
+    jobs: ifoodJobs,
+    loading: ifoodJobsLoading,
+    refresh: refreshJobs,
+    waitFor: waitForJob,
+  } = useIntegrationJobs('ifood', providerId);
   const [detail, setDetail] = useState(null);
   const [productsResponse, setProductsResponse] = useState(null);
   const [merchantIdInput, setMerchantIdInput] = useState('');
@@ -386,15 +394,23 @@ export default function IFoodIntegrationPage() {
 
     await withAction('catalog_sync', async () => {
       try {
-        const response = await api.fetch(
+        // Queued for the imports worker (api-platform-integration#176); the screen follows the job.
+        const queued = await api.fetch(
           '/marketplace/integrations/ifood/menu/sync',
           {
             method: 'POST',
-            body: JSON.stringify({provider_id: providerId}),
+            body: JSON.stringify({provider_id: providerId, queue: 1}),
           },
         );
-        applyDetailResponse(response, {syncSelection: true});
-        const synced = response?.result?.data?.synced ?? 0;
+        showInfo('Sincronizacao do catalogo iFood enviada para a fila.');
+        await refreshJobs();
+        const job = await waitForJob(queued);
+        if (job?.state === 'error') {
+          showError(job?.error || 'Falha ao sincronizar catalogo do iFood.');
+          return;
+        }
+        await loadProducts();
+        const synced = job?.result?.result?.data?.synced ?? 0;
         showInfo(
           `Catalogo iFood sincronizado. ${synced} produto(s) vinculado(s).`,
         );
@@ -402,7 +418,7 @@ export default function IFoodIntegrationPage() {
         showError(formatIFoodApiError(error));
       }
     });
-  }, [applyDetailResponse, providerId, showError, showInfo, withAction]);
+  }, [loadProducts, providerId, refreshJobs, showError, showInfo, waitForJob, withAction]);
 
   const handleLoadRemoteMenu = useCallback(async () => {
     if (!providerId) return;
@@ -410,14 +426,20 @@ export default function IFoodIntegrationPage() {
     setRemoteMenuError('');
     await withAction('remote-menu', async () => {
       try {
-        const response = await api.fetch(
+        const queued = await api.fetch(
           '/marketplace/integrations/ifood/menu/import',
           {
             method: 'POST',
-            body: JSON.stringify({provider_id: providerId, mode: 'snapshot'}),
+            body: JSON.stringify({provider_id: providerId, mode: 'snapshot', queue: 1}),
           },
         );
-        const result = response?.result || {};
+        await refreshJobs();
+        const job = await waitForJob(queued);
+        if (job?.state === 'error') {
+          setRemoteMenuError(job?.error || 'Nao foi possivel ler o cardapio remoto do iFood.');
+          return;
+        }
+        const result = job?.result?.result || {};
         if (String(result?.errno ?? '0') !== '0') {
           setRemoteMenuError(
             result?.errmsg ||
@@ -429,7 +451,7 @@ export default function IFoodIntegrationPage() {
         setRemoteMenuError(formatIFoodApiError(error));
       }
     });
-  }, [providerId, withAction]);
+  }, [providerId, refreshJobs, waitForJob, withAction]);
 
   const handleMenuUpload = useCallback(
     async (selectedProducts = selectedEligible) => {
@@ -1263,6 +1285,24 @@ export default function IFoodIntegrationPage() {
             onSaveOptionPrice={handleOptionPriceSave}
             onToggleOptionStatus={handleOptionStatusToggle}
             onSyncCatalog={handleCatalogSync}
+          />
+        )}
+
+        {(activeTab === 'catalog' || activeTab === 'remoteCatalog') && (
+          <IntegrationJobsPanel
+            title={global.t?.t('configs', 'integration_jobs', 'ifoodCatalogHistory')}
+            jobs={ifoodJobs}
+            loading={ifoodJobsLoading}
+            onRefresh={refreshJobs}
+            describeType={type =>
+              global.t?.t('configs', 'integration_jobs', type === 'ifood_menu_import' ? 'ifoodMenuImport' : 'ifoodMenuSync')
+            }
+            describeResult={job =>
+              job.type === 'ifood_menu_sync' && job.state === 'done'
+                ? `${job?.result?.result?.data?.synced ?? 0} ${global.t?.t('configs', 'integration_jobs', 'ifoodProductsLinked')}`
+                : ''
+            }
+            shadowStyle={integrationCardShadowStyle}
           />
         )}
 

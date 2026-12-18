@@ -123,6 +123,65 @@ export const INTEGRATION_LIST = [
     icon: 'cpu',
   },
   {
+    key: 'ai-knowledge-base',
+    label: 'Base de conhecimento (IA)',
+    route: 'KnowledgeBaseConfigPage',
+    routeParams: {},
+    accent: '#7C3AED',
+    icon: 'book-open',
+  },
+  // AI answers in audio: voice, speed, cadence and personality (api-whisper#19).
+  {
+    key: 'ai-voice',
+    label: 'Voz da IA',
+    route: 'AiVoiceConfigPage',
+    routeParams: {},
+    accent: '#7C3AED',
+    icon: 'mic',
+  },
+  // Ticket manager where the AI opens tasks (app-community#1819). The backend (api-platform-mcp
+  // McpTicketManager) reads ai-ticket-manager and the private JSON configs TICKET_*.
+  {
+    key: 'ai-ticket-manager',
+    label: 'Gerenciador de chamados (IA)',
+    route: 'IntegrationConfigPage',
+    routeParams: {providerKey: 'ai-ticket-manager'},
+    accent: '#7C3AED',
+    icon: 'inbox',
+  },
+  {
+    key: 'ticket-github',
+    label: 'GitHub',
+    route: 'IntegrationConfigPage',
+    routeParams: {providerKey: 'ticket-github'},
+    accent: '#24292F',
+    icon: 'github',
+  },
+  {
+    key: 'ticket-jira',
+    label: 'Jira',
+    route: 'IntegrationConfigPage',
+    routeParams: {providerKey: 'ticket-jira'},
+    accent: '#0052CC',
+    icon: 'clipboard',
+  },
+  {
+    key: 'ticket-trello',
+    label: 'Trello',
+    route: 'IntegrationConfigPage',
+    routeParams: {providerKey: 'ticket-trello'},
+    accent: '#0079BF',
+    icon: 'trello',
+  },
+  {
+    key: 'ticket-notion',
+    label: 'Notion',
+    route: 'IntegrationConfigPage',
+    routeParams: {providerKey: 'ticket-notion'},
+    accent: '#111111',
+    icon: 'file-text',
+  },
+  {
     key: 'google-oauth',
     label: 'Google Login',
     route: 'IntegrationConfigPage',
@@ -239,8 +298,8 @@ export const INTEGRATION_CONFIGS = {
     accent: '#166534',
     icon: 'file-text',
     description:
-      'Configuracoes fiscais por tipo de documento (NF-e, cupom, NFS-e, CT-e, pre-notas).',
-    saveLabel: 'Salvar configuracoes fiscais',
+      'Configurações fiscais por tipo de documento (NF-e, cupom, NFS-e, CT-e, pré-notas).',
+    saveLabel: 'Salvar configurações fiscais',
     requiredKeys: [
       'receita-federal-tax-regime',
       'receita-federal-certificate-file',
@@ -250,11 +309,11 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'general',
         label: 'Gerais',
-        description: 'Dados compartilhados pela empresa para emissao fiscal.',
+        description: 'Dados compartilhados pela empresa para emissão fiscal.',
         fields: [
           {
             key: 'receita-federal-tax-regime',
-            label: 'Regime tributario',
+            label: 'Regime tributário',
             type: 'select',
             options: [
               { value: '1', label: 'Simples Nacional' },
@@ -267,8 +326,8 @@ export const INTEGRATION_CONFIGS = {
             label: 'Ambiente SEFAZ',
             type: 'select',
             options: [
-              { value: '2', label: 'Homologacao' },
-              { value: '1', label: 'Producao' },
+              { value: '2', label: 'Homologação' },
+              { value: '1', label: 'Produção' },
             ],
           },
           {
@@ -278,6 +337,7 @@ export const INTEGRATION_CONFIGS = {
             accept: '.pfx,.p12,application/x-pkcs12',
             fileContext: 'company_certificate',
             companyScopedFilePicker: true,
+            certificateCheck: true,
           },
           {
             key: 'receita-federal-certificate-password',
@@ -287,7 +347,7 @@ export const INTEGRATION_CONFIGS = {
           },
           {
             key: 'receita-federal-state-registration',
-            label: 'Inscricao estadual',
+            label: 'Inscrição estadual',
             placeholder: 'IE do emitente',
           },
         ],
@@ -295,31 +355,43 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'nfe',
         label: 'NF-e (produtos)',
-        description: 'Nota Fiscal Eletronica modelo 55 — saida de mercadorias.',
+        description:
+          'Nota Fiscal Eletrônica modelo 55 — saída de mercadorias. Use a série e o número seguinte ao da última nota emitida em outro sistema (ex.: Faturador do Mercado Livre).',
         fields: [
           {
             key: 'receita-federal-nfe-serie',
-            label: 'Serie NF-e',
+            label: 'Série da NF-e',
             placeholder: 'Ex.: 1',
+          },
+          {
+            key: 'receita-federal-nfe-next-number',
+            label: 'Próximo número da NF-e',
+            placeholder: 'Ex.: 1501',
           },
         ],
       },
       {
         key: 'nfce',
         label: 'NFC-e / Cupom',
-        description: 'Cupom fiscal eletronico modelo 65 — consumidor final.',
+        description:
+          'Cupom fiscal eletrônico modelo 65 — consumidor final. Use a série e o número seguinte ao da última nota emitida em outro sistema (ex.: Faturador do Mercado Livre).',
         fields: [
           {
             key: 'receita-federal-nfce-serie',
-            label: 'Serie NFC-e',
+            label: 'Série da NFC-e',
             placeholder: 'Ex.: 1',
+          },
+          {
+            key: 'receita-federal-nfce-next-number',
+            label: 'Próximo número da NFC-e',
+            placeholder: 'Ex.: 1501',
           },
         ],
       },
       {
         key: 'nfse',
-        label: 'NFS-e (servicos)',
-        description: 'Nota de servicos eletronica — prestacao de servicos.',
+        label: 'NFS-e (serviços)',
+        description: 'Nota de serviços eletrônica — prestação de serviços.',
         fields: [
           // NFS-e provider-specific fields are not supported by the current backend.
         ],
@@ -327,11 +399,11 @@ export const INTEGRATION_CONFIGS = {
       {
         key: 'cte',
         label: 'CT-e',
-        description: 'Conhecimento de Transporte Eletronico.',
+        description: 'Conhecimento de Transporte Eletrônico.',
         fields: [
           {
             key: 'receita-federal-cte-serie',
-            label: 'Serie CT-e',
+            label: 'Série do CT-e',
             placeholder: 'Ex.: 1',
           },
           {
@@ -346,7 +418,7 @@ export const INTEGRATION_CONFIGS = {
           },
           {
             key: 'receita-federal-mdfe-serie',
-            label: 'Serie MDF-e',
+            label: 'Série do MDF-e',
             placeholder: 'Ex.: 1',
           },
         ],
@@ -413,6 +485,102 @@ export const INTEGRATION_CONFIGS = {
         label: 'Conveniado',
         placeholder: 'Codigo do conveniado (se aplicavel)',
       },
+    ],
+  },
+
+  // Ticket managers of the AI (app-community#1819).
+  'ai-ticket-manager': {
+    key: 'ai-ticket-manager',
+    label: 'Gerenciador de chamados (IA)',
+    accent: '#7C3AED',
+    icon: 'inbox',
+    description:
+      'Onde a IA abre as tarefas pedidas pelo super admin e as da revisao semanal dos atendimentos. Conecte o servico escolhido na integracao dele (GitHub, Jira, Trello ou Notion). Sem escolha, fica o GitHub da plataforma.',
+    saveLabel: 'Salvar gerenciador',
+    visibility: 'private',
+    requiredKeys: ['ai-ticket-manager'],
+    fields: [
+      {
+        key: 'ai-ticket-manager',
+        label: 'Gerenciador',
+        type: 'select',
+        options: [
+          {value: 'github', label: 'GitHub'},
+          {value: 'jira', label: 'Jira'},
+          {value: 'trello', label: 'Trello'},
+          {value: 'notion', label: 'Notion'},
+        ],
+      },
+    ],
+  },
+  'ticket-github': {
+    key: 'ticket-github',
+    label: 'GitHub',
+    accent: '#24292F',
+    icon: 'github',
+    description:
+      'Repositorio onde a IA abre as issues. Token fine-grained com permissao de Issues (leitura e escrita) no repositorio.',
+    saveLabel: 'Salvar GitHub',
+    bundleKey: 'TICKET_GITHUB',
+    visibility: 'private',
+    requiredKeys: ['TOKEN', 'OWNER', 'REPO'],
+    fields: [
+      {key: 'OWNER', label: 'Organizacao ou usuario', placeholder: 'minha-empresa'},
+      {key: 'REPO', label: 'Repositorio padrao', placeholder: 'sistema'},
+      {key: 'TOKEN', label: 'Token', placeholder: 'github_pat_...', secureTextEntry: true},
+    ],
+  },
+  'ticket-jira': {
+    key: 'ticket-jira',
+    label: 'Jira',
+    accent: '#0052CC',
+    icon: 'clipboard',
+    description:
+      'Projeto do Jira Cloud onde a IA abre as tarefas. O token de API e criado em id.atlassian.com (Seguranca > Tokens de API).',
+    saveLabel: 'Salvar Jira',
+    bundleKey: 'TICKET_JIRA',
+    visibility: 'private',
+    requiredKeys: ['BASE_URL', 'EMAIL', 'API_TOKEN', 'PROJECT_KEY'],
+    fields: [
+      {key: 'BASE_URL', label: 'Endereco do Jira', placeholder: 'https://minha-empresa.atlassian.net'},
+      {key: 'EMAIL', label: 'E-mail da conta', placeholder: 'ti@empresa.com.br'},
+      {key: 'API_TOKEN', label: 'Token de API', placeholder: 'Token de API do Jira', secureTextEntry: true},
+      {key: 'PROJECT_KEY', label: 'Chave do projeto', placeholder: 'SUP'},
+      {key: 'ISSUE_TYPE', label: 'Tipo de item', placeholder: 'Task (padrao)'},
+    ],
+  },
+  'ticket-trello': {
+    key: 'ticket-trello',
+    label: 'Trello',
+    accent: '#0079BF',
+    icon: 'trello',
+    description:
+      'Lista do Trello onde a IA cria os cartoes. A chave e o token vem de trello.com/power-ups/admin.',
+    saveLabel: 'Salvar Trello',
+    bundleKey: 'TICKET_TRELLO',
+    visibility: 'private',
+    requiredKeys: ['API_KEY', 'TOKEN', 'LIST_ID'],
+    fields: [
+      {key: 'API_KEY', label: 'Chave de API', placeholder: 'Chave de API do Trello'},
+      {key: 'TOKEN', label: 'Token', placeholder: 'Token do Trello', secureTextEntry: true},
+      {key: 'LIST_ID', label: 'ID da lista', placeholder: 'ID da lista onde entram os cartoes'},
+    ],
+  },
+  'ticket-notion': {
+    key: 'ticket-notion',
+    label: 'Notion',
+    accent: '#111111',
+    icon: 'file-text',
+    description:
+      'Banco de dados do Notion onde a IA cria as paginas. Crie uma integracao interna em notion.so/my-integrations e compartilhe o banco com ela.',
+    saveLabel: 'Salvar Notion',
+    bundleKey: 'TICKET_NOTION',
+    visibility: 'private',
+    requiredKeys: ['TOKEN', 'DATABASE_ID'],
+    fields: [
+      {key: 'TOKEN', label: 'Token da integracao', placeholder: 'secret_...', secureTextEntry: true},
+      {key: 'DATABASE_ID', label: 'ID do banco de dados', placeholder: 'ID do banco (32 caracteres)'},
+      {key: 'TITLE_PROPERTY', label: 'Propriedade do titulo', placeholder: 'Name (padrao)'},
     ],
   },
 
