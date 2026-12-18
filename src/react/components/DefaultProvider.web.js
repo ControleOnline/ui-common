@@ -15,6 +15,7 @@ import Translate from '@controleonline/ui-common/src/utils/translate';
 import { WebsocketListener } from '@controleonline/ui-common/src/react/components/WebsocketListener';
 import DeviceAlertSoundService from '@controleonline/ui-common/src/react/components/DeviceAlertSoundService';
 import ConversationAlertService from '@controleonline/ui-common/src/react/components/ConversationAlertService';
+import PwaInstallPrompt from '@controleonline/ui-common/src/react/components/PwaInstallPrompt';
 import PrintService from '@controleonline/ui-common/src/react/components/PrintService';
 import RemoteCheckoutService from '@controleonline/ui-common/src/react/components/RemoteCheckoutService';
 import ProductCatalogCacheService from '@controleonline/ui-common/src/react/components/ProductCatalogCacheService';
@@ -422,6 +423,7 @@ export const DefaultProvider = ({
                 />
               )}
       </View>
+      <PwaInstallPrompt appType={appType} colors={colors} />
       {!isShopClientApp && device?.id && isLogged && (
         <>
           <WebsocketListener />
