@@ -17,6 +17,8 @@ export const DISPLAY_AUTO_PRINT_PRODUCT_CONFIG_KEY =
   'display-auto-print-product';
 export const DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY =
   'display-allow-printer-change';
+// Label printing (Mercado Livre) on the shipping conference display: off by default (ui-common#228).
+export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled';
 export const DISPLAY_SIZE_CONFIG_KEY = 'display-size';
 export const DISPLAY_SIDE_BREAK_CONFIG_KEY = 'display-side-break';
 export const DISPLAY_SIZE_MIN = 1;
@@ -106,6 +108,7 @@ export const DEFAULT_DEVICE_CONFIGS = {
   [DEVICE_RUNTIME_DEBUG_INFO_ENABLED_KEY]: '0',
   [DEVICE_ANDROID_LAUNCHER_ENABLED_CONFIG_KEY]: '0',
   [DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY]: '0',
+  [DISPLAY_LABEL_PRINT_CONFIG_KEY]: '0',
   [DISPLAY_SIZE_CONFIG_KEY]: String(DISPLAY_SIZE_DEFAULT),
   [DISPLAY_SIDE_BREAK_CONFIG_KEY]: '0',
   [POS_CHECK_ORDER_TYPE_CONFIG_KEY]: POS_CHECK_ORDER_TYPE_NONE,

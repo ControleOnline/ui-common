@@ -11,6 +11,7 @@ import DeviceDetailHeader from './DeviceDetailHeader';
 import CopyDeviceConfigModal from '@controleonline/ui-common/src/react/components/CopyDeviceConfigModal';
 import useDeviceDetailCopyConfig from './useDeviceDetailCopyConfig';
 import DeviceChargePermissionSection from './DeviceChargePermissionSection';
+import DeviceLabelPrintSection from './DeviceLabelPrintSection';
 import DeviceDetailPdvConfigSection from './DeviceDetailPdvConfigSection';
 import DeviceDetailOrdersPrintSection from './DeviceDetailOrdersPrintSection';
 import DeviceDetailAlertsCommandsSection from './DeviceDetailAlertsCommandsSection';
@@ -159,6 +160,9 @@ const DeviceDetailScreen = () => {
 
         {(showPdvOrdersTab || shouldShowOrderVisibility || detailCtx.isDisplayDevice) && (
           <DeviceDetailOrdersPrintSection {...detailCtx} />
+        )}
+        {(detailCtx.isDisplayDevice || detailCtx.deviceType === 'MANAGER') && (
+          <DeviceLabelPrintSection {...detailCtx} />
         )}
         {(shouldShowDeviceBehavior || shouldShowRemotePayment || shouldShowRemoteCommands) && (
           <DeviceDetailAlertsCommandsSection {...detailCtx} />
