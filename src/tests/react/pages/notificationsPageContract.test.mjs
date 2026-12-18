@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+
+// ui-common#243: profile test button + personal notifications screen.
+const read = path =>
+  fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+
+const page = read('../../../react/pages/NotificationsPage.js');
+const profileActions = read(
+  '../../../react/components/ProfileNotificationActions.js',
+);
+const routes = read('../../../react/router/routes.js');
+const send = read('../../../react/utils/notificationTest.js');
+
+test('profile has Testar notificações (own device) and Notificações entries', () => {
+  assert.match(profileActions, /Testar notificações/);
+  assert.match(profileActions, /navigate\?\.\('NotificationsPage'\)/);
+  assert.match(profileActions, /channel: 'push'/);
+  assert.match(profileActions, /device,/);
+});
+
+test('NotificationsPage is a registered common route', () => {
+  assert.match(routes, /name: 'NotificationsPage'/);
+  assert.match(routes, /title: 'Notificações'/);
+});
+
+test('screen covers types, channels, contact choice and per-channel tests', () => {
+  assert.match(page, /NOTIFICATION_TYPES\.map/);
+  assert.match(page, /NOTIFICATION_CHANNELS\.map/);
+  assert.match(page, /Receber no e-mail/);
+  assert.match(page, /Receber no número/);
+  assert.match(page, /Testar \{channel\.key === 'push'/);
+  assert.match(page, /Salvar configuração/);
+  assert.match(page, /Tudo vem ligado/);
+});
+
+test('send goes to the backend contract, local push fallback is labelled', () => {
+  assert.match(send, /NOTIFICATION_TEST_ENDPOINT = '\/notifications\/test'/);
+  assert.match(send, /NOTIFICATION_PREFERENCES_ENDPOINT = '\/notifications\/preferences'/);
+  assert.match(send, /Notificação local de teste exibida neste aparelho/);
+  assert.match(send, /nada foi enviado/);
+});

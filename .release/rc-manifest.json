@@ -1,8 +1,8 @@
 {
   "version": "1.2.159",
-  "rc": 1,
-  "branch": "rc/1.2.159-rc.1",
-  "baseMaster": "2e3a6d440678d61eac9e4b8b88261e052df1e416",
+  "rc": 2,
+  "branch": "rc/1.2.159-rc.2",
+  "baseMaster": "f0c438f04d0976c56886682e8a6f665c10a203c4",
   "baseTag": "v1.2.158",
   "tasks": [
     243
@@ -10,6 +10,9 @@
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "32e89d1816a6ff456ead8b1bd68157bbf38dc148"
+    "ControleOnline/ui-common": "003dea4e9a6ee9a7bd06280da57fcf179b562a13"
+  },
+  "validation": {
+    "rc2": "Perfil com testar notificações e tela Notificações da pessoa (PR #252); backend api-platform-integration#365 e render ui-people#51."
   }
 }
