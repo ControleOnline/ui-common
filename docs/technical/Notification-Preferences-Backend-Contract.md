@@ -1,11 +1,10 @@
 # Notificações da pessoa física — contrato backend (ui-common#243)
 
-Estado em 2026-12-18: a tela (`NotificationsPage`), os botões do perfil
-(`ProfileNotificationActions`) e as preferências locais estão no ui-common.
-**Não existe endpoint HTTP** de teste nem de preferências nos repos de API
-conferidos (`api-platform-integration` só tem o comando
-`notification:push:test` e o `TicketPushService`; `api-platform-users` não
-guarda preferência de notificação). Até o backend abaixo existir:
+Estado em 2026-12-18: tela (`NotificationsPage`) e botões do perfil
+(`ProfileNotificationActions`) neste módulo; backend implementado em
+`api-platform-integration#365` (endpoints abaixo, preferências em
+`extra_data` da pessoa) e render no perfil em `ui-people#51`. Antes do
+backend responder no ambiente:
 
 - preferências salvam em `user.localPreferences.notificationPreferences`
   (mesmo padrão de `managerOrderNotifications`) e a tela avisa isso;
@@ -13,7 +12,7 @@ guarda preferência de notificação). Até o backend abaixo existir:
   pelo servidor ainda não está disponível;
 - teste e-mail/WhatsApp **não finge envio**: mostra que falta o endpoint.
 
-## Endpoints a implementar (repo sugerido: api-platform-integration)
+## Endpoints implementados (api-platform-integration#365)
 
 Autenticação: usuário logado (API-TOKEN), sempre sobre a **própria pessoa**
 (`users.people_id`); nunca aceitar `peopleId` do corpo. Header `DEVICE`
@@ -76,11 +75,10 @@ Padrão: tudo ligado. `email`/`whatsapp` vazios = primeiro contato
 cadastrado. Quem dispara notificação real (pedido, chamado, escalação)
 deve consultar estas preferências antes de enviar em cada canal.
 
-## Integração no perfil (ui-people)
+## Integração no perfil (ui-people#51)
 
-O `ProfilePage` vive em `ui-people/src/react/pages/Profile.js`. Para os
-botões aparecerem no perfil (web e Gestor Android), renderizar o componente
-deste módulo junto aos botões existentes do perfil:
+O `ProfilePage` vive em `ui-people/src/react/pages/Profile.js` e renderiza
+o componente deste módulo junto aos botões existentes do perfil:
 
 ```js
 import ProfileNotificationActions from '@controleonline/ui-common/src/react/components/ProfileNotificationActions';
