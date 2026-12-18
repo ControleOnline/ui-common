@@ -360,6 +360,8 @@ const ManagerPushBridge = ({device, setDevice}) => {
   }, [
     applyManagerPushToken,
     device?.id,
+    device?.entityId,
+    device?.apiId,
     isLogged,
     isManagerRuntime,
     pushEnabled,
