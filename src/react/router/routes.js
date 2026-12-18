@@ -2,6 +2,7 @@ import ImportsPage from '@controleonline/ui-common/src/react/pages/Imports';
 import EntityLogPage from '@controleonline/ui-common/src/react/pages/EntityLogPage';
 import GenericLogPage from '@controleonline/ui-common/src/react/pages/GenericLogPage';
 import CashRegisterSummary from '@controleonline/ui-common/src/react/pages/CashRegisterSummary';
+import NotificationsPage from '@controleonline/ui-common/src/react/pages/NotificationsPage';
 
 const commonRoutes = [
   {
@@ -50,6 +51,17 @@ const commonRoutes = [
   },
 
 
+  {
+    // Personal notifications (ui-common#243), opened from the profile.
+    name: 'NotificationsPage',
+    component: NotificationsPage,
+    options: {
+      headerShown: true,
+      headerBackVisible: true,
+      showBottomToolBar: true,
+      title: 'Notificações',
+    },
+  },
 ];
 
 export default commonRoutes;
