@@ -19,7 +19,7 @@ O fluxo existe para evitar merge em `master` sem rastreabilidade documental:
 | Módulo / superfície | Papel no fluxo |
 | --- | --- |
 | `ControleOnline/ui-common` | Repositório dono do workflow `.github/workflows/technical-documenter.yml` |
-| `ControleOnline/agents-mcp` | Fonte canônica do papel `technical-documenter` e das skills obrigatórias |
+| `ControleOnline/agents-brain-community` | Fonte canônica do papel `technical-documenter` e das skills obrigatórias |
 | `ControleOnline/ui-common/wiki` | Destino primário da documentação técnica publicada para humanos |
 | GitHub Issues do próprio repositório | Fila operacional do fluxo documental |
 
@@ -92,7 +92,7 @@ O step `Create or prepare issue + assign Copilot` usa `gh` com `GH_TOKEN` para d
 
 As `custom_instructions` embutidas no payload exigem:
 
-- seguir o papel canônico `technical-documenter` em `agents-mcp`;
+- seguir o papel canônico `technical-documenter` em `agents-brain-community`;
 - tratar a wiki técnica como fonte primária;
 - usar as labels `agent:technical-documenter` e `agent:technical-documenter:done`;
 - **não** implementar código de produto.
@@ -136,7 +136,7 @@ Checklist mínimo quando esse workflow mudar:
 2. conferir se commits com `#issue` reaproveitam a issue correta;
 3. conferir se commits sem referência criam a issue `docs: documentação técnica automática...`;
 4. revisar se as labels finais e o comentário esperado continuam sendo aplicados;
-5. confirmar se o texto de `custom_instructions` ainda aponta para a fonte canônica em `agents-mcp`.
+5. confirmar se o texto de `custom_instructions` ainda aponta para a fonte canônica em `agents-brain-community`.
 
 ## Links cruzados
 
