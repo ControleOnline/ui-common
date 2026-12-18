@@ -9,7 +9,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {useStore, useStores} from '@store';
 import {app_type} from '@appType';
-import {env} from '@env';
 import {
   conversationAlertContent,
   conversationAlertKey,
@@ -114,7 +113,7 @@ const ConversationAlertService = () => {
   useEffect(() => {
     if (!enabled || permission !== 'granted' || !peopleId || !entityId) return undefined;
     let cancelled = false;
-    requestWebPushToken({vapidKey: env?.FIREBASE_WEB_VAPID_KEY})
+    requestWebPushToken()
       .then(token => {
         const target = webPushTarget(device, readLocalDevice());
         if (cancelled || !token || !target || !webPushNeedsSave(target.device?.metadata, appKey, token, peopleId)) return;

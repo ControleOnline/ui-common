@@ -1,7 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 
-const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, webPushTokenOptions, withServerPushTokens, deviceEntityIdOf, webPushTarget} = require('../../../react/utils/webPush');
+const {FIREBASE_WEB_CONFIG, mergeWebPushToken, peopleIdOf, webPushNeedsSave, webPushTokenOf, withServerPushTokens, deviceEntityIdOf, webPushTarget} = require('../../../react/utils/webPush');
 
 test('browser token is stored per app next to the android one (app-community#1766)', () => {
   const metadata = {browser: {name: 'Chrome'}, pushTokens: {manager: {android: {deviceToken: 'phone', peopleId: '7'}}}};
@@ -31,13 +31,6 @@ test('person id and the Firebase project of the web app', () => {
   assert.equal(peopleIdOf({people: '/people/7'}), '7');
   assert.equal(peopleIdOf({people: {id: 9}}), '9');
   assert.equal(FIREBASE_WEB_CONFIG.projectId, 'controle-online');
-});
-
-test('the public VAPID key from the env is passed to getToken only when configured', () => {
-  const registration = {scope: '/'};
-  assert.deepEqual(webPushTokenOptions(registration, ' key '), {serviceWorkerRegistration: registration, vapidKey: 'key'});
-  assert.deepEqual(webPushTokenOptions(registration, ''), {serviceWorkerRegistration: registration});
-  assert.deepEqual(webPushTokenOptions(registration, undefined), {serviceWorkerRegistration: registration});
 });
 
 test('device registration keeps the push tokens saved on the server (ui-common#233)', () => {
