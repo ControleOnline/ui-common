@@ -1,18 +1,18 @@
 {
-  "version": "1.2.159",
-  "rc": 2,
-  "branch": "rc/1.2.159-rc.2",
-  "baseMaster": "f0c438f04d0976c56886682e8a6f665c10a203c4",
-  "baseTag": "v1.2.158",
+  "version": "1.2.160",
+  "rc": 1,
+  "branch": "rc/1.2.160-rc.1",
+  "baseMaster": "bf7ebf5602881e383a7aa74aa16972890db78274",
+  "baseTag": "v1.2.159",
   "tasks": [
     243
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "003dea4e9a6ee9a7bd06280da57fcf179b562a13"
+    "ControleOnline/ui-common": "e682d68dc0796d59ea52173ca2e37985a892ca40"
   },
   "validation": {
-    "rc2": "Perfil com testar notificações e tela Notificações da pessoa (PR #252); backend api-platform-integration#365 e render ui-people#51."
+    "rc1": "Token push pelo endpoint da pessoa (PUT/DELETE /notifications/push-token, api-platform-integration#375) no Gestor Android (ManagerPushBridge) e no web/PWA (ConversationAlertService); perfil com um único botão Notificações e bloco Este aparelho (GET /notifications/push-status, Testar neste aparelho, Som e alertas de pedidos). PR dev #258, tests + source-policy verdes; test:push-token 5/5, test:notification-preferences 12/12, test:web-push 7/7. Requer integration 1.0.97 publicada antes."
   }
 }
