@@ -18,6 +18,7 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {useStore} from '@store';
+import {app_type} from '@appType';
 import {useMessage} from '@controleonline/ui-common/src/react/components/MessageService';
 import {
   NOTIFICATION_CHANNELS,
@@ -28,14 +29,27 @@ import {
   resolveNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/notificationPreferences';
 import {
+  loadDevicePushStatus,
   loadServerNotificationPreferences,
   saveServerNotificationPreferences,
   sendNotificationTest,
 } from '@controleonline/ui-common/src/react/utils/notificationTest';
+import {isManagerAppType} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
 import styles from './NotificationsPage.styles';
 
-export default function NotificationsPage() {
+// "Este aparelho": replaces the profile buttons "Testar notificações" and
+// "Configurar notificações de pedidos" (ui-people#57).
+const DEVICE_PUSH_STATE_TEXT = {
+  registered: 'Este aparelho está registrado para receber push no seu nome.',
+  missing:
+    'Este aparelho ainda não tem push registrado no seu nome. Permita as ' +
+    'notificações do sistema e abra o app de novo.',
+  unknown: 'Não foi possível conferir o registro de push deste aparelho.',
+  loading: 'Conferindo o registro de push deste aparelho…',
+};
+
+export default function NotificationsPage({navigation}) {
   const authStore = useStore('auth');
   const deviceStore = useStore('device');
   const {showError, showSuccess} = useMessage() || {};
@@ -49,7 +63,18 @@ export default function NotificationsPage() {
   );
   const [isSaving, setIsSaving] = useState(false);
   const [testingKey, setTestingKey] = useState('');
+  const [pushStatus, setPushStatus] = useState({state: 'loading', entries: []});
   const editedRef = useRef(false);
+  const canConfigureOrderAlerts = isManagerAppType(app_type);
+
+  const refreshPushStatus = useCallback(async () => {
+    setPushStatus({state: 'loading', entries: []});
+    setPushStatus(await loadDevicePushStatus(device));
+  }, [device]);
+
+  useEffect(() => {
+    refreshPushStatus();
+  }, [refreshPushStatus]);
 
   // Server copy wins when the backend endpoint exists; local defaults
   // (everything on) apply until then. Never overwrite an edit in progress.
@@ -188,6 +213,64 @@ export default function NotificationsPage() {
             só o que não quiser. Use os botões de teste para conferir cada
             tipo e canal.
           </Text>
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconWrap}>
+              <Icon name="smartphone" size={20} color={colors.primary} />
+            </View>
+            <View style={styles.sectionHeaderCopy}>
+              <Text style={styles.sectionTitle}>Este aparelho</Text>
+              <Text style={styles.sectionDescription}>
+                {DEVICE_PUSH_STATE_TEXT[pushStatus.state]}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.testRow}>
+              <TouchableOpacity
+                style={[
+                  styles.testButton,
+                  Boolean(testingKey) && styles.testButtonDisabled,
+                ]}
+                onPress={() =>
+                  handleTest('ticket', 'push').finally(refreshPushStatus)
+                }
+                activeOpacity={0.85}
+                disabled={Boolean(testingKey)}
+                accessibilityLabel="Testar notificação neste aparelho">
+                {testingKey === 'ticket:push' ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Icon
+                    name="notifications-active"
+                    size={16}
+                    color={colors.primary}
+                  />
+                )}
+                <Text style={styles.testButtonText}>
+                  Testar neste aparelho
+                </Text>
+              </TouchableOpacity>
+
+              {canConfigureOrderAlerts && (
+                <TouchableOpacity
+                  style={styles.testButton}
+                  onPress={() =>
+                    navigation?.navigate?.('ManagerOrderNotificationsPage')
+                  }
+                  activeOpacity={0.85}
+                  accessibilityLabel="Som e alertas de pedidos neste aparelho">
+                  <Icon name="volume-up" size={16} color={colors.primary} />
+                  <Text style={styles.testButtonText}>
+                    Som e alertas de pedidos
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
         </View>
 
         {NOTIFICATION_TYPES.map(type => {

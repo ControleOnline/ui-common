@@ -13,11 +13,21 @@ const profileActions = read(
 const routes = read('../../../react/router/routes.js');
 const send = read('../../../react/utils/notificationTest.js');
 
-test('profile has Testar notificações (own device) and Notificações entries', () => {
-  assert.match(profileActions, /Testar notificações/);
+test('profile shows a single Notificações entry (ui-people#57)', () => {
+  assert.match(profileActions, /NOTIFICATIONS_LABEL = 'Notificações'/);
   assert.match(profileActions, /navigate\?\.\('NotificationsPage'\)/);
-  assert.match(profileActions, /channel: 'push'/);
-  assert.match(profileActions, /device,/);
+  assert.doesNotMatch(profileActions, /Testar notificações/);
+  assert.equal((profileActions.match(/<TouchableOpacity/g) || []).length, 1);
+});
+
+test('NotificationsPage has the device block: push status, own test and order alerts', () => {
+  assert.match(page, /Este aparelho/);
+  assert.match(page, /loadDevicePushStatus\(device\)/);
+  assert.match(page, /handleTest\('ticket', 'push'\)/);
+  assert.match(page, /Testar neste aparelho/);
+  assert.match(page, /navigate\?\.\('ManagerOrderNotificationsPage'\)/);
+  assert.match(page, /isManagerAppType\(app_type\)/);
+  assert.match(send, /PUSH_STATUS_ENDPOINT = '\/notifications\/push-status'/);
 });
 
 test('NotificationsPage is a registered common route', () => {

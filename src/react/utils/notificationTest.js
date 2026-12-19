@@ -24,6 +24,7 @@ import {
 
 export const NOTIFICATION_TEST_ENDPOINT = '/notifications/test';
 export const NOTIFICATION_PREFERENCES_ENDPOINT = '/notifications/preferences';
+export const PUSH_STATUS_ENDPOINT = '/notifications/push-status';
 
 const isMissingEndpoint = error =>
   [404, 405, 501].includes(Number(error?.status || error?.code || 0));
@@ -138,5 +139,28 @@ export const saveServerNotificationPreferences = async preferences => {
       return false;
     }
     throw error;
+  }
+};
+
+/**
+ * Push registration of this very device for the signed-in person
+ * (GET /notifications/push-status, api-platform-integration#375): 'registered',
+ * 'missing' (no token of the person here yet) or 'unknown' (endpoint missing,
+ * offline or no local device id). Never exposes the token, only tokenHash.
+ */
+export const loadDevicePushStatus = async device => {
+  const deviceId = String(device?.id || '').trim();
+  if (!deviceId) return {state: 'unknown', entries: []};
+  try {
+    const response = await api.get(
+      `${PUSH_STATUS_ENDPOINT}?device=${encodeURIComponent(deviceId)}`,
+    );
+    const entries = Array.isArray(response?.entries) ? response.entries : [];
+    return {
+      state: response?.registeredForMe ? 'registered' : 'missing',
+      entries: entries.filter(entry => entry?.mine),
+    };
+  } catch {
+    return {state: 'unknown', entries: []};
   }
 };
