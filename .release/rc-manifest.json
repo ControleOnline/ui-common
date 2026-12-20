@@ -1,18 +1,18 @@
 {
-  "version": "1.2.161",
+  "version": "1.2.162",
   "rc": 1,
-  "branch": "rc/1.2.161-rc.1",
-  "baseMaster": "9e7f971ba9b0d6309d422fe1520386ab76eeb05e",
-  "baseTag": "v1.2.160",
+  "branch": "rc/1.2.162-rc.1",
+  "baseMaster": "6b61e5d37b1b230fdf4975f42f550f9d682171aa",
+  "baseTag": "v1.2.161",
   "tasks": [
-    244
+    255
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "fa06a0746b11ae0feed3814e351f31c776cdd075"
+    "ControleOnline/ui-common": "eb512aef7135b563e3b2119fbeb2349feb220cc0"
   },
   "validation": {
-    "rc1": "PWA instalável no celular (#244): prompt de instalação (PwaInstallPrompt.web), checklist de manifest e head/SW no runtime compartilhado (DefaultProvider.web). PR dev #251. Fora desta RC: #255 (renome agents-mcp). test:pwa-install 11/11, test:push-token 5/5, test:web-push 7/7. Par com app-community#2072 (manifest no HTML) e api-community#911 (ícones 192/512)."
+    "rc1": "Rename agents-mcp -> agents-brain-community (#255): 8 files, text/URL only (worker action.yml x4, manager-worker.yml, AGENTS.md, 2 docs/technical). task-255@eb512ae merged --no-ff as c8784ae3. QA accepted (issuecomment-7881254514), Security accepted (issuecomment-7881641378). No runtime code change."
   }
 }
