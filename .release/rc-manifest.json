@@ -1,18 +1,18 @@
 {
-  "version": "1.2.160",
+  "version": "1.2.161",
   "rc": 1,
-  "branch": "rc/1.2.160-rc.1",
-  "baseMaster": "bf7ebf5602881e383a7aa74aa16972890db78274",
-  "baseTag": "v1.2.159",
+  "branch": "rc/1.2.161-rc.1",
+  "baseMaster": "9e7f971ba9b0d6309d422fe1520386ab76eeb05e",
+  "baseTag": "v1.2.160",
   "tasks": [
-    243
+    244
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "e682d68dc0796d59ea52173ca2e37985a892ca40"
+    "ControleOnline/ui-common": "fa06a0746b11ae0feed3814e351f31c776cdd075"
   },
   "validation": {
-    "rc1": "Token push pelo endpoint da pessoa (PUT/DELETE /notifications/push-token, api-platform-integration#375) no Gestor Android (ManagerPushBridge) e no web/PWA (ConversationAlertService); perfil com um único botão Notificações e bloco Este aparelho (GET /notifications/push-status, Testar neste aparelho, Som e alertas de pedidos). PR dev #258, tests + source-policy verdes; test:push-token 5/5, test:notification-preferences 12/12, test:web-push 7/7. Requer integration 1.0.97 publicada antes."
+    "rc1": "PWA instalável no celular (#244): prompt de instalação (PwaInstallPrompt.web), checklist de manifest e head/SW no runtime compartilhado (DefaultProvider.web). PR dev #251. Fora desta RC: #255 (renome agents-mcp). test:pwa-install 11/11, test:push-token 5/5, test:web-push 7/7. Par com app-community#2072 (manifest no HTML) e api-community#911 (ícones 192/512)."
   }
 }
