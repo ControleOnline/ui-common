@@ -6,7 +6,7 @@
   "license": "MIT",
   "main": "src/react/index.js",
   "scripts": {
-    "test": "npm run test:receita-federal && npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:device-detail-dependencies && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push && npm run test:push-token && npm run test:ticket-manager && npm run test:ml-fees && npm run test:notification-preferences",
+    "test": "npm run test:receita-federal && npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:device-detail-dependencies && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push && npm run test:push-token && npm run test:ticket-manager && npm run test:ml-fees && npm run test:notification-preferences && npm run test:pwa-install",
     "test:conversation-alert": "node --test src/tests/react/utils/conversationAlert.test.js",
     "test:web-push": "node --test src/tests/react/utils/webPush.test.js",
     "test:push-token": "node --test src/tests/react/utils/pushTokenRegistration.test.js",
@@ -31,7 +31,8 @@
     "test:runtime-zoom": "node --test src/tests/react/utils/runtimeZoom.test.js",
     "test:ticket-manager": "node --test src/tests/react/pages/ticketManagerIntegrationContract.test.mjs",
     "test:ml-fees": "node --test src/tests/react/utils/mercadoLivreFees.test.mjs src/tests/react/pages/mercadoLivreTabs.test.mjs",
-    "test:notification-preferences": "node --test src/tests/react/utils/notificationPreferences.test.js src/tests/react/pages/notificationsPageContract.test.mjs"
+    "test:notification-preferences": "node --test src/tests/react/utils/notificationPreferences.test.js src/tests/react/pages/notificationsPageContract.test.mjs",
+    "test:pwa-install": "node --test src/tests/react/utils/pwaInstall.test.js"
   },
   "devDependencies": {
     "c8": "^10.1.3",
