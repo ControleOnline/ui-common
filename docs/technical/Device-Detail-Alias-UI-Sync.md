@@ -138,4 +138,4 @@ sequenceDiagram
 - Issue: [app-community#382](https://github.com/ControleOnline/app-community/issues/382)
 - Wiki do app: [Home](https://github.com/ControleOnline/app-community/wiki) · ponte [ui-common](https://github.com/ControleOnline/app-community/wiki/ui-common)
 - Smoke de listagem/navegação relacionada: `ui-common/src/tests/browser/manager/devices-current.spec.js`
-- Code quality / limite ≤ 500 linhas: [agents-brain-community code-quality](https://github.com/ControleOnline/agents-brain-community/blob/master/skills/shared/code-quality.md)
+- Code quality / limite ≤ 500 linhas: [agents-brain-community code-quality](https://github.com/ControleOnline/agents-brain-community/blob/master/agents/skills/controleonline/shared-quality-code-quality/SKILL.md)
