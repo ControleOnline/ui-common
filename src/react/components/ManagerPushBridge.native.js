@@ -11,6 +11,15 @@ import {
 import {
   queueNotificationNavigation,
 } from '@controleonline/ui-common/src/react/utils/notificationNavigation';
+import {api} from '@controleonline/ui-common/src/api';
+import {
+  registerDevicePushToken,
+  removeDevicePushToken,
+} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
+
+// Slot written by PUT /notifications/push-token (ui-common#243, api-platform-integration#375).
+const PUSH_APP_KEY = 'manager';
+const PUSH_PLATFORM = 'android';
 
 const normalizeText = value => String(value || '').trim();
 
@@ -34,10 +43,6 @@ const extractManagerPushToken = metadata =>
   normalizeText(
     metadata?.pushTokens?.manager?.android?.deviceToken || '',
   );
-
-const resolvePersistableDeviceEntityId = deviceInfo =>
-  normalizeText(deviceInfo?.entityId || deviceInfo?.apiId || deviceInfo?.['@id'])
-    .replace(/\D+/g, '');
 
 // Requests push (app-community#1598) target a person: the signed-in person is stored with the token.
 const peopleIdOf = user =>
@@ -67,7 +72,7 @@ const mergeManagerPushTokenMetadata = (metadata, deviceToken, peopleId = '') => 
   if (normalizeText(deviceToken)) {
     androidTokens.deviceToken = normalizeText(deviceToken);
     if (peopleId) {
-      androidTokens.peopleId = Number(peopleId);
+      androidTokens.peopleId = String(peopleId);
     } else {
       delete androidTokens.peopleId;
     }
@@ -173,41 +178,51 @@ const ManagerPushBridge = ({device, setDevice}) => {
         return true;
       }
 
-      const nextMetadata = mergeManagerPushTokenMetadata(
-        currentDevice?.metadata,
-        normalizedToken,
-        peopleId,
-      );
-      const nextDevice = {
-        ...currentDevice,
-        metadata: nextMetadata,
-      };
-
-      persistLocalDevice(nextDevice);
-
       if (!persistImmediately) {
-        return true;
-      }
-
-      const entityId = resolvePersistableDeviceEntityId(currentDevice);
-      if (!entityId) {
-        return true;
-      }
-
-      try {
-        await deviceActions.save({
-          id: entityId,
-          device: currentDevice.device || currentDevice.id,
-          alias: currentDevice.alias,
-          metadata: nextMetadata,
+        persistLocalDevice({
+          ...currentDevice,
+          metadata: mergeManagerPushTokenMetadata(
+            currentDevice?.metadata,
+            normalizedToken,
+            peopleId,
+          ),
         });
-      } catch (error) {
-        console.warn('Erro ao limpar push token do Gestor no logout', error);
+        return true;
       }
+
+      // The API writes the token for the signed-in person by the local device
+      // id, without the device entity id nor a company admin link: the old
+      // PUT /devices/{id} left non-admins without a token (ui-common#243).
+      const params = {
+        app: PUSH_APP_KEY,
+        platform: PUSH_PLATFORM,
+        token: normalizedToken,
+        device: currentDevice,
+      };
+      try {
+        if (normalizedToken) {
+          await registerDevicePushToken(api, params);
+        } else {
+          await removeDevicePushToken(api, params);
+        }
+      } catch (error) {
+        console.warn('Erro ao gravar o push token do Gestor', error?.message || error);
+        return false;
+      }
+
+      // Local copy only after the server accepted, so a failed write is retried.
+      persistLocalDevice({
+        ...currentDevice,
+        metadata: mergeManagerPushTokenMetadata(
+          currentDevice?.metadata,
+          normalizedToken,
+          peopleId,
+        ),
+      });
 
       return true;
     },
-    [deviceActions, persistLocalDevice, peopleId],
+    [persistLocalDevice, peopleId],
   );
 
   useEffect(() => {

@@ -21,9 +21,10 @@ import {
   peopleIdOf,
   requestWebPushToken,
   webPushNeedsSave,
-  webPushTarget,
   webPushTokenOf,
 } from '@controleonline/ui-common/src/react/utils/webPush';
+import {api} from '@controleonline/ui-common/src/api';
+import {registerDevicePushToken} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
 
 const ALERT_APPS = ['MANAGER', 'CRM', 'ADMIN'];
 const MAX_SEEN = 300;
@@ -104,35 +105,34 @@ const ConversationAlertService = () => {
     });
   }, [companyId, enabled, websocketMessages]);
 
-  // Push com o navegador fechado: registra o token deste navegador no device (app-community#1766).
-  // Só grava quando o aparelho já tem id na API e roda de novo quando o id aparece ou quando o token
-  // gravado some (o registro do aparelho pode regravar o metadata), ui-common#239.
+  // Push com o navegador fechado: registra o token deste navegador para a pessoa logada (app-community#1766).
+  // PUT /notifications/push-token só precisa do id local do aparelho e da sessão, sem o id do device na API
+  // nem vínculo de admin (ui-common#243). Roda de novo quando o registro do aparelho termina (entityId) ou
+  // quando o token gravado some, porque o registro do aparelho pode regravar o metadata (ui-common#239).
   const appKey = normalizeText(app_type).toLowerCase();
+  const localDeviceId = normalizeText(device?.id) || normalizeText(readLocalDevice()?.id);
   const entityId = deviceEntityIdOf(device) || deviceEntityIdOf(readLocalDevice());
   const savedToken = webPushTokenOf(device?.metadata, appKey);
   useEffect(() => {
-    if (!enabled || permission !== 'granted' || !peopleId || !entityId) return undefined;
+    if (!enabled || permission !== 'granted' || !peopleId || !localDeviceId) return undefined;
     let cancelled = false;
     requestWebPushToken()
-      .then(token => {
-        const target = webPushTarget(device, readLocalDevice());
-        if (cancelled || !token || !target || !webPushNeedsSave(target.device?.metadata, appKey, token, peopleId)) return;
-        const current = target.device;
-        const metadata = mergeWebPushToken(current?.metadata, appKey, token, peopleId);
-        const next = {...current, metadata};
+      .then(async token => {
+        const current = device?.id ? device : readLocalDevice();
+        if (cancelled || !token || !current?.id) return;
+        await registerDevicePushToken(api, {app: appKey, platform: 'web', token, device: current});
+        if (cancelled || !webPushNeedsSave(current?.metadata, appKey, token, peopleId)) return;
+        const next = {...current, metadata: mergeWebPushToken(current?.metadata, appKey, token, peopleId)};
         localStorage.setItem('device', JSON.stringify(next));
         deviceStore?.actions?.setItem?.(next);
-        deviceStore?.actions
-          ?.save?.({id: target.entityId, device: current.device || current.id, alias: current.alias, metadata})
-          ?.catch?.(() => {});
       })
       .catch(() => {
-        // Sem suporte, bloqueado ou offline: segue só com o alerta da aba aberta.
+        // Sem suporte, bloqueado, offline ou API recusou: segue só com o alerta da aba aberta.
       });
     return () => {
       cancelled = true;
     };
-  }, [enabled, permission, peopleId, entityId, savedToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [enabled, permission, peopleId, localDeviceId, entityId, savedToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };

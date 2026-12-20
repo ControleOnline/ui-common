@@ -1,18 +1,18 @@
 {
-  "version": "1.2.159",
-  "rc": 2,
-  "branch": "rc/1.2.159-rc.2",
-  "baseMaster": "f0c438f04d0976c56886682e8a6f665c10a203c4",
-  "baseTag": "v1.2.158",
+  "version": "1.2.161",
+  "rc": 1,
+  "branch": "rc/1.2.161-rc.1",
+  "baseMaster": "9e7f971ba9b0d6309d422fe1520386ab76eeb05e",
+  "baseTag": "v1.2.160",
   "tasks": [
-    243
+    244
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "003dea4e9a6ee9a7bd06280da57fcf179b562a13"
+    "ControleOnline/ui-common": "fa06a0746b11ae0feed3814e351f31c776cdd075"
   },
   "validation": {
-    "rc2": "Perfil com testar notificações e tela Notificações da pessoa (PR #252); backend api-platform-integration#365 e render ui-people#51."
+    "rc1": "PWA instalável no celular (#244): prompt de instalação (PwaInstallPrompt.web), checklist de manifest e head/SW no runtime compartilhado (DefaultProvider.web). PR dev #251. Fora desta RC: #255 (renome agents-mcp). test:pwa-install 11/11, test:push-token 5/5, test:web-push 7/7. Par com app-community#2072 (manifest no HTML) e api-community#911 (ícones 192/512)."
   }
 }
