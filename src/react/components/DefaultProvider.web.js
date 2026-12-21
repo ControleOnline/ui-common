@@ -423,7 +423,7 @@ export const DefaultProvider = ({
                 />
               )}
       </View>
-      <PwaInstallPrompt appType={appType} colors={colors} />
+      <PwaInstallPrompt appType={appType} colors={colors} isLogged={!!isLogged} />
       {!isShopClientApp && device?.id && isLogged && (
         <>
           <WebsocketListener />
