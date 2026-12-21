@@ -37,6 +37,7 @@ import {
 import {isManagerAppType} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
 import styles from './NotificationsPage.styles';
+import PwaAppSettingsSection from '@controleonline/ui-common/src/react/components/PwaAppSettingsSection';
 
 // "Este aparelho": replaces the profile buttons "Testar notificações" and
 // "Configurar notificações de pedidos" (ui-people#57).
@@ -214,6 +215,8 @@ export default function NotificationsPage({navigation}) {
             tipo e canal.
           </Text>
         </View>
+
+        <PwaAppSettingsSection styles={styles} colors={colors} />
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
