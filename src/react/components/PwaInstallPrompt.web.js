@@ -331,7 +331,8 @@ const PwaInstallPrompt = ({appType = '', colors}) => {
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
           style={[styles.strip, {backgroundColor: status.online ? palette.primary : palette.warning}]}>
-          <Text style={[styles.stripText, {color: palette.onPrimary}]}>{strip}</Text>
+          {/* Dark text on the warning tone: theme warnings are light yellows (4.5:1 contrast). */}
+          <Text style={[styles.stripText, {color: status.online ? palette.onPrimary : '#1F2933'}]}>{strip}</Text>
         </View>
       )}
       {bottom}
