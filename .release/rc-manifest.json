@@ -1,20 +1,27 @@
 {
-  "version": "1.2.166",
+  "version": "1.2.167",
   "rc": 1,
-  "branch": "rc/1.2.166-rc.1",
-  "baseMaster": "d9c160f56a6b1490b9428b0f983f15b1ae6d7cde",
-  "baseTag": "v1.2.164",
+  "branch": "rc/1.2.167-rc.1",
+  "baseMaster": "8f055a491db83a8f460da08b657b1ad4c6cd204d",
+  "baseTag": "v1.2.166",
   "tasks": [
-    272
+    276
   ],
   "taskRepositories": {
-    "272": "ControleOnline/ui-common"
+    "276": "ControleOnline/ui-common"
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "0616847d8b659976ecef5c6922bb8b10249ccdc5"
+    "ControleOnline/ui-common": "96e171d7987035782de5d0ca3d1df2680fee50db"
   },
+  "integration": [
+    {
+      "task": 276,
+      "source": "task-276 @92abb03 + @634262e (cherry-pick -x; PR #277 merge 2cbf9cb in dev)",
+      "result": "96e171d7987035782de5d0ca3d1df2680fee50db"
+    }
+  ],
   "validation": {
-    "rc1": "Pedido de permissão nativa uma vez por abertura do app (#272, PR #273). RC = master v1.2.164 + cherry-pick -x do commit da task (0616847) sem conflito; a task-272 nasceu do dev, que tem a app-community#2056 ainda fora de RC, por isso cherry-pick e não merge. 1.2.165 já existe no npm (publicada do dev com a #2056), então esta RC é 1.2.166, publicada pela tag v1.2.166 (sem promover o master)."
+    "rc1": "Cada app registra o token de push na sua chave (manager/crm) com o phoneId do serviço nativo (#276, PR #277). RC = master v1.2.166 + cherry-pick -x dos 2 commits da task, sem conflito (a task nasceu do dev). npm test: 254 aprovados, 0 falhas. Publicada pela tag v1.2.167 (o master não muda). Sem getPhoneId nativo (app-community#2129) o registro segue sem phoneId, como hoje."
   }
 }
