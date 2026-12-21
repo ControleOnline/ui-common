@@ -5,7 +5,9 @@
  *   iPhone steps;
  * - Avisos neste aparelho: Ativo / Não ativado / Bloqueado no navegador / Sem suporte / Precisa
  *   instalar (iPhone). "Ativar avisos" opens the system prompt from this tap; a browser block is never
- *   re-asked, only explained ("Como liberar").
+ *   re-asked, only explained ("Como liberar") with the path of the detected system and browser
+ *   (ui-common#267). The tap runs the same activation as Notificações → Este aparelho, which saves
+ *   the push token right away.
  * Uses the styles of the host page (NotificationsPage) so the section reads like the rest of it.
  */
 import React, {useEffect, useState} from 'react';
@@ -22,9 +24,13 @@ import {
   pushPermission,
   pushSupported,
   pwaEnvironment,
-  requestPushPermission,
 } from '@controleonline/ui-common/src/react/utils/pwaRuntime';
-import {pwaText} from '@controleonline/ui-common/src/react/utils/pwaTexts';
+import {pwaText, translateText} from '@controleonline/ui-common/src/react/utils/pwaTexts';
+import {
+  activateThisDevicePush,
+  readDevicePushEnvironment,
+} from '@controleonline/ui-common/src/react/utils/devicePushActivation';
+import IosInstallSteps from '@controleonline/ui-common/src/react/components/IosInstallSteps';
 
 const PUSH_STATE_TEXT = {
   active: 'state_push_active',
@@ -39,6 +45,7 @@ const PwaAppSettingsSection = ({styles, colors}) => {
   const [installMode, setInstallMode] = useState('unavailable');
   const [permission, setPermission] = useState('unsupported');
   const [busy, setBusy] = useState(false);
+  const [allowSteps, setAllowSteps] = useState([]);
   const [pushError, setPushError] = useState(false);
   const [help, setHelp] = useState('');
 
@@ -47,6 +54,7 @@ const PwaAppSettingsSection = ({styles, colors}) => {
     const environment = pwaEnvironment();
     setEnv(environment);
     setPermission(pushPermission());
+    setAllowSteps(readDevicePushEnvironment().steps || []);
     const capture = installCapture();
     const sync = state => setInstallMode(
       state?.installed ? 'installed' : pwaInstallMode({...environment, hasDeferredPrompt: !!state?.hasDeferredPrompt}),
@@ -74,10 +82,16 @@ const PwaAppSettingsSection = ({styles, colors}) => {
     resetPwaOffer(window.localStorage, 'push', scope);
     setBusy(true);
     setPushError(false);
-    const result = await requestPushPermission();
+    let result = 'error';
+    try {
+      result = await activateThisDevicePush();
+    } catch {
+      result = 'error';
+    }
     setBusy(false);
     setPermission(pushPermission());
     setPushError(result === 'error');
+    if (result === 'blocked') setHelp('allow');
   };
 
   const action = (label, onPress, icon, disabled = false) => (
@@ -115,13 +129,7 @@ const PwaAppSettingsSection = ({styles, colors}) => {
         {!installed && (installMode === 'prompt' || env.ios) && (
           <View style={styles.testRow}>{action(pwaText('install_app'), install, 'download')}</View>
         )}
-        {help === 'ios' && (
-          <View>
-            {['ios_step_share', 'ios_step_add', 'ios_step_confirm'].map((step, index) => (
-              <Text key={step} style={styles.toggleHint}>{`${index + 1}. ${pwaText(step)}`}</Text>
-            ))}
-          </View>
-        )}
+        {help === 'ios' && <IosInstallSteps textStyle={styles.toggleHint} iconColor={colors.primary} />}
         {help === 'ios_open_in_safari' && <Text style={styles.toggleHint}>{pwaText('ios_open_in_safari')}</Text>}
 
         <View style={styles.toggleRow}>
@@ -141,7 +149,13 @@ const PwaAppSettingsSection = ({styles, colors}) => {
           )}
           {pushMode === 'blocked' && action(pwaText('how_to_allow'), () => setHelp('allow'), 'help-outline')}
         </View>
-        {help === 'allow' && <Text style={styles.toggleHint}>{pwaText('how_to_allow_help')}</Text>}
+        {help === 'allow' && (
+          <View>
+            {(allowSteps.length ? allowSteps : [pwaText('how_to_allow_help')]).map(step => (
+              <Text key={step} style={styles.toggleHint}>{translateText(step)}</Text>
+            ))}
+          </View>
+        )}
       </View>
     </View>
   );

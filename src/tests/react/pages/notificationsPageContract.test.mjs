@@ -12,6 +12,7 @@ const profileActions = read(
 );
 const routes = read('../../../react/router/routes.js');
 const send = read('../../../react/utils/notificationTest.js');
+const deviceSection = read('../../../react/components/DevicePushSection.js');
 
 test('profile shows a single Notificações entry (ui-people#57)', () => {
   assert.match(profileActions, /NOTIFICATIONS_LABEL = 'Notificações'/);
@@ -21,10 +22,12 @@ test('profile shows a single Notificações entry (ui-people#57)', () => {
 });
 
 test('NotificationsPage has the device block: push status, own test and order alerts', () => {
-  assert.match(page, /Este aparelho/);
-  assert.match(page, /loadDevicePushStatus\(device\)/);
+  // The block lives in DevicePushSection since ui-common#267.
+  assert.match(page, /<DevicePushSection/);
+  assert.match(deviceSection, /Este aparelho/);
+  assert.match(deviceSection, /loadDevicePushStatus\(device\)/);
   assert.match(page, /handleTest\('ticket', 'push'\)/);
-  assert.match(page, /Testar neste aparelho/);
+  assert.match(deviceSection, /Testar neste aparelho/);
   assert.match(page, /navigate\?\.\('ManagerOrderNotificationsPage'\)/);
   assert.match(page, /isManagerAppType\(app_type\)/);
   assert.match(send, /PUSH_STATUS_ENDPOINT = '\/notifications\/push-status'/);

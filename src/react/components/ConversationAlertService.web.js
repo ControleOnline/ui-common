@@ -6,6 +6,8 @@
  *   App e avisos, app-community#2107). O resultado chega pelo evento 'co-push-permission' (utils/pwaRuntime).
  * - Com o navegador fechado, o aviso vem do push (Firebase): com a permissão concedida, este serviço
  *   registra o token do navegador no device (utils/webPush) e a API envia para ele.
+ * - "Ativar notificações" (Notificações → Este aparelho, ui-common#267) grava o token por aqui e espera a
+ *   resposta, para mostrar "registrado" sem recarregar a página.
  */
 import {useEffect, useRef, useState} from 'react';
 import {useStore, useStores} from '@store';
@@ -27,6 +29,7 @@ import {
 import {api} from '@controleonline/ui-common/src/api';
 import {registerDevicePushToken} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
 import {PUSH_ALERT_APPS, PUSH_PERMISSION_EVENT} from '@controleonline/ui-common/src/react/utils/pwaRuntime';
+import {setPushRegistrar} from '@controleonline/ui-common/src/react/utils/pushPermissionFlow';
 
 const ALERT_APPS = PUSH_ALERT_APPS;
 const MAX_SEEN = 300;
@@ -61,6 +64,7 @@ const ConversationAlertService = () => {
   const {item: device} = deviceStore.getters;
   const [permission, setPermission] = useState(() => webNotification()?.permission || 'default');
   const peopleId = peopleIdOf(user);
+  const savingRef = useRef(null);
 
   // Never asks by itself: follows the permission granted from the explicit "Ativar avisos" tap.
   useEffect(() => {
@@ -106,26 +110,42 @@ const ConversationAlertService = () => {
   const localDeviceId = normalizeText(device?.id) || normalizeText(readLocalDevice()?.id);
   const entityId = deviceEntityIdOf(device) || deviceEntityIdOf(readLocalDevice());
   const savedToken = webPushTokenOf(device?.metadata, appKey);
-  useEffect(() => {
-    if (!enabled || permission !== 'granted' || !peopleId || !localDeviceId) return undefined;
-    let cancelled = false;
-    requestWebPushToken()
-      .then(async token => {
-        const current = device?.id ? device : readLocalDevice();
-        if (cancelled || !token || !current?.id) return;
-        await registerDevicePushToken(api, {app: appKey, platform: 'web', token, device: current});
-        if (cancelled || !webPushNeedsSave(current?.metadata, appKey, token, peopleId)) return;
+  // One write at a time: the permission event and the "Ativar notificações" tap may both ask for it.
+  const saveWebPushToken = () => {
+    if (savingRef.current) return savingRef.current;
+    savingRef.current = (async () => {
+      const current = device?.id ? device : readLocalDevice();
+      if (webNotification()?.permission !== 'granted' || !current?.id) return false;
+      const token = await requestWebPushToken();
+      if (!token) return false;
+      await registerDevicePushToken(api, {app: appKey, platform: 'web', token, device: current});
+      if (webPushNeedsSave(current?.metadata, appKey, token, peopleId)) {
         const next = {...current, metadata: mergeWebPushToken(current?.metadata, appKey, token, peopleId)};
         localStorage.setItem('device', JSON.stringify(next));
         deviceStore?.actions?.setItem?.(next);
-      })
-      .catch(() => {
-        // Sem suporte, bloqueado, offline ou API recusou: segue só com o alerta da aba aberta.
-      });
-    return () => {
-      cancelled = true;
-    };
+      }
+      return true;
+    })().finally(() => {
+      savingRef.current = null;
+    });
+    return savingRef.current;
+  };
+
+  useEffect(() => {
+    if (!enabled || permission !== 'granted' || !peopleId || !localDeviceId) return undefined;
+    saveWebPushToken().catch(() => {
+      // Sem suporte, bloqueado, offline ou API recusou: segue só com o alerta da aba aberta.
+    });
+    return undefined;
   }, [enabled, permission, peopleId, localDeviceId, entityId, savedToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!enabled || !peopleId) return undefined;
+    return setPushRegistrar(async () => {
+      setPermission(webNotification()?.permission || 'default');
+      return saveWebPushToken();
+    });
+  }, [enabled, peopleId, appKey, device]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };
