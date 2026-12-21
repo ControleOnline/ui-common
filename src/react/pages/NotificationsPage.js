@@ -37,7 +37,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/notificationTest';
 import {isManagerAppType} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
-import styles from './NotificationsPage.styles';
+import styles, {notificationColors} from './NotificationsPage.styles';
 import PwaAppSettingsSection from '@controleonline/ui-common/src/react/components/PwaAppSettingsSection';
 import DevicePushSection from '@controleonline/ui-common/src/react/components/DevicePushSection';
 
@@ -345,13 +345,13 @@ export default function NotificationsPage({navigation}) {
           activeOpacity={0.85}
           disabled={isSaving}>
           {isSaving ? (
-            <ActivityIndicator size="small" color={colors.white} />
+            <ActivityIndicator size="small" color={notificationColors.saveText} />
           ) : (
             <>
               <Icon
                 name="save"
                 size={18}
-                color={colors.white}
+                color={notificationColors.saveText}
                 style={styles.saveIcon}
               />
               <Text style={styles.saveButtonText}>Salvar configuração</Text>
