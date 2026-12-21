@@ -13,7 +13,8 @@
 
 const LEGACY_APP_KEY = 'manager';
 const PUSH_PLATFORM = 'android';
-const PHONE_ID_TIMEOUT_MS = 1500;
+// Above the native leader socket timeouts (800 ms connect + 800 ms answer, app-community#2129).
+const PHONE_ID_TIMEOUT_MS = 2500;
 const PHONE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const normalizeText = value => String(value ?? '').trim();
