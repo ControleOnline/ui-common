@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
-import {AppState, Platform} from 'react-native';
+import {AppState, NativeModules, Platform} from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {app_type} from '@appType';
 import {useStore} from '@store';
@@ -18,15 +18,22 @@ import {
   removeDevicePushToken,
 } from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
 import {setPushRegistrar} from '@controleonline/ui-common/src/react/utils/pushPermissionFlow';
+import {
+  mergePushSlot,
+  nativePushAppKey,
+  PUSH_PLATFORM,
+  readNativePhoneId,
+  readPushSlot,
+} from '@controleonline/ui-common/src/react/utils/nativePushSlot';
 
-// Slot written by PUT /notifications/push-token (ui-common#243, api-platform-integration#375).
-const PUSH_APP_KEY = 'manager';
-const PUSH_PLATFORM = 'android';
+// Slot written by PUT /notifications/push-token (ui-common#243, api-platform-integration#375):
+// each app under its own key, manager for the Gestor and crm for the CRM (ui-common#276).
+const PUSH_APP_KEY = nativePushAppKey(app_type);
+
+// phoneId shared by every app on the phone (app-community#2129); '' on older native builds.
+const nativePhoneId = () => readNativePhoneId(NativeModules?.BackgroundRuntime);
 
 const normalizeText = value => String(value || '').trim();
-
-const isPlainObject = value =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 const extractOrderIdFromResponse = response => {
   const data = response?.notification?.request?.content?.data || {};
@@ -41,11 +48,6 @@ const extractOrderIdFromResponse = response => {
   return normalizeText(candidate).replace(/\D+/g, '');
 };
 
-const extractManagerPushToken = metadata =>
-  normalizeText(
-    metadata?.pushTokens?.manager?.android?.deviceToken || '',
-  );
-
 // Requests push (app-community#1598) target a person: the signed-in person is stored with the token.
 const peopleIdOf = user =>
   normalizeText(user?.people?.['@id'] || user?.people?.id || user?.people || '').replace(/\D+/g, '');
@@ -53,58 +55,6 @@ const peopleIdOf = user =>
 const extractTaskIdFromResponse = response => {
   const data = response?.notification?.request?.content?.data || {};
   return normalizeText(data?.taskId || data?.task_id || '').replace(/\D+/g, '');
-};
-
-const mergeManagerPushTokenMetadata = (metadata, deviceToken, peopleId = '') => {
-  const normalizedMetadata = isPlainObject(metadata) ? metadata : {};
-  const nextMetadata = {
-    ...normalizedMetadata,
-  };
-
-  const pushTokens = isPlainObject(normalizedMetadata.pushTokens)
-    ? {...normalizedMetadata.pushTokens}
-    : {};
-  const managerTokens = isPlainObject(pushTokens.manager)
-    ? {...pushTokens.manager}
-    : {};
-  const androidTokens = isPlainObject(managerTokens.android)
-    ? {...managerTokens.android}
-    : {};
-
-  if (normalizeText(deviceToken)) {
-    androidTokens.deviceToken = normalizeText(deviceToken);
-    if (peopleId) {
-      androidTokens.peopleId = String(peopleId);
-    } else {
-      delete androidTokens.peopleId;
-    }
-    managerTokens.android = androidTokens;
-    pushTokens.manager = managerTokens;
-    nextMetadata.pushTokens = pushTokens;
-    return nextMetadata;
-  }
-
-  delete androidTokens.deviceToken;
-  delete androidTokens.peopleId;
-  if (Object.keys(androidTokens).length > 0) {
-    managerTokens.android = androidTokens;
-  } else {
-    delete managerTokens.android;
-  }
-
-  if (Object.keys(managerTokens).length > 0) {
-    pushTokens.manager = managerTokens;
-  } else {
-    delete pushTokens.manager;
-  }
-
-  if (Object.keys(pushTokens).length > 0) {
-    nextMetadata.pushTokens = pushTokens;
-  } else {
-    delete nextMetadata.pushTokens;
-  }
-
-  return nextMetadata;
 };
 
 const ManagerPushBridge = ({device, setDevice}) => {
@@ -159,16 +109,16 @@ const ManagerPushBridge = ({device, setDevice}) => {
       }
 
       const normalizedToken = normalizeText(deviceToken);
-      const currentToken = extractManagerPushToken(currentDevice?.metadata);
-      const currentPeopleId = normalizeText(
-        currentDevice?.metadata?.pushTokens?.manager?.android?.peopleId || '',
-      );
+      const current = readPushSlot(currentDevice?.metadata, PUSH_APP_KEY);
+      const currentToken = current.deviceToken;
+      const phoneId = normalizedToken ? await nativePhoneId() : '';
 
       if (
         !persistImmediately &&
         normalizedToken &&
         currentToken === normalizedToken &&
-        currentPeopleId === peopleId
+        current.peopleId === peopleId &&
+        current.phoneId === phoneId
       ) {
         return true;
       }
@@ -181,15 +131,14 @@ const ManagerPushBridge = ({device, setDevice}) => {
         return true;
       }
 
+      const nextMetadata = mergePushSlot(currentDevice?.metadata, PUSH_APP_KEY, {
+        deviceToken: normalizedToken,
+        peopleId,
+        phoneId,
+      });
+
       if (!persistImmediately) {
-        persistLocalDevice({
-          ...currentDevice,
-          metadata: mergeManagerPushTokenMetadata(
-            currentDevice?.metadata,
-            normalizedToken,
-            peopleId,
-          ),
-        });
+        persistLocalDevice({...currentDevice, metadata: nextMetadata});
         return true;
       }
 
@@ -201,6 +150,7 @@ const ManagerPushBridge = ({device, setDevice}) => {
         platform: PUSH_PLATFORM,
         token: normalizedToken,
         device: currentDevice,
+        phoneId,
       };
       try {
         if (normalizedToken) {
@@ -214,14 +164,7 @@ const ManagerPushBridge = ({device, setDevice}) => {
       }
 
       // Local copy only after the server accepted, so a failed write is retried.
-      persistLocalDevice({
-        ...currentDevice,
-        metadata: mergeManagerPushTokenMetadata(
-          currentDevice?.metadata,
-          normalizedToken,
-          peopleId,
-        ),
-      });
+      persistLocalDevice({...currentDevice, metadata: nextMetadata});
 
       return true;
     },
@@ -297,9 +240,10 @@ const ManagerPushBridge = ({device, setDevice}) => {
         return false;
       }
 
-      const currentToken = extractManagerPushToken(
+      const currentToken = readPushSlot(
         currentDeviceRef.current?.metadata,
-      );
+        PUSH_APP_KEY,
+      ).deviceToken;
 
       if (!isLogged) {
         if (currentToken) {
@@ -404,7 +348,8 @@ const ManagerPushBridge = ({device, setDevice}) => {
     return setPushRegistrar(() => syncNativePushToken());
   }, [isLogged, isManagerRuntime, syncNativePushToken]);
 
-  // Back from the system settings: when the permission changed, register (or clear) at once.
+  // Back to the app: register (or clear) at once when the permission changed (system settings) or
+  // the phoneId of the native runtime is not the one registered (ui-common#276).
   useEffect(() => {
     if (
       Platform.OS !== 'android' ||
@@ -420,9 +365,12 @@ const ManagerPushBridge = ({device, setDevice}) => {
         return;
       }
 
-      getManagerOrderNotificationPermissionStatus()
-        .then(status => {
-          if (status !== lastPermissionStatusRef.current) {
+      Promise.all([getManagerOrderNotificationPermissionStatus(), nativePhoneId()])
+        .then(([status, phoneId]) => {
+          const registered = readPushSlot(currentDeviceRef.current?.metadata, PUSH_APP_KEY);
+          const phoneChanged =
+            status === 'granted' && !!phoneId && !!registered.deviceToken && registered.phoneId !== phoneId;
+          if (status !== lastPermissionStatusRef.current || phoneChanged) {
             return syncNativePushToken();
           }
           return null;

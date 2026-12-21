@@ -18,6 +18,8 @@ const FILES = {
   'react/utils/devicePushActivation.js': ['web', 'android'],
   'react/utils/managerOrderNotifications.js': ['web', 'android'],
   'react/utils/nativePermissionPrompt.js': ['web', 'android'],
+  'react/utils/nativePushSlot.js': ['android'],
+  'react/utils/pushTokenRegistration.js': ['web', 'android'],
   'react/utils/notificationTest.js': ['web', 'android'],
 };
 
