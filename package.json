@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.164",
+  "version": "1.2.166",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
@@ -33,7 +33,7 @@
     "test:ml-fees": "node --test src/tests/react/utils/mercadoLivreFees.test.mjs src/tests/react/pages/mercadoLivreTabs.test.mjs",
     "test:notification-preferences": "node --test src/tests/react/utils/notificationPreferences.test.js src/tests/react/pages/notificationsPageContract.test.mjs",
     "test:pwa-install": "node --test src/tests/react/utils/pwaInstall.test.js src/tests/react/utils/pwaRuntime.test.js",
-    "test:push-permission": "node --test src/tests/react/utils/pushPermissionFlow.test.js src/tests/react/utils/pwaTexts.test.js src/tests/react/components/devicePushActivation.contract.test.mjs src/tests/react/components/devicePushActivation.build.test.js src/tests/react/components/DevicePushSection.render.test.js"
+    "test:push-permission": "node --test src/tests/react/utils/pushPermissionFlow.test.js src/tests/react/utils/nativePermissionPrompt.test.js src/tests/react/utils/pwaTexts.test.js src/tests/react/components/devicePushActivation.contract.test.mjs src/tests/react/components/devicePushActivation.build.test.js src/tests/react/components/DevicePushSection.render.test.js"
   },
   "devDependencies": {
     "c8": "^10.1.3",
