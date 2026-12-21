@@ -2,7 +2,12 @@
  * pt-BR copy of the install/notification/update journey (app-community#2107), as defined in the
  * accepted Design/UX prototype ("tabela de textos pt-BR com as chaves pwa"). Kept in one place so
  * the banner and the settings section always say the same thing.
+ * Every text goes through the app translator (global.t, store "notifications", type "message"),
+ * with the pt-BR text as the key, ui-common#267. Without a translation the pt-BR text is kept as is
+ * (the translator's own fallback rewrites hyphens), and the missing key is queued for the catalog.
  */
+const TRANSLATION_STORE = 'notifications';
+const TRANSLATION_TYPE = 'message';
 const PWA_TEXTS = {
   install_title: 'Instale o app neste aparelho',
   install_message: 'Abra mais rápido, direto da tela inicial, mesmo com internet fraca.',
@@ -12,6 +17,8 @@ const PWA_TEXTS = {
   ios_step_add: 'Escolha "Adicionar à Tela de Início".',
   ios_step_confirm: 'Toque em "Adicionar".',
   ios_open_in_safari: 'Para instalar no iPhone, abra esta página no Safari.',
+  ios_push_needs_install: 'No iPhone, adicione o app à Tela de Início para receber notificações.',
+  ios_step_open: 'Abra o app pelo ícone na Tela de Início e toque em "Ativar notificações".',
   push_title: 'Receber avisos neste aparelho?',
   push_message: 'Avisamos de novos pedidos e mensagens mesmo com o app fechado.',
   push_enable: 'Ativar avisos',
@@ -41,6 +48,20 @@ const PWA_TEXTS = {
   close: 'Fechar',
 };
 
-const pwaText = key => PWA_TEXTS[key] || '';
+/** Translation of a pt-BR text by the app translator, or the text itself. */
+const translateText = text => {
+  const translator = typeof global !== 'undefined' ? global.t : undefined;
+  if (!text || typeof translator?.t !== 'function') return text || '';
+  try {
+    const translated = translator.getMessageFromBuckets?.(TRANSLATION_STORE, TRANSLATION_TYPE, text);
+    if (translated) return translated;
+    translator.t(TRANSLATION_STORE, TRANSLATION_TYPE, text);
+  } catch {
+    // Translator not ready yet: pt-BR.
+  }
+  return text;
+};
 
-module.exports = {PWA_TEXTS, pwaText};
+const pwaText = key => translateText(PWA_TEXTS[key] || '');
+
+module.exports = {PWA_TEXTS, TRANSLATION_STORE, TRANSLATION_TYPE, pwaText, translateText};

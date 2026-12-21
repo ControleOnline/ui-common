@@ -108,8 +108,11 @@ const resolvePriceLabel = message => {
   return '';
 };
 
+// On Android 13+ "never asked" and "denied" share the same status: canAskAgain tells whether the
+// system prompt can still show ('default') or only the settings can turn it on ('denied'),
+// ui-common#267.
 const toPermissionStatus = permissions => {
-  if (permissions?.granted === true) {
+  if (permissions?.granted === true || normalizeText(permissions?.status) === 'granted') {
     return 'granted';
   }
 
@@ -117,7 +120,7 @@ const toPermissionStatus = permissions => {
     return 'denied';
   }
 
-  return normalizeText(permissions?.status) || 'default';
+  return 'default';
 };
 
 const loadExpoNotifications = async () => {
@@ -402,6 +405,41 @@ export const requestManagerOrderNotificationPermission = async () => {
     }
 
     return toPermissionStatus(await Notifications.requestPermissionsAsync());
+  } catch {
+    return 'unsupported';
+  }
+};
+
+/**
+ * Native permission object ({granted, status, canAskAgain}) without prompting, or 'unsupported'
+ * (web callers use the browser permission string instead), ui-common#267.
+ */
+export const getManagerOrderNotificationPermissions = async () => {
+  if (Platform.OS === 'web') {
+    return 'unsupported';
+  }
+  try {
+    const Notifications = await ensureNativeNotificationsReady();
+    if (typeof Notifications?.getPermissionsAsync !== 'function') {
+      return 'unsupported';
+    }
+    return (await Notifications.getPermissionsAsync()) || 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+};
+
+/** Shows the native system prompt (only from a tap) and returns the permission object. */
+export const requestManagerOrderNotificationPermissions = async () => {
+  if (Platform.OS === 'web') {
+    return 'unsupported';
+  }
+  try {
+    const Notifications = await ensureNativeNotificationsReady();
+    if (typeof Notifications?.requestPermissionsAsync !== 'function') {
+      return 'unsupported';
+    }
+    return (await Notifications.requestPermissionsAsync()) || 'unsupported';
   } catch {
     return 'unsupported';
   }

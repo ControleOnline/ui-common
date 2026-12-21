@@ -44,6 +44,7 @@ import {
   requestPushPermission,
 } from '@controleonline/ui-common/src/react/utils/pwaRuntime';
 import {pwaText} from '@controleonline/ui-common/src/react/utils/pwaTexts';
+import IosInstallSteps from '@controleonline/ui-common/src/react/components/IosInstallSteps';
 
 const TERMINAL_APPS = ['POS', 'PPC'];
 const CONFIRMATION_MS = 6000;
@@ -272,12 +273,9 @@ const PwaInstallPrompt = ({appType = '', colors}) => {
   } else if (canOfferInstall && env.iosNonSafari) {
     bottom = banner('install', pwaText('install_title'), pwaText('ios_open_in_safari'), secondaryButton(pwaText('not_now'), () => refuse('install')));
   } else if (canOfferInstall && installMode === 'ios-manual') {
+    // iOS has no install button: the steps show the Share icon to look for (ui-common#267).
     const steps = iosSteps ? (
-      <View style={styles.steps}>
-        {['ios_step_share', 'ios_step_add', 'ios_step_confirm'].map((step, index) => (
-          <Text key={step} style={[styles.message, {color: palette.text}]}>{`${index + 1}. ${pwaText(step)}`}</Text>
-        ))}
-      </View>
+      <IosInstallSteps textStyle={[styles.message, {color: palette.text}]} iconColor={palette.primary} />
     ) : null;
     bottom = banner(
       'install',
@@ -370,10 +368,6 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 14,
     lineHeight: 19,
-  },
-  steps: {
-    marginTop: 4,
-    gap: 4,
   },
   actions: {
     flexDirection: 'row',
