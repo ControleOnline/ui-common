@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import {app_type} from '@appType';
 import {useStore} from '@store';
 import {
-  ensureManagerOrderNotificationPermission,
+  ensureManagerOrderNotificationPermissionOnStartup,
   getManagerOrderNotificationPermissionStatus,
   isManagerAppType,
   resolveManagerOrderNotificationPreferences,
@@ -309,7 +309,7 @@ const ManagerPushBridge = ({device, setDevice}) => {
       }
 
       const permissionStatus = ask
-        ? await ensureManagerOrderNotificationPermission()
+        ? await ensureManagerOrderNotificationPermissionOnStartup()
         : await getManagerOrderNotificationPermissionStatus();
       lastPermissionStatusRef.current = permissionStatus;
 

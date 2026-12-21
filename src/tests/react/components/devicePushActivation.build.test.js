@@ -7,6 +7,7 @@ const babel = require('@babel/core');
 // Files of "Ativar notificações" (ui-common#267) compile with the production Expo preset on the
 // platforms that load them, like the app build.
 const FILES = {
+  'react/components/DeliveryPushBridge.native.js': ['android'],
   'react/components/DevicePushSection.js': ['web', 'android'],
   'react/components/IosInstallSteps.js': ['web', 'android'],
   'react/components/ManagerPushBridge.native.js': ['android'],
@@ -16,6 +17,7 @@ const FILES = {
   'react/pages/NotificationsPage.js': ['web', 'android'],
   'react/utils/devicePushActivation.js': ['web', 'android'],
   'react/utils/managerOrderNotifications.js': ['web', 'android'],
+  'react/utils/nativePermissionPrompt.js': ['web', 'android'],
   'react/utils/notificationTest.js': ['web', 'android'],
 };
 
