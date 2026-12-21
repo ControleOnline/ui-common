@@ -2,7 +2,8 @@
  * Alerta de novas mensagens dos chamados no navegador (app-community#1766).
  * - Fonte: evento `conversation_message` (status `received`) do websocket, o mesmo que atualiza as telas.
  * - No MANAGER, no CRM e no portal ADMIN (ui-common#233), para a empresa atual, quando a aba não está em foco.
- * - Notificação do navegador; a permissão é pedida no primeiro clique do usuário (o navegador exige um gesto).
+ * - Notificação do navegador; a permissão só é pedida pelo toque em "Ativar avisos" (banner ou Notificações →
+ *   App e avisos, app-community#2107). O resultado chega pelo evento 'co-push-permission' (utils/pwaRuntime).
  * - Com o navegador fechado, o aviso vem do push (Firebase): com a permissão concedida, este serviço
  *   registra o token do navegador no device (utils/webPush) e a API envia para ele.
  */
@@ -25,8 +26,9 @@ import {
 } from '@controleonline/ui-common/src/react/utils/webPush';
 import {api} from '@controleonline/ui-common/src/api';
 import {registerDevicePushToken} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
+import {PUSH_ALERT_APPS, PUSH_PERMISSION_EVENT} from '@controleonline/ui-common/src/react/utils/pwaRuntime';
 
-const ALERT_APPS = ['MANAGER', 'CRM', 'ADMIN'];
+const ALERT_APPS = PUSH_ALERT_APPS;
 const MAX_SEEN = 300;
 
 const normalizeText = value => String(value ?? '').trim();
@@ -60,21 +62,12 @@ const ConversationAlertService = () => {
   const [permission, setPermission] = useState(() => webNotification()?.permission || 'default');
   const peopleId = peopleIdOf(user);
 
+  // Never asks by itself: follows the permission granted from the explicit "Ativar avisos" tap.
   useEffect(() => {
-    const Notification = webNotification();
-    if (!enabled || !Notification || Notification.permission !== 'default' || typeof document === 'undefined') {
-      return undefined;
-    }
-    const ask = () => {
-      document.removeEventListener('click', ask, true);
-      try {
-        Promise.resolve(Notification.requestPermission()).then(result => setPermission(result)).catch(() => {});
-      } catch {
-        // Navegadores antigos: segue sem alerta.
-      }
-    };
-    document.addEventListener('click', ask, true);
-    return () => document.removeEventListener('click', ask, true);
+    if (!enabled || typeof window === 'undefined' || !window.addEventListener) return undefined;
+    const sync = () => setPermission(webNotification()?.permission || 'default');
+    window.addEventListener(PUSH_PERMISSION_EVENT, sync);
+    return () => window.removeEventListener(PUSH_PERMISSION_EVENT, sync);
   }, [enabled]);
 
   useEffect(() => {
