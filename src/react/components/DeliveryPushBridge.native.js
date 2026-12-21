@@ -3,7 +3,7 @@ import {Platform} from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {app_type} from '@appType';
 import {useStore} from '@store';
-import {ensureManagerOrderNotificationPermission} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
+import {ensureManagerOrderNotificationPermissionOnStartup} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {queueNotificationNavigation} from '@controleonline/ui-common/src/react/utils/notificationNavigation';
 
 const normalizeText = value => String(value || '').trim();
@@ -220,7 +220,7 @@ const DeliveryPushBridge = ({device, setDevice}) => {
         return;
       }
 
-      const permissionStatus = await ensureManagerOrderNotificationPermission();
+      const permissionStatus = await ensureManagerOrderNotificationPermissionOnStartup();
 
       if (cancelled) {
         return;

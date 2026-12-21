@@ -1,6 +1,7 @@
 import {Platform} from 'react-native';
 
 import Formatter from '@controleonline/ui-common/src/utils/formatter';
+import {nativePermissionPrompt} from '@controleonline/ui-common/src/react/utils/nativePermissionPrompt';
 
 export const MANAGER_ORDER_NOTIFICATION_PREFERENCES_KEY =
   'managerOrderNotifications';
@@ -404,7 +405,9 @@ export const requestManagerOrderNotificationPermission = async () => {
       }
     }
 
-    return toPermissionStatus(await Notifications.requestPermissionsAsync());
+    return toPermissionStatus(
+      await nativePermissionPrompt.shareRequest(() => Notifications.requestPermissionsAsync()),
+    );
   } catch {
     return 'unsupported';
   }
@@ -439,7 +442,10 @@ export const requestManagerOrderNotificationPermissions = async () => {
     if (typeof Notifications?.requestPermissionsAsync !== 'function') {
       return 'unsupported';
     }
-    return (await Notifications.requestPermissionsAsync()) || 'unsupported';
+    return (
+      (await nativePermissionPrompt.shareRequest(() => Notifications.requestPermissionsAsync())) ||
+      'unsupported'
+    );
   } catch {
     return 'unsupported';
   }
@@ -456,6 +462,22 @@ export const ensureManagerOrderNotificationPermission = async ({
   }
 
   return requestPermission();
+};
+
+/**
+ * Automatic prompt of the push bridges on startup: asks at most once per app launch; later calls
+ * wait for that answer and then only read the permission, so effects that run again during login
+ * never show the prompt twice (ui-common#272). Taps ("Ativar notificações") use the request functions above.
+ */
+export const ensureManagerOrderNotificationPermissionOnStartup = async ({
+  getPermissionStatus = getManagerOrderNotificationPermissionStatus,
+  requestPermission = requestManagerOrderNotificationPermission,
+  prompt = nativePermissionPrompt,
+} = {}) => {
+  return prompt.startupPrompt(
+    () => ensureManagerOrderNotificationPermission({getPermissionStatus, requestPermission}),
+    () => getPermissionStatus(),
+  );
 };
 
 export const showManagerOrderNotification = async ({
