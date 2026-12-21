@@ -24,8 +24,9 @@
 const SERVICE_WORKER_URL = '/firebase-messaging-sw.js';
 const MANIFEST_PATH = '/pwa/manifest.webmanifest';
 const INSTALLABLE_DISPLAYS = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
-const DISMISS_STORAGE_KEY = 'pwa-install-dismissed-at';
-const DISMISS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+// "Agora não" is permanent for this domain and app mode (app-community#2107): one key per offer.
+const DISMISS_STORAGE_KEY = 'pwa-install-dismissed';
+const PUSH_DISMISS_STORAGE_KEY = 'pwa-push-dismissed';
 
 const text = value => String(value ?? '').trim();
 
@@ -126,22 +127,53 @@ const pwaInstallMode = ({standalone = false, ios = false, hasDeferredPrompt = fa
   return 'unavailable';
 };
 
-const pwaInstallDismissed = (storage, now = Date.now()) => {
+/** Storage key of one offer for this domain and app mode, e.g. pwa-install-dismissed:erp.x.com:manager. */
+const pwaDismissKey = (offer, {host = '', appType = ''} = {}) =>
+  `${offer}:${text(host).toLowerCase()}:${text(appType).toLowerCase()}`;
+
+const readDismissed = (storage, key) => {
   try {
-    const dismissedAt = Number(storage?.getItem?.(DISMISS_STORAGE_KEY) || 0);
-    return dismissedAt > 0 && now - dismissedAt < DISMISS_TTL_MS;
+    return !!storage?.getItem?.(key);
   } catch {
     return false;
   }
 };
 
-const dismissPwaInstall = (storage, now = Date.now()) => {
+const writeDismissed = (storage, key, value) => {
   try {
-    storage?.setItem?.(DISMISS_STORAGE_KEY, String(now));
+    if (value) storage?.setItem?.(key, String(Date.now()));
+    else storage?.removeItem?.(key);
   } catch {
-    // Storage may be unavailable (private mode); the banner just returns.
+    // Storage may be unavailable (private mode); the offer just returns next visit.
   }
 };
+
+const pwaInstallDismissed = (storage, scope) => readDismissed(storage, pwaDismissKey(DISMISS_STORAGE_KEY, scope));
+const dismissPwaInstall = (storage, scope) => writeDismissed(storage, pwaDismissKey(DISMISS_STORAGE_KEY, scope), true);
+const pwaPushDismissed = (storage, scope) => readDismissed(storage, pwaDismissKey(PUSH_DISMISS_STORAGE_KEY, scope));
+const dismissPwaPush = (storage, scope) => writeDismissed(storage, pwaDismissKey(PUSH_DISMISS_STORAGE_KEY, scope), true);
+/** Settings "Instalar app"/"Ativar avisos" clear the refusal so the offer may come back. */
+const resetPwaOffer = (storage, offer, scope) =>
+  writeDismissed(storage, pwaDismissKey(offer === 'push' ? PUSH_DISMISS_STORAGE_KEY : DISMISS_STORAGE_KEY, scope), false);
+
+/**
+ * What the notification offer can do right now (app-community#2107):
+ * - 'unsupported': no Notification/serviceWorker/PushManager in this browser;
+ * - 'needs-install': iPhone/iPad outside the Home Screen app (iOS only delivers web push there);
+ * - 'blocked': the browser denied it; the app never asks again, it only explains how to allow;
+ * - 'active': permission granted;
+ * - 'offer': permission not asked yet; the system prompt only opens from the "Ativar avisos" tap.
+ */
+const pwaPushMode = ({supported = false, permission = 'default', ios = false, standalone = false} = {}) => {
+  if (ios && !standalone) return 'needs-install';
+  if (!supported) return 'unsupported';
+  if (permission === 'denied') return 'blocked';
+  if (permission === 'granted') return 'active';
+  return 'offer';
+};
+
+/** iPhone/iPad browser that cannot install a web app (only Safari offers Add to Home Screen). */
+const isIosNonSafari = ({userAgent = ''} = {}) => /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(text(userAgent));
 
 /**
  * Captures beforeinstallprompt before the browser drops it. The event is
@@ -244,7 +276,8 @@ const ensurePwaHead = (doc, {manifestUrl, themeColor, touchIcon, title} = {}) =>
 const registerPwaServiceWorker = async (nav, url = SERVICE_WORKER_URL) => {
   if (!nav?.serviceWorker?.register) return null;
   try {
-    return await nav.serviceWorker.register(url);
+    // Same options as app-community src/web/pwa.js: the worker is always revalidated on update checks.
+    return await nav.serviceWorker.register(url, {updateViaCache: 'none'});
   } catch {
     return null;
   }
@@ -262,6 +295,13 @@ module.exports = {
   MANIFEST_PATH,
   manifestUrlFor,
   DISMISS_STORAGE_KEY,
+  PUSH_DISMISS_STORAGE_KEY,
+  dismissPwaPush,
+  isIosNonSafari,
+  pwaDismissKey,
+  pwaPushDismissed,
+  pwaPushMode,
+  resetPwaOffer,
   SERVICE_WORKER_URL,
   createPwaInstallCapture,
   dismissPwaInstall,

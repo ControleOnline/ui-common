@@ -7,13 +7,19 @@
  * endpoint answers, a push test still shows a local notification on this
  * very device (permission + display proof) and says so; e-mail/WhatsApp
  * tests report the missing backend instead of pretending they were sent.
+ *
+ * A push test first runs "Ativar notificações" (ui-common#267): without the
+ * permission it shows the system prompt when it can and registers the token
+ * at once; blocked, not installed (iPhone) or unsupported rejects with a
+ * PushActivationError whose state the screen turns into the right guidance.
  */
 import {Platform} from 'react-native';
 import {api} from '@controleonline/ui-common/src/api';
 import {
   getManagerOrderNotificationPermissionStatus,
-  requestManagerOrderNotificationPermission,
 } from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
+import {activateThisDevicePush} from '@controleonline/ui-common/src/react/utils/devicePushActivation';
+import {PushActivationError} from '@controleonline/ui-common/src/react/utils/pushPermissionFlow';
 import {
   buildNotificationTestPayload,
   notificationChannelLabel,
@@ -32,15 +38,10 @@ const isMissingEndpoint = error =>
 /** Local notification on this device only (web Notification / expo). */
 export const showLocalTestNotification = async ({type} = {}) => {
   const {title, body} = notificationTestContent(type);
-  const permission =
-    (await getManagerOrderNotificationPermissionStatus()) === 'granted'
-      ? 'granted'
-      : await requestManagerOrderNotificationPermission();
+  const permission = await getManagerOrderNotificationPermissionStatus();
   if (permission !== 'granted') {
-    throw new Error(
-      permission === 'unsupported'
-        ? 'Este ambiente não expõe notificações locais.'
-        : 'Permita as notificações do sistema para testar neste aparelho.',
+    throw new PushActivationError(
+      permission === 'unsupported' ? 'unsupported' : 'blocked',
     );
   }
 
@@ -95,6 +96,13 @@ export const sendNotificationTest = async ({
     device,
   });
   const label = `${notificationTypeLabel(type)} por ${notificationChannelLabel(channel).toLowerCase()}`;
+
+  if (channel === 'push') {
+    const state = await activateThisDevicePush();
+    if (!['registered', 'unregistered'].includes(state)) {
+      throw new PushActivationError(state);
+    }
+  }
 
   try {
     await api.post(NOTIFICATION_TEST_ENDPOINT, payload);

@@ -5,6 +5,8 @@
  * e-mail choosing among the registered e-mails, WhatsApp choosing among
  * the registered numbers), everything on by default, with a test button
  * per type/channel. Layout follows ManagerOrderNotificationsPage.
+ * "Este aparelho" (DevicePushSection, ui-common#267) guides this device until
+ * push works: Ativar notificações, Abrir ajustes, install steps on iPhone.
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -29,7 +31,6 @@ import {
   resolveNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/notificationPreferences';
 import {
-  loadDevicePushStatus,
   loadServerNotificationPreferences,
   saveServerNotificationPreferences,
   sendNotificationTest,
@@ -37,17 +38,8 @@ import {
 import {isManagerAppType} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
 import styles from './NotificationsPage.styles';
-
-// "Este aparelho": replaces the profile buttons "Testar notificações" and
-// "Configurar notificações de pedidos" (ui-people#57).
-const DEVICE_PUSH_STATE_TEXT = {
-  registered: 'Este aparelho está registrado para receber push no seu nome.',
-  missing:
-    'Este aparelho ainda não tem push registrado no seu nome. Permita as ' +
-    'notificações do sistema e abra o app de novo.',
-  unknown: 'Não foi possível conferir o registro de push deste aparelho.',
-  loading: 'Conferindo o registro de push deste aparelho…',
-};
+import PwaAppSettingsSection from '@controleonline/ui-common/src/react/components/PwaAppSettingsSection';
+import DevicePushSection from '@controleonline/ui-common/src/react/components/DevicePushSection';
 
 export default function NotificationsPage({navigation}) {
   const authStore = useStore('auth');
@@ -63,18 +55,10 @@ export default function NotificationsPage({navigation}) {
   );
   const [isSaving, setIsSaving] = useState(false);
   const [testingKey, setTestingKey] = useState('');
-  const [pushStatus, setPushStatus] = useState({state: 'loading', entries: []});
+  // Bumped after a push test so "Este aparelho" re-reads permission and registration.
+  const [pushRefreshKey, setPushRefreshKey] = useState(0);
   const editedRef = useRef(false);
   const canConfigureOrderAlerts = isManagerAppType(app_type);
-
-  const refreshPushStatus = useCallback(async () => {
-    setPushStatus({state: 'loading', entries: []});
-    setPushStatus(await loadDevicePushStatus(device));
-  }, [device]);
-
-  useEffect(() => {
-    refreshPushStatus();
-  }, [refreshPushStatus]);
 
   // Server copy wins when the backend endpoint exists; local defaults
   // (everything on) apply until then. Never overwrite an edit in progress.
@@ -160,6 +144,7 @@ export default function NotificationsPage({navigation}) {
         );
       } finally {
         setTestingKey('');
+        if (channelKey === 'push') setPushRefreshKey(key => key + 1);
       }
     },
     [device, preferences, showError, showSuccess, testingKey],
@@ -215,63 +200,33 @@ export default function NotificationsPage({navigation}) {
           </Text>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconWrap}>
-              <Icon name="smartphone" size={20} color={colors.primary} />
-            </View>
-            <View style={styles.sectionHeaderCopy}>
-              <Text style={styles.sectionTitle}>Este aparelho</Text>
-              <Text style={styles.sectionDescription}>
-                {DEVICE_PUSH_STATE_TEXT[pushStatus.state]}
+        <PwaAppSettingsSection styles={styles} colors={colors} />
+
+        {/* "Este aparelho": replaces the profile buttons "Testar notificações" and
+            "Configurar notificações de pedidos" (ui-people#57). */}
+        <DevicePushSection
+          device={device}
+          styles={styles}
+          colors={colors}
+          refreshKey={pushRefreshKey}
+          testing={testingKey === 'ticket:push'}
+          testDisabled={Boolean(testingKey)}
+          onTest={() => handleTest('ticket', 'push')}>
+          {canConfigureOrderAlerts && (
+            <TouchableOpacity
+              style={styles.testButton}
+              onPress={() =>
+                navigation?.navigate?.('ManagerOrderNotificationsPage')
+              }
+              activeOpacity={0.85}
+              accessibilityLabel="Som e alertas de pedidos neste aparelho">
+              <Icon name="volume-up" size={16} color={colors.primary} />
+              <Text style={styles.testButtonText}>
+                Som e alertas de pedidos
               </Text>
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <View style={styles.testRow}>
-              <TouchableOpacity
-                style={[
-                  styles.testButton,
-                  Boolean(testingKey) && styles.testButtonDisabled,
-                ]}
-                onPress={() =>
-                  handleTest('ticket', 'push').finally(refreshPushStatus)
-                }
-                activeOpacity={0.85}
-                disabled={Boolean(testingKey)}
-                accessibilityLabel="Testar notificação neste aparelho">
-                {testingKey === 'ticket:push' ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <Icon
-                    name="notifications-active"
-                    size={16}
-                    color={colors.primary}
-                  />
-                )}
-                <Text style={styles.testButtonText}>
-                  Testar neste aparelho
-                </Text>
-              </TouchableOpacity>
-
-              {canConfigureOrderAlerts && (
-                <TouchableOpacity
-                  style={styles.testButton}
-                  onPress={() =>
-                    navigation?.navigate?.('ManagerOrderNotificationsPage')
-                  }
-                  activeOpacity={0.85}
-                  accessibilityLabel="Som e alertas de pedidos neste aparelho">
-                  <Icon name="volume-up" size={16} color={colors.primary} />
-                  <Text style={styles.testButtonText}>
-                    Som e alertas de pedidos
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
+            </TouchableOpacity>
+          )}
+        </DevicePushSection>
 
         {NOTIFICATION_TYPES.map(type => {
           const typePreferences = preferences[type.key];
