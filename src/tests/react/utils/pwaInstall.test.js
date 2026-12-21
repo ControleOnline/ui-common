@@ -4,6 +4,11 @@ const assert = require('node:assert/strict');
 const {
   createPwaInstallCapture,
   dismissPwaInstall,
+  dismissPwaPush,
+  isIosNonSafari,
+  pwaPushDismissed,
+  pwaPushMode,
+  resetPwaOffer,
   ensurePwaHead,
   isIosDevice,
   isPwaManifestInstallable,
@@ -101,17 +106,54 @@ test('standalone detection and install mode', () => {
   assert.equal(pwaInstallMode({}), 'unavailable');
 });
 
-test('dismissal is remembered for a bounded period', () => {
+const memoryStorage = () => {
   const store = new Map();
-  const storage = {
+  return {
+    store,
     getItem: key => store.get(key) ?? null,
     setItem: (key, value) => store.set(key, value),
+    removeItem: key => store.delete(key),
   };
-  const now = 1_700_000_000_000;
-  assert.equal(pwaInstallDismissed(storage, now), false);
-  dismissPwaInstall(storage, now);
-  assert.equal(pwaInstallDismissed(storage, now + 1000), true);
-  assert.equal(pwaInstallDismissed(storage, now + 15 * 24 * 60 * 60 * 1000), false);
+};
+
+test('"Agora não" is permanent per domain and app mode, one key per offer (app-community#2107)', () => {
+  const storage = memoryStorage();
+  const scope = {host: 'ERP.example.com', appType: 'MANAGER'};
+  assert.equal(pwaInstallDismissed(storage, scope), false);
+  dismissPwaInstall(storage, scope);
+  assert.equal(pwaInstallDismissed(storage, scope), true);
+  assert.deepEqual([...storage.store.keys()], ['pwa-install-dismissed:erp.example.com:manager']);
+  // Another mode or domain still gets the offer; the push offer is independent.
+  assert.equal(pwaInstallDismissed(storage, {host: 'erp.example.com', appType: 'CRM'}), false);
+  assert.equal(pwaInstallDismissed(storage, {host: 'other.example.com', appType: 'MANAGER'}), false);
+  assert.equal(pwaPushDismissed(storage, scope), false);
+  dismissPwaPush(storage, scope);
+  assert.equal(pwaPushDismissed(storage, scope), true);
+  // Settings turn them back on.
+  resetPwaOffer(storage, 'install', scope);
+  resetPwaOffer(storage, 'push', scope);
+  assert.equal(pwaInstallDismissed(storage, scope), false);
+  assert.equal(pwaPushDismissed(storage, scope), false);
+});
+
+test('storage failures never break the offers', () => {
+  const broken = {getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); }};
+  assert.equal(pwaInstallDismissed(broken, {host: 'a', appType: 'b'}), false);
+  assert.doesNotThrow(() => dismissPwaInstall(broken, {host: 'a', appType: 'b'}));
+});
+
+test('notification offer follows the browser and iOS rules (app-community#2107)', () => {
+  assert.equal(pwaPushMode({supported: true, ios: true, standalone: false}), 'needs-install');
+  assert.equal(pwaPushMode({supported: true, ios: true, standalone: true}), 'offer');
+  assert.equal(pwaPushMode({supported: false}), 'unsupported');
+  assert.equal(pwaPushMode({supported: true, permission: 'denied'}), 'blocked');
+  assert.equal(pwaPushMode({supported: true, permission: 'granted'}), 'active');
+  assert.equal(pwaPushMode({supported: true, permission: 'default'}), 'offer');
+});
+
+test('iPhone browsers other than Safari are told to open Safari', () => {
+  assert.equal(isIosNonSafari({userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit CriOS/120.0 Mobile Safari'}), true);
+  assert.equal(isIosNonSafari({userAgent: 'Mozilla/5.0 (iPhone) AppleWebKit Version/17.0 Mobile Safari/604.1'}), false);
 });
 
 const fakeWindow = () => {

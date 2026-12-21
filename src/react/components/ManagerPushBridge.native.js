@@ -1,10 +1,11 @@
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
-import {Platform} from 'react-native';
+import {AppState, Platform} from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {app_type} from '@appType';
 import {useStore} from '@store';
 import {
   ensureManagerOrderNotificationPermission,
+  getManagerOrderNotificationPermissionStatus,
   isManagerAppType,
   resolveManagerOrderNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
@@ -16,6 +17,7 @@ import {
   registerDevicePushToken,
   removeDevicePushToken,
 } from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
+import {setPushRegistrar} from '@controleonline/ui-common/src/react/utils/pushPermissionFlow';
 
 // Slot written by PUT /notifications/push-token (ui-common#243, api-platform-integration#375).
 const PUSH_APP_KEY = 'manager';
@@ -125,6 +127,7 @@ const ManagerPushBridge = ({device, setDevice}) => {
   const currentDeviceRef = useRef(device || {});
   const pushTokenListenerRef = useRef(null);
   const notificationResponseListenerRef = useRef(null);
+  const lastPermissionStatusRef = useRef('');
 
   const persistLocalDevice = useCallback(
     nextDevice => {
@@ -244,6 +247,94 @@ const ManagerPushBridge = ({device, setDevice}) => {
     };
   }, [applyManagerPushToken]);
 
+  const attachNotificationListeners = useCallback(() => {
+    if (!pushTokenListenerRef.current) {
+      pushTokenListenerRef.current = Notifications.addPushTokenListener(
+        token => {
+          const nextListenerToken = normalizeText(token?.data);
+          if (!nextListenerToken) {
+            return;
+          }
+
+          void applyManagerPushToken(nextListenerToken, {
+            persistImmediately: true,
+          });
+        },
+      );
+    }
+
+    if (!notificationResponseListenerRef.current) {
+      notificationResponseListenerRef.current =
+        Notifications.addNotificationResponseReceivedListener(response => {
+          const taskId = extractTaskIdFromResponse(response);
+          if (taskId) {
+            queueNotificationNavigation('TicketConversation', {taskId});
+            return;
+          }
+          const orderId = extractOrderIdFromResponse(response);
+          if (!orderId) {
+            return;
+          }
+
+          queueNotificationNavigation('OrderDetails', {id: orderId});
+
+          if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
+            Notifications.clearLastNotificationResponseAsync().catch(() => {});
+          }
+        });
+    }
+  }, [applyManagerPushToken]);
+
+  /*
+   * Saves (or clears) this device's token from the current permission. ask=true shows the system
+   * prompt when it can still show (app start); the "Ativar notificações" flow asks by itself and
+   * then calls this through the registrar, so a granted permission is registered without reopening
+   * the app (ui-common#267). Resolves true when the API has the token.
+   */
+  const syncNativePushToken = useCallback(
+    async ({ask = false} = {}) => {
+      if (!currentDeviceRef.current?.id) {
+        return false;
+      }
+
+      const currentToken = extractManagerPushToken(
+        currentDeviceRef.current?.metadata,
+      );
+
+      if (!isLogged) {
+        if (currentToken) {
+          await applyManagerPushToken('', {persistImmediately: true});
+        }
+        return false;
+      }
+
+      const permissionStatus = ask
+        ? await ensureManagerOrderNotificationPermission()
+        : await getManagerOrderNotificationPermissionStatus();
+      lastPermissionStatusRef.current = permissionStatus;
+
+      if (permissionStatus !== 'granted' || !pushEnabled) {
+        if (currentToken) {
+          await applyManagerPushToken('', {persistImmediately: true});
+        }
+        return false;
+      }
+
+      const devicePushToken = await Notifications.getDevicePushTokenAsync();
+      const nextToken = normalizeText(devicePushToken?.data);
+      const saved = await applyManagerPushToken(nextToken, {
+        persistImmediately: true,
+      });
+
+      if (nextToken) {
+        attachNotificationListeners();
+      }
+
+      return Boolean(nextToken) && saved;
+    },
+    [applyManagerPushToken, attachNotificationListeners, isLogged, pushEnabled],
+  );
+
   useEffect(() => {
     if (
       Platform.OS !== 'android' ||
@@ -257,88 +348,10 @@ const ManagerPushBridge = ({device, setDevice}) => {
     let cancelled = false;
 
     const configurePushSupport = async () => {
-      if (!isLogged) {
-        const currentToken = extractManagerPushToken(
-          currentDeviceRef.current?.metadata,
-        );
+      const registered = await syncNativePushToken({ask: true});
 
-        if (currentToken) {
-          await applyManagerPushToken('', {persistImmediately: true});
-        }
-
+      if (cancelled || !registered) {
         return;
-      }
-
-      const permissionStatus = await ensureManagerOrderNotificationPermission();
-
-      if (cancelled) {
-        return;
-      }
-
-      if (permissionStatus !== 'granted') {
-        await applyManagerPushToken('', {persistImmediately: true});
-        return;
-      }
-
-      if (!pushEnabled) {
-        const currentToken = extractManagerPushToken(
-          currentDeviceRef.current?.metadata,
-        );
-
-        if (currentToken) {
-          await applyManagerPushToken('', {persistImmediately: true});
-        }
-
-        return;
-      }
-
-      const devicePushToken = await Notifications.getDevicePushTokenAsync();
-      const nextToken = normalizeText(devicePushToken?.data);
-
-      if (cancelled) {
-        return;
-      }
-
-      if (!nextToken) {
-        await applyManagerPushToken('', {persistImmediately: true});
-      } else {
-        await applyManagerPushToken(nextToken, {persistImmediately: true});
-      }
-
-      if (!pushTokenListenerRef.current) {
-        pushTokenListenerRef.current = Notifications.addPushTokenListener(
-          token => {
-            const nextListenerToken = normalizeText(token?.data);
-            if (!nextListenerToken) {
-              return;
-            }
-
-            void applyManagerPushToken(nextListenerToken, {
-              persistImmediately: true,
-            });
-          },
-        );
-      }
-
-      if (!notificationResponseListenerRef.current) {
-        notificationResponseListenerRef.current =
-          Notifications.addNotificationResponseReceivedListener(response => {
-            const taskId = extractTaskIdFromResponse(response);
-            if (taskId) {
-              queueNotificationNavigation('TicketConversation', {taskId});
-              return;
-            }
-            const orderId = extractOrderIdFromResponse(response);
-            if (!orderId) {
-              return;
-            }
-
-            queueNotificationNavigation('OrderDetails', {id: orderId});
-
-            if (typeof Notifications.clearLastNotificationResponseAsync === 'function') {
-              Notifications.clearLastNotificationResponseAsync().catch(() => {});
-            }
-          });
       }
 
       if (typeof Notifications.getLastNotificationResponseAsync === 'function') {
@@ -373,15 +386,54 @@ const ManagerPushBridge = ({device, setDevice}) => {
       }
     };
   }, [
-    applyManagerPushToken,
+    syncNativePushToken,
     device?.id,
     device?.entityId,
     device?.apiId,
-    isLogged,
     isManagerRuntime,
-    pushEnabled,
     sessionChecked,
   ]);
+
+  // "Ativar notificações" (NotificationsPage) saves the token through this bridge right after the
+  // permission is granted (ui-common#267).
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !isManagerRuntime || !isLogged) {
+      return undefined;
+    }
+
+    return setPushRegistrar(() => syncNativePushToken());
+  }, [isLogged, isManagerRuntime, syncNativePushToken]);
+
+  // Back from the system settings: when the permission changed, register (or clear) at once.
+  useEffect(() => {
+    if (
+      Platform.OS !== 'android' ||
+      !isManagerRuntime ||
+      !isLogged ||
+      typeof AppState?.addEventListener !== 'function'
+    ) {
+      return undefined;
+    }
+
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState !== 'active') {
+        return;
+      }
+
+      getManagerOrderNotificationPermissionStatus()
+        .then(status => {
+          if (status !== lastPermissionStatusRef.current) {
+            return syncNativePushToken();
+          }
+          return null;
+        })
+        .catch(error => {
+          console.warn('Erro ao conferir a permissão de push do Gestor', error);
+        });
+    });
+
+    return () => subscription?.remove?.();
+  }, [isLogged, isManagerRuntime, syncNativePushToken]);
 
   return null;
 };
