@@ -1,22 +1,18 @@
 {
-  "version": "1.2.164",
+  "version": "1.2.162",
   "rc": 1,
-  "branch": "rc/1.2.164-rc.1",
-  "baseMaster": "8d2f8afe3190a2fe20fa7d0b39b473fc0b75f935",
-  "baseTag": "v1.2.162",
+  "branch": "rc/1.2.162-rc.1",
+  "baseMaster": "6b61e5d37b1b230fdf4975f42f550f9d682171aa",
+  "baseTag": "v1.2.161",
   "tasks": [
-    267,
-    2107
+    255
   ],
-  "taskRepositories": {
-    "267": "ControleOnline/ui-common",
-    "2107": "ControleOnline/app-community"
-  },
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "cc4c3af96589f106460c4d54affe7d5a183b26f9"
+    "ControleOnline/ui-common": "eb512aef7135b563e3b2119fbeb2349feb220cc0"
   },
   "validation": {
-    "rc1": "Ativar notificações (#267, PR #268) sobre a parte ui-common da app-community#2107 (PR #266, publicada antes como 1.2.163 a partir do dev). task-267@cc4c3af contém task-2107 (merge de origin/dev); merge --no-ff na RC sem conflito; árvore igual ao dev aead909 exceto version/manifesto. Kim (dono da #2107) liberou ir junto em 20/12/2026. npm test na task-267: 234 ok (CI tests/source-policy verdes na PR #268)."
+    "rc1": "Rename agents-mcp -> agents-brain-community (#255): 8 files, text/URL only (worker action.yml x4, manager-worker.yml, AGENTS.md, 2 docs/technical). task-255@eb512ae merged --no-ff as c8784ae3. QA accepted (issuecomment-7881254514), Security accepted (issuecomment-7881641378). No runtime code change."
   }
 }
