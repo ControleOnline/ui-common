@@ -21,6 +21,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {env as APP_ENV} from '@env';
+import {useStore} from '@store';
 import {
   dismissPwaInstall,
   dismissPwaPush,
@@ -114,7 +115,9 @@ const usePwaStatus = () => {
   return status;
 };
 
-const PwaInstallPrompt = ({appType = '', colors, isLogged = false}) => {
+const PwaInstallPrompt = ({appType = '', colors}) => {
+  // Read here, not passed by DefaultProvider.web.js: that file is overlaid by app-side theme patches.
+  const isLogged = !!useStore('auth')?.getters?.isLogged;
   const normalizedApp = String(appType).trim().toUpperCase();
   const terminalApp = TERMINAL_APPS.includes(normalizedApp);
   const pushApp = PUSH_ALERT_APPS.includes(normalizedApp);
