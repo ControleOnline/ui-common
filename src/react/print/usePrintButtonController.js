@@ -7,6 +7,7 @@ import {
 import {isWebRuntimeDevice} from '@controleonline/ui-common/src/react/utils/deviceRuntime';
 import {
   DISPLAY_DEVICE_TYPE,
+  describePrinterOption,
   getDeviceTypeLabel,
   normalizeDeviceType,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
@@ -313,6 +314,18 @@ export const usePrintButtonController = ({
     selectorModalKey === selectionKey &&
     canSelectPrinter;
 
+  // "Local" = printer plugged into this device, "Remota" = plugged into another tablet that
+  // receives the job through the WebSocket spool, "Rede" = IP printer (app-community#2164).
+  const describePrinter = useCallback(
+    printer =>
+      describePrinterOption({
+        printer,
+        deviceConfigs: companyDeviceConfigs,
+        currentDeviceId,
+      }),
+    [companyDeviceConfigs, currentDeviceId],
+  );
+
   const selectedPrinterLabel = useMemo(() => {
     if (!selectedPrinter) {
       return '';
@@ -320,8 +333,8 @@ export const usePrintButtonController = ({
 
     return `${selectedPrinter.alias || selectedPrinter.device} • ${getDeviceTypeLabel(
       selectedPrinter?.type,
-    )}`;
-  }, [selectedPrinter]);
+    )} • ${describePrinter(selectedPrinter).label}`;
+  }, [describePrinter, selectedPrinter]);
 
   useEffect(() => {
     if (!lastCompletedRequest?.requestKey || lastCompletedRequest.requestKey !== requestKey) {
@@ -464,6 +477,7 @@ export const usePrintButtonController = ({
     closePrinterModal,
     currentDeviceId,
     currentDeviceType: runtimeDeviceType,
+    describePrinter,
     displayId,
     handlePrint,
     handleSelectPrinter,
