@@ -146,6 +146,23 @@ export function makePrintDone({commit}, id = {}) {
     });
 }
 
+/** Raw ESC/POS job (base64) for a printer: the API queues it in the spool and pushes it by WebSocket. */
+export function printRaw({commit}, params = {}) {
+  commit(types.SET_ISLOADING);
+
+  return api
+    .fetch('/print/raw', {method: 'POST', body: params})
+    .then(data => {
+      commit(types.SET_ISLOADING, false);
+      return data;
+    })
+    .catch(e => {
+      commit(types.SET_ISLOADING, false);
+      commit(types.SET_ERROR, e.message);
+      throw e;
+    });
+}
+
 export function printInventory({commit}, params = {}) {
   commit(types.SET_ISLOADING);
 

@@ -45,8 +45,16 @@ import {
   isNetworkPrinterRuntimeSupported,
 } from '@controleonline/ui-common/src/react/services/NetworkPrinterService';
 import {
+  checkThermalPrinterConnection,
+  isThermalPrinterRuntimeSupported,
+} from '@controleonline/ui-common/src/react/services/ThermalPrinterService';
+import {
   buildNetworkPrinterMetadata,
   DEFAULT_NETWORK_PRINTER_COLUMNS,
+  isDeviceAttachedTransport,
+  normalizePrinterTransport,
+  PRINTER_TRANSPORT_OPTIONS,
+  PRINTER_TRANSPORT_USB,
   DEFAULT_NETWORK_PRINTER_CODE_PAGE,
   DEFAULT_NETWORK_PRINTER_PORT,
   DEFAULT_NETWORK_PRINTER_TRANSPORT,
@@ -776,6 +784,45 @@ const PrinterDeviceDetailPage = () => {
         portOverride ?? port ?? DEFAULT_NETWORK_PRINTER_PORT,
       );
 
+      if (isDeviceAttachedTransport(transport)) {
+        const attachedAddress = normalizePrinterHost(
+          hostOverride ?? deviceHost ?? persistedDeviceHost,
+        );
+        if (!isThermalPrinterRuntimeSupported || !attachedAddress) {
+          setConnectionStatus('unsupported');
+          setConnectionMessage(
+            'O teste Bluetooth/USB so roda no tablet ligado a impressora.',
+          );
+          return false;
+        }
+
+        setCheckingConnection(true);
+        setConnectionStatus('checking');
+        setConnectionMessage('Testando a impressora do tablet...');
+
+        try {
+          const answer = await checkThermalPrinterConnection({
+            transport: transport === PRINTER_TRANSPORT_USB ? 'usb' : 'bluetooth',
+            address: attachedAddress,
+          });
+          setConnectionStatus(answer?.paperOut ? 'offline' : 'online');
+          setConnectionMessage(
+            answer?.paperOut
+              ? 'Impressora conectada, mas sem papel.'
+              : 'Impressora conectada ao tablet.',
+          );
+          return !answer?.paperOut;
+        } catch (error) {
+          setConnectionStatus('offline');
+          setConnectionMessage(
+            error?.message || 'Falha ao conectar na impressora do tablet.',
+          );
+          return false;
+        } finally {
+          setCheckingConnection(false);
+        }
+      }
+
       if (!isNetworkPrinterRuntimeSupported) {
         setConnectionStatus('unsupported');
         setConnectionMessage(
@@ -818,7 +865,7 @@ const PrinterDeviceDetailPage = () => {
         setCheckingConnection(false);
       }
     },
-    [deviceHost, persistedDeviceHost, port],
+    [deviceHost, persistedDeviceHost, port, transport],
   );
 
   useFocusEffect(
@@ -1462,6 +1509,17 @@ const PrinterDeviceDetailPage = () => {
               <Text style={styles.statusDescription}>{connectionMessage}</Text>
             </View>
 
+            {isDeviceAttachedTransport(transport) ? (
+              <TouchableOpacity
+                style={styles.secondaryButton}
+                activeOpacity={0.85}
+                onPress={() => navigation.navigate('PrintServer')}>
+                <Text style={styles.secondaryButtonText}>
+                  Abrir servidor de impressao deste aparelho
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+
             <TouchableOpacity
               style={[
                 styles.secondaryButton,
@@ -1725,11 +1783,31 @@ const PrinterDeviceDetailPage = () => {
             <>
               <View style={styles.fieldBlock}>
                 <Text style={styles.fieldLabel}>Transporte</Text>
-                <TextInput
-                  style={[styles.input, styles.readonlyInput]}
-                  value={transport || DEFAULT_NETWORK_PRINTER_TRANSPORT}
-                  editable={false}
-                />
+                <View style={styles.pickerWrap}>
+                  <Picker
+                    selectedValue={normalizePrinterTransport(transport)}
+                    mode={pickerMode}
+                    style={styles.picker}
+                    dropdownIconColor="#64748B"
+                    onValueChange={value =>
+                      setTransport(normalizePrinterTransport(value))
+                    }>
+                    {PRINTER_TRANSPORT_OPTIONS.map(option => (
+                      <Picker.Item
+                        key={option.value}
+                        label={option.label}
+                        value={option.value}
+                      />
+                    ))}
+                  </Picker>
+                </View>
+                {isDeviceAttachedTransport(transport) ? (
+                  <Text style={styles.sectionDescription}>
+                    Informe no campo de endereco o MAC Bluetooth (ex.:
+                    AA:BB:CC:DD:EE:FF) ou o USB vendorId:productId. O device
+                    responsavel e o tablet ligado a impressora.
+                  </Text>
+                ) : null}
               </View>
 
               <View style={styles.fieldBlock}>

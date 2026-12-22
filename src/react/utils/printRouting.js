@@ -45,11 +45,14 @@ export const resolveSpoolDeviceIdsForRuntime = ({
     );
   }
 
-  if (type === DISPLAY_RUNTIME_TYPE) {
-    return Array.from(new Set(managedIds));
+  // A printer device itself never consumes spools.
+  if (['PRINT', 'PRINTER'].includes(type)) {
+    return [];
   }
 
-  return [];
+  // Any other native runtime (a tablet registered as DEVICE, for example) is a print server when a
+  // printer plugged into it names it as the responsible device (app-community#2164).
+  return Array.from(new Set(managedIds));
 };
 
 export const resolvePrintRoutingError = ({
