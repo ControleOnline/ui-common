@@ -28,7 +28,7 @@ const pushDeviceIdOf = device => normalizeText(device?.id || device?.device);
  * Body of PUT/DELETE /notifications/push-token, or null when something
  * required is missing (nothing must be sent then).
  */
-const buildPushTokenPayload = ({app, platform, token, device, alias} = {}, {requireToken = true} = {}) => {
+const buildPushTokenPayload = ({app, platform, token, device, alias, phoneId} = {}, {requireToken = true} = {}) => {
   const appKey = pushAppKey(app);
   const platformKey = normalizeText(platform).toLowerCase();
   const deviceId = pushDeviceIdOf(device);
@@ -40,6 +40,9 @@ const buildPushTokenPayload = ({app, platform, token, device, alias} = {}, {requ
   if (requireToken) payload.token = normalizedToken;
   const normalizedAlias = normalizeText(alias);
   if (requireToken && normalizedAlias) payload.alias = normalizedAlias;
+  // Shared by every app on the phone (ui-common#276, api-platform-integration#420); only when known.
+  const normalizedPhoneId = normalizeText(phoneId);
+  if (requireToken && normalizedPhoneId) payload.phoneId = normalizedPhoneId;
   return payload;
 };
 
