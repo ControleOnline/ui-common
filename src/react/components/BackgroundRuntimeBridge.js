@@ -26,6 +26,7 @@ import {
   NETWORK_PRINTER_PORT_CONFIG_KEY,
   PDV_DEVICE_TYPE,
   getManagedPrinterDevices,
+  isDeviceAttachedPrinter,
   getPrinterHost,
   normalizeDeviceType,
   normalizePrinterPort,
@@ -104,6 +105,9 @@ const BackgroundRuntimeBridge = () => {
         companyId: currentCompanyId,
         managerDeviceId: runtimeDeviceId,
       })
+        // Bluetooth/USB printers are printed by the foreground PrintService (native module); the
+        // Android background service only speaks TCP (app-community#2164).
+        .filter(printer => !isDeviceAttachedPrinter(printer))
         .map(printer => {
           const host = safeTrim(getPrinterHost(printer));
           const port = normalizePrinterPort(

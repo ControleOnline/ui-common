@@ -1,27 +1,23 @@
 {
-  "version": "1.2.167",
+  "version": "1.2.169",
   "rc": 1,
-  "branch": "rc/1.2.167-rc.1",
-  "baseMaster": "8f055a491db83a8f460da08b657b1ad4c6cd204d",
-  "baseTag": "v1.2.166",
+  "branch": "rc/1.2.169-rc.1",
+  "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
+  "baseTag": "v1.2.167",
+  "baseStaging": "87ed17fa2f7826ac8c33d4d6cf2f78c0e3a8291e",
   "tasks": [
-    276
+    2164
   ],
-  "taskRepositories": {
-    "276": "ControleOnline/ui-common"
-  },
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "96e171d7987035782de5d0ca3d1df2680fee50db"
+    "ControleOnline/ui-common": "ff2f5416c11cde64beaeac89f5deaf924d47e840"
   },
-  "integration": [
-    {
-      "task": 276,
-      "source": "task-276 @92abb03 + @634262e (cherry-pick -x; PR #277 merge 2cbf9cb in dev)",
-      "result": "96e171d7987035782de5d0ca3d1df2680fee50db"
-    }
-  ],
+  "sources": {
+    "task-2164": "89d1c93"
+  },
+  "preservedTasks": [276],
   "validation": {
-    "rc1": "Cada app registra o token de push na sua chave (manager/crm) com o phoneId do serviço nativo (#276, PR #277). RC = master v1.2.166 + cherry-pick -x dos 2 commits da task, sem conflito (a task nasceu do dev). npm test: 254 aprovados, 0 falhas. Publicada pela tag v1.2.167 (o master não muda). Sem getPhoneId nativo (app-community#2129) o registro segue sem phoneId, como hoje."
+    "rc1": "Staging (rc/1.2.167-rc.1) + cherry-pick -x apenas da task app-community#2164 (PR ui-common#283 em dev) e package.json 1.2.169. Transporte Bluetooth/USB no cadastro da impressora, servidor de impressão (rota PrintServer), ESC/POS raster e rótulo local/remota no botão de imprimir. npm run test:thermal-printer e test:print-routing verdes; jest printerTransport verde; os 7 jests que falham no ambiente local falham igual sem a task."
   }
 }

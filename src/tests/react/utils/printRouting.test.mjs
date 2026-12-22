@@ -61,6 +61,34 @@ describe('resolveSpoolDeviceIdsForRuntime (print routing #628)', () => {
     assert.deepEqual(ids, []);
   });
 
+  it('a tablet registered as DEVICE is a print server for the printers it manages (#2164)', () => {
+    const ids = resolveSpoolDeviceIdsForRuntime({
+      runtimeDeviceId: 'tablet-1',
+      runtimeDeviceType: 'DEVICE',
+      managedPrinters,
+    });
+    assert.deepEqual(ids.sort(), ['printer-a', 'printer-b'].sort());
+  });
+
+  it('a DEVICE that manages no printer polls nothing (#2164)', () => {
+    const ids = resolveSpoolDeviceIdsForRuntime({
+      runtimeDeviceId: 'tablet-1',
+      runtimeDeviceType: 'DEVICE',
+      managedPrinters: [],
+    });
+    assert.deepEqual(ids, []);
+  });
+
+  it('web runtimes never poll, even with managed printers (#2164)', () => {
+    const ids = resolveSpoolDeviceIdsForRuntime({
+      runtimeDeviceId: 'tablet-1',
+      runtimeDeviceType: 'DEVICE',
+      isWebRuntime: true,
+      managedPrinters,
+    });
+    assert.deepEqual(ids, []);
+  });
+
   it('empty managed list + no local => no destinations', () => {
     const ids = resolveSpoolDeviceIdsForRuntime({
       runtimeDeviceId: 'pdv-1',
