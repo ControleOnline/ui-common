@@ -394,6 +394,26 @@ describe('deviceConfigBootstrap POS operation helpers', () => {
     ).toBe(false)
   })
 
+  it('enables Android kiosk and launcher for the PPC app type too', () => {
+    const configs = {
+      [DEVICE_ANDROID_KIOSK_ENABLED_CONFIG_KEY]: '1',
+      [DEVICE_ANDROID_LAUNCHER_ENABLED_CONFIG_KEY]: '1',
+    }
+
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs, platform: 'android'}),
+    ).toBe(true)
+    expect(
+      shouldEnableAndroidLauncherMode({appType: 'ppc', configs, platform: 'android'}),
+    ).toBe(true)
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs, platform: 'web'}),
+    ).toBe(false)
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs: {}, platform: 'android'}),
+    ).toBe(false)
+  })
+
   it('keeps delivery enabled by default and respects explicit disablement', () => {
     expect(isPosDeliveryEnabled({})).toBe(true)
     expect(
