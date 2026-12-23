@@ -1,23 +1,25 @@
 {
-  "version": "1.2.169",
+  "version": "1.2.170",
   "rc": 1,
-  "branch": "rc/1.2.169-rc.1",
+  "branch": "rc/1.2.170-rc.1",
   "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
   "baseTag": "v1.2.167",
-  "baseStaging": "87ed17fa2f7826ac8c33d4d6cf2f78c0e3a8291e",
+  "baseStaging": "c96ebddcdea2a87eda398d168a814a6f3ea62c6e",
   "tasks": [
-    2164
+    286
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "ff2f5416c11cde64beaeac89f5deaf924d47e840"
+    "ControleOnline/ui-common": "cba8ab9"
   },
   "sources": {
-    "task-2164": "89d1c93"
+    "task-286": "cba8ab9"
   },
-  "preservedTasks": [276],
+  "preservedTasks": [
+    2164
+  ],
   "validation": {
-    "rc1": "Staging (rc/1.2.167-rc.1) + cherry-pick -x apenas da task app-community#2164 (PR ui-common#283 em dev) e package.json 1.2.169. Transporte Bluetooth/USB no cadastro da impressora, servidor de impressão (rota PrintServer), ESC/POS raster e rótulo local/remota no botão de imprimir. npm run test:thermal-printer e test:print-routing verdes; jest printerTransport verde; os 7 jests que falham no ambiente local falham igual sem a task."
+    "rc1": "Staging (rc/1.2.169-rc.1) + cherry-pick -x apenas da task ui-common#286 (PR #287 em dev) e package.json 1.2.170. Modo quiosque/launcher do Android aceita POS e PPC; jest deviceConfigBootstrap 25/25."
   }
 }
