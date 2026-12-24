@@ -7,6 +7,7 @@ import {
   getDeviceConfigType,
   isManagedNetworkDeviceType,
   getPrinterHost,
+  isDeviceAttachedPrinter,
   normalizePrinterPort,
   DEFAULT_NETWORK_PRINTER_PORT,
   NETWORK_PRINTER_PORT_CONFIG_KEY,
@@ -79,6 +80,18 @@ export function useDeviceNetworkConnectivity(deviceConfigs) {
         parsedConfigs?.[NETWORK_PRINTER_PORT_CONFIG_KEY] ||
           DEFAULT_NETWORK_PRINTER_PORT,
         );
+
+        // Bluetooth/USB printers are only reachable from the tablet they are plugged into
+        // (app-community#2164): the IP socket test does not apply to them.
+        if (deviceKey && isDeviceAttachedPrinter({configs: parsedConfigs})) {
+        return [
+          deviceKey,
+          {
+            status: 'unsupported',
+            error: 'Impressora no tablet: o status aparece no aparelho responsavel.',
+          },
+        ];
+        }
 
         if (!deviceKey || !host) {
         return [
