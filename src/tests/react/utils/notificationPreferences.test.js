@@ -7,6 +7,7 @@ const {
   buildNotificationTestPayload,
   extractNotificationContacts,
   isNotificationChannelEnabled,
+  isNotificationChannelAvailable,
   normalizeNotificationPreferences,
   notificationTestBlocker,
   notificationTestContent,
@@ -146,4 +147,15 @@ test('test without a registered destination is blocked, never faked', () => {
     notificationTestBlocker({type: 'ticket', channel: 'push', preferences}),
     '',
   );
+});
+
+test('channel is available only when the profile has its destination (app-community#2060)', () => {
+  const none = {emails: [], phones: []};
+  assert.equal(isNotificationChannelAvailable('push', none), true);
+  assert.equal(isNotificationChannelAvailable('email', none), false);
+  assert.equal(isNotificationChannelAvailable('whatsapp', none), false);
+  assert.equal(isNotificationChannelAvailable('whatsapp', undefined), false);
+  const both = {emails: ['a@b.com'], phones: ['11999998888']};
+  assert.equal(isNotificationChannelAvailable('email', both), true);
+  assert.equal(isNotificationChannelAvailable('whatsapp', both), true);
 });
