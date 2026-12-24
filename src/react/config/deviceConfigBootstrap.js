@@ -208,17 +208,12 @@ export const isAndroidLauncherEnabled = configs => {
 export const isPosSingleItemMode = configs =>
   resolvePosOperationMode(configs) === POS_OPERATION_MODE_SINGLE_ITEM;
 
-export const ANDROID_LOCK_MODE_APP_TYPES = ['POS', 'PPC'];
-
-const supportsAndroidLockMode = appType =>
-  ANDROID_LOCK_MODE_APP_TYPES.includes(String(appType || '').trim().toUpperCase());
-
 export const shouldEnableAndroidKioskMode = ({
   appType,
   configs,
   platform,
 }) =>
-  supportsAndroidLockMode(appType) &&
+  String(appType || '').trim().toUpperCase() === 'POS' &&
   platform === 'android' &&
   isAndroidKioskEnabled(configs);
 
@@ -227,7 +222,7 @@ export const shouldEnableAndroidLauncherMode = ({
   configs,
   platform,
 }) =>
-  supportsAndroidLockMode(appType) &&
+  String(appType || '').trim().toUpperCase() === 'POS' &&
   platform === 'android' &&
   isAndroidLauncherEnabled(configs);
 
