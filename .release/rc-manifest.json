@@ -1,26 +1,25 @@
 {
-  "version": "1.2.170",
-  "rc": 2,
-  "branch": "rc/1.2.170-rc.2",
+  "version": "1.2.172",
+  "rc": 1,
+  "branch": "rc/1.2.172-rc.1",
   "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
   "baseTag": "v1.2.167",
-  "baseStaging": "6a5d312557fb4fc8f5c2bf454487de35284c87c2",
+  "baseStaging": "4c061e60",
   "tasks": [
-    286
+    280
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "27dc02afd278cc5747be93b90f4c013060a3926b"
+    "ControleOnline/ui-common": "7e3eba55be89c87da09fdae4a137af7546d03609"
   },
   "sources": {
-    "task-286": "27dc02a"
+    "task-280": "b9fc5170"
   },
   "preservedTasks": [
     2164
   ],
   "validation": {
-    "rc1": "Staging (rc/1.2.169-rc.1) + cherry-pick -x apenas da task ui-common#286 (PR #287 em dev) e package.json 1.2.170. Modo quiosque/launcher do Android aceita POS e PPC; jest deviceConfigBootstrap 25/25.",
-    "rc2": "Kim 24/12: ui-common#286 cancelada (não existe quiosque no PCP). rc.2 volta deviceConfigBootstrap e o teste ao estado anterior à #286 (staging c96ebddc). Versão 1.2.170 nunca publicada; nenhuma mudança de código além da #2164 já preservada."
+    "rc1": "Staging (rc/1.2.170-rc.2, conteudo da #2164 preservado) + cherry-pick -x apenas de b9fc5170 (ui-common#280, PR #281 em dev) e package.json 1.2.172 (1.2.168-1.2.171 ja consumidas no npm por publicacoes de dev). Gates: qa/security/design-ux accepted. node --test notificationsPageContract 6/6."
   }
 }
