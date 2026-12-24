@@ -54,3 +54,24 @@ test('send goes to the backend contract, local push fallback is labelled', () =>
   assert.match(send, /Notificação local de teste exibida neste aparelho/);
   assert.match(send, /nada foi enviado/);
 });
+
+test('NotificationsPage colors come from theme tokens with hex fallbacks (ui-common#280)', () => {
+  const styles = read('../../../react/pages/NotificationsPage.styles.js');
+  // colors.white maps to an unset --co-theme-white on web and renders black text.
+  assert.doesNotMatch(styles, /colors\.white/);
+  assert.doesNotMatch(page, /colors\.white/);
+  assert.doesNotMatch(styles, /#93C5FD|#CBD5E1', fontSize: 14/);
+  assert.match(styles, /\$\{value\.slice\(0, -1\)\}, \$\{fallback\}\)/);
+  for (const token of [
+    'homeMetricPrimaryBackground',
+    'homeMetricPrimaryText',
+    'homeMetricPrimarySecondaryText',
+    'cardBackground',
+    'buttonBackground',
+    'buttonText',
+  ]) {
+    assert.match(styles, new RegExp(`themeColor\\('${token}'`));
+  }
+  assert.match(styles, /heroTitle: \{\n\s+color: notificationColors\.heroTitle/);
+  assert.match(styles, /heroCard: \{\n\s+backgroundColor: notificationColors\.heroBackground/);
+});
