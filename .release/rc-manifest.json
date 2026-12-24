@@ -1,27 +1,26 @@
 {
-  "version": "1.2.167",
+  "version": "1.2.173",
   "rc": 1,
-  "branch": "rc/1.2.167-rc.1",
-  "baseMaster": "8f055a491db83a8f460da08b657b1ad4c6cd204d",
-  "baseTag": "v1.2.166",
+  "branch": "rc/1.2.173-rc.1",
+  "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
+  "baseTag": "v1.2.167",
+  "baseStaging": "faec1ae13df4c7d890fb24719e58d1f024b92071",
   "tasks": [
-    276
+    299
   ],
-  "taskRepositories": {
-    "276": "ControleOnline/ui-common"
-  },
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "96e171d7987035782de5d0ca3d1df2680fee50db"
+    "ControleOnline/ui-common": "73af30195fc637e93bd906de35848b465ba6df19"
   },
-  "integration": [
-    {
-      "task": 276,
-      "source": "task-276 @92abb03 + @634262e (cherry-pick -x; PR #277 merge 2cbf9cb in dev)",
-      "result": "96e171d7987035782de5d0ca3d1df2680fee50db"
-    }
+  "sources": {
+    "task-299": "a5e2665fbd6f771de77b96c12a1348ce3b2a80ab"
+  },
+  "preservedTasks": [
+    2164,
+    280
   ],
   "validation": {
-    "rc1": "Cada app registra o token de push na sua chave (manager/crm) com o phoneId do serviço nativo (#276, PR #277). RC = master v1.2.166 + cherry-pick -x dos 2 commits da task, sem conflito (a task nasceu do dev). npm test: 254 aprovados, 0 falhas. Publicada pela tag v1.2.167 (o master não muda). Sem getPhoneId nativo (app-community#2129) o registro segue sem phoneId, como hoje."
+    "rc1": "Staging (rc/1.2.172-rc.1: ui-common#280 + #2164 preservados) + cherry-pick -x apenas de a5e2665f (ui-common#299, PR #300 em dev; correcao Design/UX de app-community#2060) e package.json 1.2.173 (1.2.172 nunca publicado no npm; 1.2.168-1.2.171 ja consumidas por dev). src/ identico ao 1.2.171 (d68b33e1) testado por QA/Design-UX, exceto publicRoutes.js (dev-only, fora do delta). Gates app-community#2060: qa/security/design-ux accepted. node --test notificationsPageContract 8/8."
   }
 }

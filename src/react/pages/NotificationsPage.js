@@ -7,6 +7,9 @@
  * per type/channel. Layout follows ManagerOrderNotificationsPage.
  * "Este aparelho" (DevicePushSection, ui-common#267) guides this device until
  * push works: Ativar notificações, Abrir ajustes, install steps on iPhone.
+ * Design/UX review (app-community#2060): the hint under each type switch follows
+ * its state, and a channel with no e-mail/phone in the profile shows off and
+ * disabled, without a test button, with an "Adicionar no perfil" link instead.
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -27,6 +30,7 @@ import {
   NOTIFICATION_TYPES,
   applyNotificationPreferences,
   extractNotificationContacts,
+  isNotificationChannelAvailable,
   normalizeNotificationPreferences,
   resolveNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/notificationPreferences';
@@ -37,7 +41,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/notificationTest';
 import {isManagerAppType} from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
-import styles from './NotificationsPage.styles';
+import styles, {notificationColors} from './NotificationsPage.styles';
 import PwaAppSettingsSection from '@controleonline/ui-common/src/react/components/PwaAppSettingsSection';
 import DevicePushSection from '@controleonline/ui-common/src/react/components/DevicePushSection';
 
@@ -150,38 +154,55 @@ export default function NotificationsPage({navigation}) {
     [device, preferences, showError, showSuccess, testingKey],
   );
 
-  const renderChoices = (typeKey, field, options, emptyText) => (
+  // Unavailable channels never reach here, so options always has a contact.
+  const renderChoices = (typeKey, field, options) => (
     <View style={styles.channelBlock}>
       <Text style={styles.choiceLabel}>
         {field === 'email' ? 'Receber no e-mail' : 'Receber no número'}
       </Text>
-      {options.length === 0 ? (
-        <Text style={styles.emptyHint}>{emptyText}</Text>
-      ) : (
-        <View style={styles.choiceRow}>
-          {options.map(option => {
-            const active = preferences[typeKey]?.[field] === option;
-            return (
-              <TouchableOpacity
-                key={option}
+      <View style={styles.choiceRow}>
+        {options.map(option => {
+          const active = preferences[typeKey]?.[field] === option;
+          return (
+            <TouchableOpacity
+              key={option}
+              style={[
+                styles.choiceChip,
+                active && styles.choiceChipActive,
+              ]}
+              onPress={() => updateType(typeKey, {[field]: option})}
+              activeOpacity={0.85}>
+              <Text
                 style={[
-                  styles.choiceChip,
-                  active && styles.choiceChipActive,
-                ]}
-                onPress={() => updateType(typeKey, {[field]: option})}
-                activeOpacity={0.85}>
-                <Text
-                  style={[
-                    styles.choiceChipText,
-                    active && styles.choiceChipTextActive,
-                  ]}>
-                  {option}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      )}
+                  styles.choiceChipText,
+                  active && styles.choiceChipTextActive,
+                ]}>
+                {option}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  // Empty state, not an error: neutral text plus the way out to the profile.
+  const renderMissingContact = channelKey => (
+    <View style={styles.emptyRow}>
+      <Text style={styles.emptyHint}>
+        {channelKey === 'email'
+          ? 'Nenhum e-mail no perfil.'
+          : 'Nenhum telefone no perfil.'}
+      </Text>
+      <TouchableOpacity
+        onPress={() => navigation?.navigate?.('ProfilePage')}
+        activeOpacity={0.85}
+        accessibilityRole="link"
+        accessibilityLabel={`Adicionar ${
+          channelKey === 'email' ? 'e-mail' : 'telefone'
+        } no perfil`}>
+        <Text style={styles.emptyLink}>Adicionar no perfil</Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -251,7 +272,9 @@ export default function NotificationsPage({navigation}) {
                       Receber notificações de {type.label.toLowerCase()}
                     </Text>
                     <Text style={styles.toggleHint}>
-                      Desligado, nenhum canal deste tipo avisa você.
+                      {typePreferences.enabled
+                        ? type.description
+                        : 'Desligado. Você não recebe estes avisos.'}
                     </Text>
                   </View>
                   <Switch
@@ -262,46 +285,46 @@ export default function NotificationsPage({navigation}) {
                   />
                 </View>
 
-                {NOTIFICATION_CHANNELS.map(channel => (
-                  <View key={channel.key} style={styles.channelBlock}>
-                    <View style={styles.toggleRow}>
-                      <View style={styles.toggleCopy}>
-                        <Text style={styles.toggleLabel}>{channel.label}</Text>
+                {NOTIFICATION_CHANNELS.map(channel => {
+                  const available = isNotificationChannelAvailable(
+                    channel.key,
+                    contacts,
+                  );
+                  const on =
+                    available &&
+                    typePreferences.enabled &&
+                    typePreferences.channels[channel.key];
+                  return (
+                    <View key={channel.key} style={styles.channelBlock}>
+                      <View style={styles.toggleRow}>
+                        <View style={styles.toggleCopy}>
+                          <Text style={styles.toggleLabel}>{channel.label}</Text>
+                        </View>
+                        <Switch
+                          value={Boolean(on)}
+                          disabled={!available || !typePreferences.enabled}
+                          onValueChange={enabled =>
+                            updateType(type.key, {
+                              channels: {[channel.key]: enabled},
+                            })
+                          }
+                        />
                       </View>
-                      <Switch
-                        value={
-                          typePreferences.enabled &&
-                          typePreferences.channels[channel.key]
-                        }
-                        disabled={!typePreferences.enabled}
-                        onValueChange={enabled =>
-                          updateType(type.key, {
-                            channels: {[channel.key]: enabled},
-                          })
-                        }
-                      />
+                      {!available && renderMissingContact(channel.key)}
+                      {on &&
+                        channel.key === 'email' &&
+                        renderChoices(type.key, 'email', contacts.emails)}
+                      {on &&
+                        channel.key === 'whatsapp' &&
+                        renderChoices(type.key, 'whatsapp', contacts.phones)}
                     </View>
-                    {channel.key === 'email' &&
-                      typePreferences.channels.email &&
-                      renderChoices(
-                        type.key,
-                        'email',
-                        contacts.emails,
-                        'Nenhum e-mail cadastrado no seu perfil.',
-                      )}
-                    {channel.key === 'whatsapp' &&
-                      typePreferences.channels.whatsapp &&
-                      renderChoices(
-                        type.key,
-                        'whatsapp',
-                        contacts.phones,
-                        'Nenhum número cadastrado no seu perfil.',
-                      )}
-                  </View>
-                ))}
+                  );
+                })}
 
                 <View style={styles.testRow}>
-                  {NOTIFICATION_CHANNELS.map(channel => {
+                  {NOTIFICATION_CHANNELS.filter(channel =>
+                    isNotificationChannelAvailable(channel.key, contacts),
+                  ).map(channel => {
                     const key = `${type.key}:${channel.key}`;
                     const testing = testingKey === key;
                     return (
@@ -345,13 +368,13 @@ export default function NotificationsPage({navigation}) {
           activeOpacity={0.85}
           disabled={isSaving}>
           {isSaving ? (
-            <ActivityIndicator size="small" color={colors.white} />
+            <ActivityIndicator size="small" color={notificationColors.saveText} />
           ) : (
             <>
               <Icon
                 name="save"
                 size={18}
-                color={colors.white}
+                color={notificationColors.saveText}
                 style={styles.saveIcon}
               />
               <Text style={styles.saveButtonText}>Salvar configuração</Text>

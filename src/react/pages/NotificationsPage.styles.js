@@ -1,12 +1,41 @@
 import {StyleSheet} from 'react-native';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
 
+// On web the app maps this module to ThemeColors (var(--co-theme-<token>)), and a
+// tenant theme may leave a token unset (dev has no --co-theme-white), which makes
+// the color invalid and the text falls back to black (ui-common#280). Every theme
+// color here carries a hex fallback; native gets the hex because tokens are undefined.
+export const themeColor = (token, fallback) => {
+  const value = colors?.[token];
+  if (typeof value !== 'string' || !value.trim()) return fallback;
+  if (value.startsWith('var(') && !value.includes(',')) {
+    return `${value.slice(0, -1)}, ${fallback})`;
+  }
+  return value;
+};
+
+// Background/text pairs always come from the same theme group so they keep contrast.
+export const notificationColors = {
+  screen: themeColor('screenBackground', '#F8FAFC'),
+  heroBackground: themeColor('homeMetricPrimaryBackground', '#FFFFFF'),
+  heroBorder: themeColor('homeMetricPrimaryBorder', '#E2E8F0'),
+  heroEyebrow: themeColor('primary', '#28B34B'),
+  heroTitle: themeColor('homeMetricPrimaryText', '#0F172A'),
+  heroDescription: themeColor('homeMetricPrimarySecondaryText', '#526477'),
+  cardBackground: themeColor('cardBackground', '#FFFFFF'),
+  secondaryText: themeColor('textSecondary', '#64748B'),
+  saveBackground: themeColor('buttonBackground', '#0F172A'),
+  saveText: themeColor('buttonText', '#FFFFFF'),
+};
+
 // Same visual language as ManagerOrderNotificationsPage (profile screens).
 export default StyleSheet.create({
-  screen: {flex: 1, backgroundColor: '#F8FAFC'},
+  screen: {flex: 1, backgroundColor: notificationColors.screen},
   content: {padding: 20, paddingBottom: 40, gap: 18},
   heroCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: notificationColors.heroBackground,
+    borderWidth: 1,
+    borderColor: notificationColors.heroBorder,
     borderRadius: 24,
     padding: 22,
     shadowColor: '#0F172A',
@@ -16,19 +45,19 @@ export default StyleSheet.create({
     elevation: 4,
   },
   heroEyebrow: {
-    color: '#93C5FD',
+    color: notificationColors.heroEyebrow,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
     marginBottom: 10,
   },
   heroTitle: {
-    color: colors.white,
+    color: notificationColors.heroTitle,
     fontSize: 28,
     fontWeight: '800',
     marginBottom: 8,
   },
-  heroDescription: {color: '#CBD5E1', fontSize: 14, lineHeight: 20},
+  heroDescription: {color: notificationColors.heroDescription, fontSize: 14, lineHeight: 20},
   section: {gap: 12},
   sectionHeader: {flexDirection: 'row', gap: 12, alignItems: 'flex-start'},
   sectionIconWrap: {
@@ -48,7 +77,7 @@ export default StyleSheet.create({
   },
   sectionDescription: {color: '#475569', fontSize: 14, lineHeight: 20},
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: notificationColors.cardBackground,
     borderRadius: 20,
     padding: 18,
     gap: 14,
@@ -89,7 +118,16 @@ export default StyleSheet.create({
   },
   choiceChipText: {color: '#334155', fontSize: 14, fontWeight: '600'},
   choiceChipTextActive: {color: '#1D4ED8', fontWeight: '800'},
-  emptyHint: {color: '#92400E', fontSize: 13, lineHeight: 18, fontWeight: '600'},
+  // Missing contact is an empty state, not an error: secondary text, no warning tone.
+  emptyRow: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
+  emptyHint: {color: notificationColors.secondaryText, fontSize: 13, lineHeight: 18},
+  emptyLink: {
+    color: colors.primary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
+  },
   testRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   testButton: {
     flexDirection: 'row',
@@ -100,13 +138,13 @@ export default StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    backgroundColor: colors.white,
+    backgroundColor: notificationColors.cardBackground,
   },
   testButtonDisabled: {opacity: 0.55},
   testButtonText: {color: colors.primary, fontSize: 14, fontWeight: '800'},
   saveButton: {
     marginTop: 8,
-    backgroundColor: colors.primary,
+    backgroundColor: notificationColors.saveBackground,
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
@@ -120,5 +158,5 @@ export default StyleSheet.create({
   },
   saveButtonDisabled: {opacity: 0.65},
   saveIcon: {marginRight: 8},
-  saveButtonText: {color: colors.white, fontSize: 16, fontWeight: '800'},
+  saveButtonText: {color: notificationColors.saveText, fontSize: 16, fontWeight: '800'},
 });

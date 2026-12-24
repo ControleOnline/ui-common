@@ -28,8 +28,17 @@ import {
   NETWORK_CAMERA_PROTOCOL_OPTIONS,
 } from '@controleonline/ui-common/src/react/utils/networkCameraDevices';
 import {
+  isThermalPrinterRuntimeSupported,
+  listBluetoothPrinters,
+  listUsbPrinters,
+} from '@controleonline/ui-common/src/react/services/ThermalPrinterService';
+import {
   buildNetworkPrinterMetadata,
   DEFAULT_NETWORK_PRINTER_COLUMNS,
+  isDeviceAttachedTransport,
+  normalizePrinterTransport,
+  PRINTER_TRANSPORT_BLUETOOTH,
+  PRINTER_TRANSPORT_OPTIONS,
   DEFAULT_NETWORK_PRINTER_MANUFACTURER,
   DEFAULT_NETWORK_PRINTER_MODEL,
   DEFAULT_NETWORK_PRINTER_PORT,
@@ -99,6 +108,34 @@ const PrinterDeviceFormPage = () => {
   const [password, setPassword] = useState('');
   const [managerDeviceId, setManagerDeviceId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [transport, setTransport] = useState(DEFAULT_NETWORK_PRINTER_TRANSPORT);
+  const [foundPrinters, setFoundPrinters] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const attachedTransport = !isIpCamera && isDeviceAttachedTransport(transport);
+
+  // Lists the paired Bluetooth / plugged USB printers of THIS device (the tablet being set up).
+  const searchAttachedPrinters = useCallback(async () => {
+    setSearching(true);
+    try {
+      const found =
+        transport === PRINTER_TRANSPORT_BLUETOOTH
+          ? await listBluetoothPrinters()
+          : await listUsbPrinters();
+      setFoundPrinters(Array.isArray(found) ? found : []);
+      if (!found?.length) {
+        Alert.alert(
+          'Nenhuma impressora',
+          transport === PRINTER_TRANSPORT_BLUETOOTH
+            ? 'Pareie a impressora nas configuracoes de Bluetooth do Android e tente de novo.'
+            : 'Conecte a impressora na porta USB (OTG) do tablet e tente de novo.',
+        );
+      }
+    } catch (error) {
+      Alert.alert('Impressora do tablet', error?.message || 'Falha na busca.');
+    } finally {
+      setSearching(false);
+    }
+  }, [transport]);
 
   const pickerMode = Platform.OS === 'android' ? 'dropdown' : undefined;
 
@@ -165,7 +202,7 @@ const PrinterDeviceFormPage = () => {
           manufacturer,
           model,
           version,
-          transport: DEFAULT_NETWORK_PRINTER_TRANSPORT,
+          transport: normalizePrinterTransport(transport),
         });
 
     setSaving(true);
@@ -192,7 +229,7 @@ const PrinterDeviceFormPage = () => {
             [NETWORK_PRINTER_COLUMNS_CONFIG_KEY]:
               normalizePrinterColumns(columns),
             [NETWORK_PRINTER_TRANSPORT_CONFIG_KEY]:
-              DEFAULT_NETWORK_PRINTER_TRANSPORT,
+              normalizePrinterTransport(transport),
           };
 
       const savedDeviceConfig = await deviceConfigStore.actions.addDeviceConfigs({
@@ -239,6 +276,7 @@ const PrinterDeviceFormPage = () => {
     port,
     protocol,
     version,
+    transport,
     streamPath,
     username,
     deviceProfile,
@@ -290,18 +328,79 @@ const PrinterDeviceFormPage = () => {
             />
           </View>
 
+          {!isIpCamera && (
+            <View style={styles.fieldBlock}>
+              <Text style={styles.fieldLabel}>Como a impressora esta ligada</Text>
+              <View style={styles.pickerWrap}>
+                <Picker
+                  selectedValue={normalizePrinterTransport(transport)}
+                  mode={pickerMode}
+                  onValueChange={value => {
+                    setTransport(normalizePrinterTransport(value));
+                    setFoundPrinters([]);
+                  }}>
+                  {PRINTER_TRANSPORT_OPTIONS.map(option => (
+                    <Picker.Item
+                      key={option.value}
+                      label={option.label}
+                      value={option.value}
+                    />
+                  ))}
+                </Picker>
+              </View>
+            </View>
+          )}
+
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>IP ou hostname</Text>
+            <Text style={styles.fieldLabel}>
+              {attachedTransport
+                ? 'Endereco Bluetooth (MAC) ou USB (vendorId:productId)'
+                : 'IP ou hostname'}
+            </Text>
             <TextInput
               style={styles.input}
               value={host}
               onChangeText={setHost}
-              placeholder="192.168.0.120"
+              placeholder={
+                attachedTransport ? 'AA:BB:CC:DD:EE:FF' : '192.168.0.120'
+              }
               placeholderTextColor="#94A3B8"
               autoCapitalize="none"
               autoCorrect={false}
             />
           </View>
+
+          {attachedTransport && isThermalPrinterRuntimeSupported ? (
+            <View style={styles.fieldBlock}>
+              <TouchableOpacity
+                style={[styles.primaryButton, {backgroundColor: brandColors.primary}]}
+                activeOpacity={0.85}
+                disabled={searching}
+                onPress={searchAttachedPrinters}>
+                {searching ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>
+                    Buscar impressoras neste aparelho
+                  </Text>
+                )}
+              </TouchableOpacity>
+              {foundPrinters.map(found => (
+                <TouchableOpacity
+                  key={found.address}
+                  onPress={() => {
+                    setHost(found.address);
+                    if (!alias) {
+                      setAlias(found.name || found.address);
+                    }
+                  }}>
+                  <Text style={styles.fieldLabel}>
+                    {`${found.name || 'Impressora'} (${found.address})`}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.sectionCard}>
@@ -485,9 +584,11 @@ const PrinterDeviceFormPage = () => {
 
           {!isIpCamera && (
             <View style={styles.transportRow}>
-              <Icon name="wifi" size={14} color="#0F172A" />
+              <Icon name={attachedTransport ? 'bluetooth' : 'wifi'} size={14} color="#0F172A" />
               <Text style={styles.transportText}>
-                Transporte previsto: TCP RAW ({DEFAULT_NETWORK_PRINTER_PORT})
+                {attachedTransport
+                  ? 'O tablet responsavel recebe o trabalho pelo WebSocket e imprime na impressora ligada a ele.'
+                  : `Transporte previsto: TCP RAW (${DEFAULT_NETWORK_PRINTER_PORT})`}
               </Text>
             </View>
           )}
