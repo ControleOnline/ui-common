@@ -196,6 +196,18 @@ const isNotificationChannelEnabled = (preferences, typeKey, channelKey) => {
   return Boolean(type?.enabled && type?.channels?.[channelKey]);
 };
 
+/**
+ * A channel only works when the profile has a destination for it: e-mail needs
+ * a registered e-mail, WhatsApp a registered phone; push needs nothing. The
+ * screen shows an unavailable channel off and disabled, with no test button,
+ * and points to the profile instead (app-community#2060 Design/UX review).
+ */
+const isNotificationChannelAvailable = (channelKey, contacts = {}) => {
+  if (channelKey === 'email') return (contacts?.emails || []).length > 0;
+  if (channelKey === 'whatsapp') return (contacts?.phones || []).length > 0;
+  return true;
+};
+
 const notificationTypeLabel = typeKey =>
   NOTIFICATION_TYPES.find(type => type.key === typeKey)?.label || typeKey;
 
@@ -268,6 +280,7 @@ module.exports = {
   resolveNotificationPreferences,
   applyNotificationPreferences,
   isNotificationChannelEnabled,
+  isNotificationChannelAvailable,
   notificationTypeLabel,
   notificationChannelLabel,
   notificationTestContent,
