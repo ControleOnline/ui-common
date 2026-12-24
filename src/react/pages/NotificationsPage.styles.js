@@ -23,6 +23,7 @@ export const notificationColors = {
   heroTitle: themeColor('homeMetricPrimaryText', '#0F172A'),
   heroDescription: themeColor('homeMetricPrimarySecondaryText', '#526477'),
   cardBackground: themeColor('cardBackground', '#FFFFFF'),
+  secondaryText: themeColor('textSecondary', '#64748B'),
   saveBackground: themeColor('buttonBackground', '#0F172A'),
   saveText: themeColor('buttonText', '#FFFFFF'),
 };
@@ -117,7 +118,16 @@ export default StyleSheet.create({
   },
   choiceChipText: {color: '#334155', fontSize: 14, fontWeight: '600'},
   choiceChipTextActive: {color: '#1D4ED8', fontWeight: '800'},
-  emptyHint: {color: '#92400E', fontSize: 13, lineHeight: 18, fontWeight: '600'},
+  // Missing contact is an empty state, not an error: secondary text, no warning tone.
+  emptyRow: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
+  emptyHint: {color: notificationColors.secondaryText, fontSize: 13, lineHeight: 18},
+  emptyLink: {
+    color: colors.primary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
+  },
   testRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   testButton: {
     flexDirection: 'row',
