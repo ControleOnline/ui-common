@@ -295,7 +295,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
                       value: POS_CASH_MANAGEMENT_MODE_CASH_REGISTER,
                     },
                     {
-                      label: 'Fechamento diario',
+                      label: 'Fechamento diário',
                       value: POS_CASH_MANAGEMENT_MODE_DAILY,
                     },
                   ],
