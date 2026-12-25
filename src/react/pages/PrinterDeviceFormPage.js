@@ -125,6 +125,7 @@ const PrinterDeviceFormPage = () => {
   const [managerDeviceId, setManagerDeviceId] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [invalidField, setInvalidField] = useState('');
   const [saved, setSaved] = useState(null);
   const [transport, setTransport] = useState(DEFAULT_NETWORK_PRINTER_TRANSPORT);
   const [foundPrinters, setFoundPrinters] = useState([]);
@@ -201,6 +202,7 @@ const PrinterDeviceFormPage = () => {
     setManualAddress(false);
     setHost('');
     setSaveError('');
+    setInvalidField('');
   }, []);
 
   const handleSave = useCallback(async () => {
@@ -215,6 +217,7 @@ const PrinterDeviceFormPage = () => {
       },
     });
     setSaveError(payload.error || '');
+    setInvalidField(payload.field || '');
     if (payload.error) {
       return;
     }
@@ -370,9 +373,15 @@ const PrinterDeviceFormPage = () => {
                   : 'IP ou hostname'}
               </Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  invalidField === 'host' && {borderColor: brandColors.negative, borderWidth: 2},
+                ]}
                 value={host}
-                onChangeText={setHost}
+                onChangeText={value => {
+                  setHost(value);
+                  setInvalidField('');
+                }}
                 placeholder={attachedTransport ? 'AA:BB:CC:DD:EE:FF' : '192.168.0.120'}
                 placeholderTextColor="#94A3B8"
                 autoCapitalize="none"

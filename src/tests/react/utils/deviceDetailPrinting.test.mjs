@@ -293,7 +293,20 @@ describe('printer form for the Gestor tablet (ui-common#285 prototype)', () => {
 
   it('validates and builds the Bluetooth printer payload', () => {
     assert.deepEqual(buildPrinterFormPayload({profile, values: {}}), {error: 'company'});
-    assert.deepEqual(buildPrinterFormPayload({companyId: 1, profile, values: {}}), {error: 'host'});
+    assert.deepEqual(buildPrinterFormPayload({companyId: 1, profile, values: {}}), {error: 'host', field: 'host'});
+    // The empty-address error names the field on screen for each connection type.
+    assert.match(
+      buildPrinterFormPayload({companyId: 1, profile, values: {transport: 'bluetooth-spp'}}).error,
+      /endereço Bluetooth \(MAC\)/,
+    );
+    assert.match(
+      buildPrinterFormPayload({companyId: 1, profile, values: {transport: 'usb-escpos'}}).error,
+      /endereço USB \(vendorId:productId\)/,
+    );
+    assert.equal(
+      buildPrinterFormPayload({companyId: 1, profile, isIpCamera: true, values: {transport: 'bluetooth-spp'}}).error,
+      'host',
+    );
     assert.deepEqual(
       buildPrinterFormPayload({companyId: 1, profile, values: {host: 'AA:BB'}}),
       {error: 'manager'},
