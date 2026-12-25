@@ -17,6 +17,12 @@ import {deviceConfigText} from './deviceConfigTexts';
 /** "Este aparelho", translated (store configs). */
 export const currentDeviceLabel = () => deviceConfigText('label', 'currentDevice');
 
+/** App type in the customer's words (MANAGER -> "Gestor"); unknown types stay as they are. */
+export const deviceTypeName = type => {
+  const normalized = normalizeDeviceType(type) || GENERIC_DEVICE_TYPE;
+  return deviceConfigText('deviceType', normalized);
+};
+
 /**
  * The device running the app, from the runtime device_config (preferred: the device store `item` can
  * be replaced by the device being edited) or the runtime device.
@@ -72,11 +78,15 @@ export const getPrinterManagerDeviceOptions = ({
         deviceId ||
         `Device #${deviceConfig?.id || '--'}`;
 
+      const typeName = deviceTypeName(deviceType);
       return {
         alias,
         deviceId,
         deviceType,
-        label: `${alias} (${deviceType})`,
+        typeName,
+        title: alias,
+        subtitle: typeName,
+        label: `${alias} · ${typeName}`,
       };
     })
     // One entry per device: the same tablet can hold configs of more than one type.
@@ -99,20 +109,42 @@ export const getPrinterManagerDeviceOptions = ({
   const existing = options.find(option => option.deviceId === currentId);
   const alias = existing?.alias || safeTrim(currentDevice?.alias) || currentId;
   const deviceType = existing?.deviceType || currentType || GENERIC_DEVICE_TYPE;
+  const typeName = deviceTypeName(deviceType);
+  const subtitle =
+    alias && alias !== currentId ? `${alias} · ${typeName}` : typeName;
   const currentOption = {
     alias,
     deviceId: currentId,
     deviceType,
+    typeName,
     isCurrentDevice: true,
     needsDeviceConfig: !existing,
-    label:
-      alias && alias !== currentId
-        ? `${currentDeviceLabel()} — ${alias} (${deviceType})`
-        : `${currentDeviceLabel()} (${deviceType})`,
+    title: currentDeviceLabel(),
+    subtitle,
+    label: `${currentDeviceLabel()} — ${subtitle}`,
   };
 
   return [
     currentOption,
     ...options.filter(option => option.deviceId !== currentId),
   ];
+};
+
+/**
+ * Bluetooth/USB printers are plugged into the device running the app, so only "Este aparelho" can be
+ * responsible for them (ui-common#285): every other option is shown disabled.
+ */
+export const isManagerOptionLocked = (option, attachedTransport) =>
+  Boolean(attachedTransport) && !option?.isCurrentDevice;
+
+/**
+ * Device the form should keep selected: with Bluetooth/USB it is always "Este aparelho" (or none when
+ * the app could not identify this device); with a network printer the user's choice is kept while it
+ * is still offered.
+ */
+export const resolveManagerSelection = ({options = [], attachedTransport = false, selectedId = ''}) => {
+  if (attachedTransport) {
+    return options.find(option => option.isCurrentDevice)?.deviceId || '';
+  }
+  return options.some(option => option.deviceId === selectedId) ? selectedId : '';
 };

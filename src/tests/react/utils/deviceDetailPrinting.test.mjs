@@ -2,9 +2,16 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  deviceTypeName,
   getPrinterManagerDeviceOptions,
+  isManagerOptionLocked,
+  resolveManagerSelection,
   resolveRuntimeDevice,
 } from '../../../react/utils/printerDevices.js';
+import {
+  buildPrinterFormPayload,
+  buildResponsibleDeviceConfig,
+} from '../../../react/pages/printerForm/printerFormPayload.js';
 import {
   contrastRatio,
   getOnButtonColor,
@@ -64,7 +71,7 @@ describe('getPrinterManagerDeviceOptions (ui-common#285)', () => {
     });
     assert.equal(options.filter(o => o.deviceId === 'tablet-gestor').length, 1);
     assert.equal(options[0].needsDeviceConfig, false);
-    assert.equal(options[0].label, 'Este aparelho — On Gestor (MANAGER)');
+    assert.equal(options[0].label, 'Este aparelho — On Gestor · Gestor');
   });
 
   it('never offers the printer being edited as its own manager', () => {
@@ -187,7 +194,73 @@ describe('device texts go through the translator (ui-ppc#116)', () => {
         companyId: 1,
         currentDevice: {device: 'tab-1', type: 'MANAGER'},
       });
-      assert.equal(options[0].label, '[label.currentDevice] (MANAGER)');
+      assert.equal(options[0].label, '[label.currentDevice] — [deviceType.MANAGER]');
     });
+  });
+});
+
+describe('printer form for the Gestor tablet (ui-common#285 prototype)', () => {
+  const deviceConfigs = [
+    config('pdv-1', 'PDV', {alias: 'Caixa 1'}),
+    config('kds-1', 'DISPLAY', {alias: 'Cozinha'}),
+  ];
+  const options = getPrinterManagerDeviceOptions({
+    deviceConfigs,
+    companyId: 1,
+    currentDevice: {device: 'tablet-gestor', type: 'MANAGER', alias: 'On Gestor Jaguncos'},
+  });
+  const profile = {
+    companyMissingMessage: 'company',
+    hostMissingMessage: 'host',
+    managerMissingMessage: 'manager',
+  };
+
+  it('names the app type in Portuguese instead of MANAGER / DISPLAY', () => {
+    assert.equal(deviceTypeName('MANAGER'), 'Gestor');
+    assert.equal(deviceTypeName('display'), 'Tela de pedidos');
+    assert.equal(deviceTypeName(''), 'Aparelho');
+    assert.equal(deviceTypeName('KIOSK'), 'KIOSK');
+    assert.equal(options[0].title, 'Este aparelho');
+    assert.equal(options[0].subtitle, 'On Gestor Jaguncos · Gestor');
+    assert.equal(options.find(o => o.deviceId === 'kds-1').subtitle, 'Tela de pedidos');
+  });
+
+  it('locks Bluetooth/USB on "Este aparelho" and keeps the choice for network printers', () => {
+    assert.equal(resolveManagerSelection({options, attachedTransport: true, selectedId: 'pdv-1'}), 'tablet-gestor');
+    assert.equal(resolveManagerSelection({options, attachedTransport: false, selectedId: 'pdv-1'}), 'pdv-1');
+    assert.equal(resolveManagerSelection({options, attachedTransport: false, selectedId: 'gone'}), '');
+    assert.equal(resolveManagerSelection({options: options.slice(1), attachedTransport: true}), '');
+    assert.equal(isManagerOptionLocked(options[1], true), true);
+    assert.equal(isManagerOptionLocked(options[0], true), false);
+    assert.equal(isManagerOptionLocked(options[1], false), false);
+  });
+
+  it('creates the device_config of the tablet (app type) only when it is missing', () => {
+    assert.deepEqual(buildResponsibleDeviceConfig({option: options[0], companyId: 1}), {
+      device: 'tablet-gestor',
+      people: '/people/1',
+      type: 'MANAGER',
+      configs: '{}',
+    });
+    assert.equal(buildResponsibleDeviceConfig({option: options[1], companyId: 1}), null);
+  });
+
+  it('validates and builds the Bluetooth printer payload', () => {
+    assert.deepEqual(buildPrinterFormPayload({profile, values: {}}), {error: 'company'});
+    assert.deepEqual(buildPrinterFormPayload({companyId: 1, profile, values: {}}), {error: 'host'});
+    assert.deepEqual(
+      buildPrinterFormPayload({companyId: 1, profile, values: {host: 'AA:BB'}}),
+      {error: 'manager'},
+    );
+    const payload = buildPrinterFormPayload({
+      companyId: 1,
+      profile,
+      values: {host: ' 66:22:B1 ', managerDeviceId: 'tablet-gestor', transport: 'bluetooth-spp', columns: '32', model: 'MPT-II'},
+    });
+    assert.equal(payload.host, '66:22:B1');
+    assert.equal(payload.alias, 'MPT-II');
+    assert.equal(payload.configs['print-network-manager-device'], 'tablet-gestor');
+    assert.equal(payload.configs['print-network-transport'], 'bluetooth-spp');
+    assert.equal(payload.configs['print-network-columns'], '32');
   });
 });
