@@ -43,8 +43,7 @@ import {
   resolveRuntimeDevice,
   PRINT_DEVICE_TYPE,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
-import DeviceHardwareFields from './printerForm/DeviceHardwareFields';
-import CameraAccessFields, {CameraProtocolField} from './printerForm/CameraAccessFields';
+import NetworkSetupSection from './printerForm/NetworkSetupSection';
 import AttachedPrinterList from './printerForm/AttachedPrinterList';
 import useSavedPrinterTest from './printerForm/useSavedPrinterTest';
 import {
@@ -136,7 +135,10 @@ const PrinterDeviceFormPage = () => {
   const canSearchAttached = attachedTransport && isThermalPrinterRuntimeSupported;
   const showAddressInput = !attachedTransport || manualAddress || !canSearchAttached;
 
-  useHeaderHelp(navigation, deviceProfile);
+  // Placeholder color from the theme palette, like the rest of the form (no fixed hex, ui-common#285).
+  const placeholderColor = brandColors.textSecondary;
+
+  useHeaderHelp(navigation, deviceProfile, brandColors);
 
   // Lists the paired Bluetooth / plugged USB printers of THIS device (the tablet being set up).
   const searchAttachedPrinters = useCallback(async () => {
@@ -149,7 +151,7 @@ const PrinterDeviceFormPage = () => {
       setFoundPrinters(Array.isArray(found) ? found : []);
     } catch (error) {
       setFoundPrinters([]);
-      setSaveError(error?.message || 'Falha na busca.');
+      setSaveError(error?.message || deviceConfigText('message', 'searchFailed'));
     } finally {
       setSearched(true);
       setSearching(false);
@@ -329,7 +331,7 @@ const PrinterDeviceFormPage = () => {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}>
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Identificação</Text>
+          <Text style={styles.sectionTitle}>{deviceConfigText('title', 'identification')}</Text>
 
           {!isIpCamera && (
             <View style={styles.fieldBlock}>
@@ -368,14 +370,12 @@ const PrinterDeviceFormPage = () => {
           {showAddressInput ? (
             <View style={styles.fieldBlock}>
               <Text style={styles.fieldLabel}>
-                {attachedTransport
-                  ? 'Endereço Bluetooth (MAC) ou USB (vendorId:productId)'
-                  : 'IP ou hostname'}
+                {deviceConfigText('label', attachedTransport ? 'attachedAddress' : 'hostOrIp')}
               </Text>
               <TextInput
                 style={[
                   styles.input,
-                  invalidField === 'host' && {borderColor: brandColors.negative, borderWidth: 2},
+                  invalidField === 'host' && {borderColor: brandColors.error || brandColors.negative, borderWidth: 2},
                 ]}
                 value={host}
                 onChangeText={value => {
@@ -383,7 +383,7 @@ const PrinterDeviceFormPage = () => {
                   setInvalidField('');
                 }}
                 placeholder={attachedTransport ? 'AA:BB:CC:DD:EE:FF' : '192.168.0.120'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={placeholderColor}
                 autoCapitalize="none"
                 autoCorrect={false}
               />
@@ -391,13 +391,13 @@ const PrinterDeviceFormPage = () => {
           ) : null}
 
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Nome exibido</Text>
+            <Text style={styles.fieldLabel}>{deviceConfigText('label', 'displayName')}</Text>
             <TextInput
               style={styles.input}
               value={alias}
               onChangeText={setAlias}
               placeholder={deviceProfile.aliasPlaceholder}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={placeholderColor}
             />
           </View>
         </View>
@@ -419,65 +419,25 @@ const PrinterDeviceFormPage = () => {
           />
         </View>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>
-            {isIpCamera ? 'Acesso da câmera' : 'Configuração inicial'}
-          </Text>
+        <NetworkSetupSection
+          isIpCamera={isIpCamera}
+          attachedTransport={attachedTransport}
+          values={{port, columns, protocol, streamPath, username, password, manufacturer, model, version}}
+          setters={{
+            setPort,
+            setColumns,
+            setProtocol,
+            setStreamPath,
+            setUsername,
+            setPassword,
+            setManufacturer,
+            setModel,
+            setVersion,
+          }}
+          placeholderColor={placeholderColor}
+        />
 
-          <View style={styles.inlineFields}>
-            {/* Porta TCP only applies to network printers (ui-common#285). */}
-            {isIpCamera || !attachedTransport ? (
-              <View style={[styles.fieldBlock, styles.inlineField]}>
-                <Text style={styles.fieldLabel}>{isIpCamera ? 'Porta' : 'Porta TCP'}</Text>
-                <TextInput
-                  style={styles.input}
-                  value={port}
-                  onChangeText={setPort}
-                  placeholder={isIpCamera ? DEFAULT_NETWORK_CAMERA_PORT : DEFAULT_NETWORK_PRINTER_PORT}
-                  placeholderTextColor="#94A3B8"
-                  keyboardType="numeric"
-                />
-              </View>
-            ) : null}
-
-            {isIpCamera ? (
-              <CameraProtocolField protocol={protocol} setProtocol={setProtocol} />
-            ) : (
-              <View style={[styles.fieldBlock, styles.inlineField]}>
-                <Text style={styles.fieldLabel}>Colunas</Text>
-                <TextInput
-                  style={styles.input}
-                  value={columns}
-                  onChangeText={setColumns}
-                  placeholder={DEFAULT_NETWORK_PRINTER_COLUMNS}
-                  placeholderTextColor="#94A3B8"
-                  keyboardType="numeric"
-                />
-              </View>
-            )}
-          </View>
-
-          {isIpCamera && (
-            <CameraAccessFields
-              streamPath={streamPath}
-              setStreamPath={setStreamPath}
-              username={username}
-              setUsername={setUsername}
-              password={password}
-              setPassword={setPassword}
-            />
-          )}
-
-          <DeviceHardwareFields
-            fields={[
-              {label: 'Fabricante', value: manufacturer, onChange: setManufacturer, placeholder: isIpCamera ? DEFAULT_NETWORK_CAMERA_MANUFACTURER : DEFAULT_NETWORK_PRINTER_MANUFACTURER},
-              {label: 'Modelo', value: model, onChange: setModel, placeholder: isIpCamera ? DEFAULT_NETWORK_CAMERA_MODEL : DEFAULT_NETWORK_PRINTER_MODEL},
-              {label: 'Versão/Firmware', value: version, onChange: setVersion, placeholder: 'Ex.: 1.0.0'},
-            ]}
-          />
-        </View>
-
-        <ErrorBanner message={saveError} />
+        <ErrorBanner message={saveError} brandColors={brandColors} />
 
         <TouchableOpacity
           style={[
@@ -495,7 +455,7 @@ const PrinterDeviceFormPage = () => {
             <>
               <Icon name="save" size={15} color={onButtonColor} />
               <Text style={[styles.primaryButtonText, {color: onButtonColor}]}>
-                {isIpCamera ? deviceProfile.createButtonLabel : 'Salvar impressora'}
+                {isIpCamera ? deviceProfile.createButtonLabel : deviceConfigText('label', 'savePrinter')}
               </Text>
             </>
           )}

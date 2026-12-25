@@ -5,6 +5,7 @@ import {
   DEFAULT_NETWORK_CAMERA_PROTOCOL,
   NETWORK_CAMERA_PROTOCOL_OPTIONS,
 } from '@controleonline/ui-common/src/react/utils/networkCameraDevices';
+import {deviceConfigText} from '@controleonline/ui-common/src/react/utils/deviceConfigTexts';
 import styles from '../PrinterDeviceFormPage.styles';
 
 // IP camera access fields of the network device form, split from PrinterDeviceFormPage when the
@@ -14,7 +15,7 @@ const pickerMode = Platform.OS === 'android' ? 'dropdown' : undefined;
 
 export const CameraProtocolField = ({protocol, setProtocol}) => (
   <View style={[styles.fieldBlock, styles.inlineField]}>
-    <Text style={styles.fieldLabel}>Protocolo</Text>
+    <Text style={styles.fieldLabel}>{deviceConfigText('label', 'protocol')}</Text>
     <View style={styles.pickerWrap}>
       <Picker
         selectedValue={protocol || DEFAULT_NETWORK_CAMERA_PROTOCOL}
@@ -35,16 +36,17 @@ const CameraAccessFields = ({
   setUsername,
   password,
   setPassword,
+  placeholderColor,
 }) => (
   <>
     <View style={styles.fieldBlock}>
-      <Text style={styles.fieldLabel}>Caminho do stream</Text>
+      <Text style={styles.fieldLabel}>{deviceConfigText('label', 'streamPath')}</Text>
       <TextInput
         style={styles.input}
         value={streamPath}
         onChangeText={setStreamPath}
-        placeholder="Ex.: /Streaming/Channels/101"
-        placeholderTextColor="#94A3B8"
+        placeholder={deviceConfigText('placeholder', 'streamPathExample')}
+        placeholderTextColor={placeholderColor}
         autoCapitalize="none"
         autoCorrect={false}
       />
@@ -52,26 +54,26 @@ const CameraAccessFields = ({
 
     <View style={styles.inlineFields}>
       <View style={[styles.fieldBlock, styles.inlineField]}>
-        <Text style={styles.fieldLabel}>Usuário</Text>
+        <Text style={styles.fieldLabel}>{deviceConfigText('label', 'username')}</Text>
         <TextInput
           style={styles.input}
           value={username}
           onChangeText={setUsername}
-          placeholder="Ex.: admin"
-          placeholderTextColor="#94A3B8"
+          placeholder={deviceConfigText('placeholder', 'usernameExample')}
+          placeholderTextColor={placeholderColor}
           autoCapitalize="none"
           autoCorrect={false}
         />
       </View>
 
       <View style={[styles.fieldBlock, styles.inlineField]}>
-        <Text style={styles.fieldLabel}>Senha</Text>
+        <Text style={styles.fieldLabel}>{deviceConfigText('label', 'password')}</Text>
         <TextInput
           style={styles.input}
           value={password}
           onChangeText={setPassword}
-          placeholder="Senha da câmera"
-          placeholderTextColor="#94A3B8"
+          placeholder={deviceConfigText('placeholder', 'cameraPassword')}
+          placeholderTextColor={placeholderColor}
           autoCapitalize="none"
           autoCorrect={false}
           secureTextEntry
