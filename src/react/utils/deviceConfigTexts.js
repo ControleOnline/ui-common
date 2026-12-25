@@ -21,6 +21,30 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     printerNotFound: 'não encontrada',
     currentDevice: 'Este aparelho',
     printer: 'Impressora',
+    howPrinterConnects: 'Como a impressora está ligada',
+    pairedPrinters: 'Impressora pareada neste aparelho',
+    pluggedPrinters: 'Impressora ligada neste aparelho',
+    typeAddress: 'Digitar o endereço',
+    searchPrinters: 'Buscar impressoras neste aparelho',
+    responsibleDevice: 'Aparelho responsável',
+    willRegisterOnSave: 'Será cadastrado na empresa ao salvar',
+    registeredInCompany: 'Cadastrado na empresa',
+    printerSaved: 'Impressora salva',
+    printTest: 'Imprimir teste',
+    viewPrinters: 'Ver impressoras',
+    openPrinter: 'Abrir cadastro',
+    help: 'Ajuda',
+  },
+  // App type names shown next to the device (ui-common#285): "Gestor" instead of "MANAGER".
+  deviceType: {
+    PDV: 'PDV',
+    POS: 'PDV',
+    DISPLAY: 'Tela de pedidos',
+    MANAGER: 'Gestor',
+    ADMIN: 'Administração',
+    DEVICE: 'Aparelho',
+    SHOP: 'Loja',
+    CRM: 'CRM',
   },
   option: {
     yes: 'Sim',
@@ -29,6 +53,16 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     inactive: 'Inativo',
   },
   message: {
+    responsibleDeviceHelp: 'Quem envia as impressões para esta impressora.',
+    attachedLocksDevice: 'Com Bluetooth ou USB, a impressora fica ligada a este aparelho.',
+    noResponsibleDevice:
+      'Nenhum aparelho da empresa pode enviar impressões. Abra o app no aparelho que fica junto da impressora e cadastre por ele.',
+    loadingDevices: 'Carregando aparelhos da empresa...',
+    printerSavedHelp: 'A impressora já pode receber impressões.',
+    testSent: 'Teste enviado.',
+    testFailed: 'Falha no teste.',
+    deviceConfigSaveFailed:
+      'Não foi possível cadastrar este aparelho na empresa. A impressora não foi salva.',
     labelPrintHint:
       'No display de conferência, mostra a impressão das etiquetas do Mercado Livre. Desligado, o display fica só com a conferência (TV com leitor).',
     scanPicksAllHelp:

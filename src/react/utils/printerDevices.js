@@ -26,6 +26,9 @@ export * from './printerDeviceBasics';
 export * from './printerTransport';
 export {
   currentDeviceLabel,
+  deviceTypeName,
+  isManagerOptionLocked,
+  resolveManagerSelection,
   getPrinterManagerDeviceOptions,
   resolveRuntimeDevice,
 } from './printerManagerDevices';
