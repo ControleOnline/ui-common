@@ -2,6 +2,7 @@ import {normalizeEntityId} from '@controleonline/ui-common/src/react/utils/payme
 import {isPosCashRegisterOpen} from '@controleonline/ui-common/src/react/config/deviceConfigBootstrap';
 import {confirmAction} from '../../../utils/confirmAction';
 import {PAYMENT_ICONS} from './deviceDetailConstants';
+import {pickReadableColor} from '../../../utils/readableColor';
 
 export const paymentIcon = label => {
   const l = String(label || '').toLowerCase();
@@ -46,16 +47,33 @@ export const getIsOpen = configs => isPosCashRegisterOpen(configs);
 
 export const confirm = confirmAction;
 
-export const getDeviceSwitchProps = ({disabled = false, palette, value = false}) => {
+/**
+ * Switch colors (ui-common#291). On: primary track (switchOnTrack, else primary) and a thumb readable
+ * on it (switchOnThumb, else the on-primary textInverse, else white/black by contrast). React Native
+ * Web ignores `thumbColor` while on and paints its default teal `activeThumbColor` (#009688), which
+ * was the green-water thumb over the company color, so the "on" colors go to the web props as well.
+ */
+export const getDeviceSwitchProps = ({disabled = false, palette = {}, value = false}) => {
   const offTrackColor = disabled ? palette.switchDisabledTrack : palette.switchOffTrack;
-  const onTrackColor = disabled ? palette.switchDisabledTrack : palette.switchOnTrack;
+  const onTrackColor = disabled
+    ? palette.switchDisabledTrack
+    : palette.switchOnTrack || palette.primary;
+  const onThumbColor = disabled
+    ? palette.switchDisabledThumb
+    : pickReadableColor({
+        background: onTrackColor,
+        candidates: [palette.switchOnThumb, palette.textInverse],
+        minRatio: 3,
+      });
   return {
     ios_backgroundColor: offTrackColor,
     thumbColor: disabled
       ? palette.switchDisabledThumb
       : value
-        ? palette.switchOnThumb
+        ? onThumbColor
         : palette.switchOffThumb,
     trackColor: {false: offTrackColor, true: onTrackColor},
+    activeThumbColor: onThumbColor,
+    activeTrackColor: onTrackColor,
   };
 };
