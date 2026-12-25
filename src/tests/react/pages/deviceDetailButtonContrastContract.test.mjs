@@ -27,10 +27,11 @@ const defaultVars = {
   '--co-theme-buttonIcon': '#1C8FBD',
   '--co-theme-buttonText': '#FFFFFF',
 };
-// Jagunços colors approximated from the 23/12 screenshot (Design/UX prototype).
+// Real Jagunços theme, read on 2026-12-25 from the production themes-colors.css served for
+// cardapio.jaguncos.com.br / loja.jaguncos.com.br (buttonIcon on buttonBackground was 1.17:1).
 const jaguncosVars = {
-  '--co-theme-buttonBackground': '#7A1A1F',
-  '--co-theme-buttonIcon': '#4A2A1A',
+  '--co-theme-buttonBackground': '#8E321D',
+  '--co-theme-buttonIcon': '#6B3924',
   '--co-theme-buttonText': '#FFFFFF',
 };
 const varTheme = {
@@ -49,6 +50,23 @@ for (const [name, vars] of [['default', defaultVars], ['Jagunços', jaguncosVars
     assert.ok(contrastRatio(colors.helpAccent, '#FFFFFF', readVar) >= 3);
   });
 }
+
+test('Jagunços real theme: white icon on #8E321D is 8:1, help accent on the white card >= 3:1', () => {
+  const readVar = key => jaguncosVars[key] || '';
+  const colors = getDeviceDetailButtonColors(varTheme, readVar);
+  assert.ok(contrastRatio(colors.primary, '#8E321D', readVar) >= 7.9);
+  assert.ok(contrastRatio('#6B3924', '#8E321D') < 1.2);
+  assert.equal(colors.helpAccent, 'var(--co-theme-buttonIcon)');
+});
+
+test('help accent is picked over the given help card background (white by default)', () => {
+  const theme = {buttonIcon: '#0F172A', buttonBackground: '#1E293B', primary: '#FACC15'};
+  assert.equal(getDeviceDetailButtonColors(theme).helpAccent, '#0F172A');
+  // On a dark card the dark tokens are unreadable, so the light one wins.
+  const onDark = getDeviceDetailButtonColors(theme, undefined, '#111111').helpAccent;
+  assert.equal(onDark, '#FACC15');
+  assert.ok(contrastRatio(onDark, '#111111') >= 3);
+});
 
 test('falls back to black/white when buttonText is unreadable', () => {
   const colors = getDeviceDetailButtonColors({buttonBackground: '#F5F5F5', buttonText: '#EEEEEE'});
@@ -77,10 +95,14 @@ test('"?" is 19px bold and the help modal uses helpAccent', () => {
   assert.match(renderers, /color: buttonColors\.primary,\s*fontSize: 19,\s*fontWeight: '800',\s*lineHeight: 19/);
 });
 
-test('header buttons: pt-BR labels and 50% opacity while disabled', () => {
-  assert.match(header, /'Salvar nome' : 'Editar nome'/);
-  assert.match(header, /"Copiar configurações de outro aparelho"/);
-  assert.match(header, /"Excluir aparelho"/);
+test('header buttons: translated labels (pt-BR fallback) and 50% opacity while disabled', () => {
+  assert.match(header, /global\.t\?\.t\('configs', 'button', key\) \|\| fallback/);
+  assert.match(header, /buttonLabel\('saveDeviceName', 'Salvar nome'\)/);
+  assert.match(header, /buttonLabel\('editDeviceName', 'Editar nome'\)/);
+  assert.match(header, /buttonLabel\(\s*'copyDeviceConfig',\s*'Copiar configurações de outro aparelho',?\s*\)/);
+  assert.match(header, /buttonLabel\('removeDevice', 'Excluir aparelho'\)/);
+  // No literal accessibility label left on the header buttons.
+  assert.doesNotMatch(header, /accessibilityLabel="/);
   assert.doesNotMatch(header, /Editar alias|Excluir device|outro device/);
   assert.equal((header.match(/Disabled && \{ opacity: 0\.5 \}/g) || []).length, 3);
 });
