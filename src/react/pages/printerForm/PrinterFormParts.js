@@ -2,7 +2,7 @@ import React, {useLayoutEffect} from 'react';
 import {ActivityIndicator, Alert, Text, TouchableOpacity, View} from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
-import {getOnButtonColor} from '@controleonline/ui-common/src/react/utils/readableColor';
+import {getOnButtonColor, resolveCssColor} from '@controleonline/ui-common/src/react/utils/readableColor';
 import {deviceConfigText} from '@controleonline/ui-common/src/react/utils/deviceConfigTexts';
 import {
   isManagerOptionLocked,
@@ -14,6 +14,13 @@ import styles from './printerFormParts.styles';
 
 // Building blocks of the printer registration form, following the Design/UX prototype of
 // ui-common#285: chips for the transport, radio cards for every choice, a link for the rare action.
+
+// On web the theme gives `var(--co-theme-*)`: resolve it from :root before applying the opacity, and
+// fall back to a neutral tint when it cannot be read (withOpacity would return the solid color).
+const tint = (color, opacity, fallback = '#E2E8F0') => {
+  const value = withOpacity(resolveCssColor(color), opacity);
+  return String(value).startsWith('rgba(') ? value : fallback;
+};
 
 const TRANSPORT_CHIPS = [
   {value: PRINTER_TRANSPORT_BLUETOOTH, label: 'Bluetooth no tablet', icon: 'bluetooth'},
@@ -35,7 +42,7 @@ export const TransportChips = ({value, onChange, brandColors}) => (
             styles.chip,
             selected && {
               borderColor: brandColors.primary,
-              backgroundColor: withOpacity(brandColors.primary, 0.1),
+              backgroundColor: tint(brandColors.primary, 0.1, '#F1F5F9'),
             },
           ]}
           onPress={() => onChange(chip.value)}>
@@ -67,7 +74,7 @@ export const OptionCard = ({title, subtitle, badge, selected, disabled, onPress,
       styles.optionCard,
       selected && {
         borderColor: brandColors.primary,
-        backgroundColor: withOpacity(brandColors.primary, 0.08),
+        backgroundColor: tint(brandColors.primary, 0.08, '#F1F5F9'),
       },
       disabled && styles.optionCardDisabled,
     ]}>
@@ -80,7 +87,7 @@ export const OptionCard = ({title, subtitle, badge, selected, disabled, onPress,
       <Text style={styles.optionTitle}>{title}</Text>
       {subtitle ? <Text style={styles.optionSubtitle}>{subtitle}</Text> : null}
       {badge ? (
-        <View style={[styles.badge, {backgroundColor: withOpacity(brandColors.primary, 0.14)}]}>
+        <View style={[styles.badge, {backgroundColor: tint(brandColors.primary, 0.14)}]}>
           <Text style={[styles.badgeText, {color: brandColors.primary}]}>{badge}</Text>
         </View>
       ) : null}
@@ -180,7 +187,7 @@ export const PrinterSavedCard = ({
   const onButtonColor = getOnButtonColor(brandColors);
   return (
     <View style={styles.savedCard} accessibilityLiveRegion="polite">
-      <View style={[styles.savedIcon, {backgroundColor: withOpacity(brandColors.primary, 0.14)}]}>
+      <View style={[styles.savedIcon, {backgroundColor: tint(brandColors.primary, 0.14)}]}>
         <Icon name="check" size={28} color={brandColors.primary} />
       </View>
       <Text style={styles.savedTitle}>{deviceConfigText('label', 'printerSaved')}</Text>
