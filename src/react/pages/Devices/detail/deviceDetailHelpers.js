@@ -84,9 +84,16 @@ export const getDeviceSwitchProps = ({disabled = false, palette = {}, value = fa
  * on the secondary one); buttonIcon is meant for neutral surfaces and equals buttonBackground in
  * the default theme (1:1). 3:1 because these are UI icons and the "?" is large text (19px bold),
  * so white on the default #1C8FBD (3.7:1) stays white instead of flipping to black.
- * `helpAccent` tints the help modal title/close on its white card, so it is picked over white.
+ * `helpAccent` tints the help modal title/close, so it is picked over the modal card background.
+ * The card comes from ui-default DefaultTooltip (`styles.card.backgroundColor`), which is a fixed
+ * '#FFFFFF' and does not follow the theme, so white is the default; callers that render the help on
+ * a themed surface pass that surface as `helpCardBackground`.
  */
-export const getDeviceDetailButtonColors = (themeColors = {}, readVariable) => ({
+export const getDeviceDetailButtonColors = (
+  themeColors = {},
+  readVariable,
+  helpCardBackground = '#FFFFFF',
+) => ({
   primary: pickReadableColor({
     background: themeColors.buttonBackground || themeColors.primary,
     candidates: [themeColors.buttonText, themeColors.textInverse, themeColors.buttonIcon],
@@ -100,7 +107,7 @@ export const getDeviceDetailButtonColors = (themeColors = {}, readVariable) => (
     readVariable,
   }),
   helpAccent: pickReadableColor({
-    background: '#FFFFFF',
+    background: helpCardBackground || '#FFFFFF',
     candidates: [themeColors.buttonIcon, themeColors.buttonBackground, themeColors.primary],
     minRatio: 3,
     readVariable,

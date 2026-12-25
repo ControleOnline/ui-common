@@ -5,6 +5,10 @@ import { withOpacity } from '@controleonline/ui-layout/src/styles/branding';
 import styles from '../../DeviceDetailPage.styles';
 import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
 
+// Accessible labels come from the translation store (configs/button); the pt-BR literal is
+// only the fallback while the row is missing (ui-common#290).
+const buttonLabel = (key, fallback) => global.t?.t('configs', 'button', key) || fallback;
+
 /**
  * Device detail header: icon + alias edit/save/trash + deviceString.
  * Refs: app-community#382
@@ -78,7 +82,11 @@ export default function DeviceDetailHeader({
                 activeOpacity={0.8}
                 disabled={editDisabled}
                 testID={editingAlias ? 'device-alias-save' : 'device-alias-edit'}
-                accessibilityLabel={editingAlias ? 'Salvar nome' : 'Editar nome'}
+                accessibilityLabel={
+                  editingAlias
+                    ? buttonLabel('saveDeviceName', 'Salvar nome')
+                    : buttonLabel('editDeviceName', 'Editar nome')
+                }
               >
                 <Icon
                   name={savingAlias ? 'save' : editingAlias ? 'check' : 'edit-2'}
@@ -101,7 +109,10 @@ export default function DeviceDetailHeader({
                 onPress={onCopyConfig}
                 activeOpacity={0.8}
                 disabled={copyDisabled}
-                accessibilityLabel="Copiar configurações de outro aparelho"
+                accessibilityLabel={buttonLabel(
+                  'copyDeviceConfig',
+                  'Copiar configurações de outro aparelho',
+                )}
                 testID="device-detail-copy-config-btn"
               >
                 <Icon
@@ -125,7 +136,7 @@ export default function DeviceDetailHeader({
                 onPress={onConfirmRemove}
                 activeOpacity={0.8}
                 disabled={removeDisabled}
-                accessibilityLabel="Excluir aparelho"
+                accessibilityLabel={buttonLabel('removeDevice', 'Excluir aparelho')}
                 testID="device-detail-delete-btn"
               >
                 <Icon
