@@ -7,6 +7,7 @@ import { hex, DISPLAY_DEVICE_LINK_CONFIG_KEY, DISPLAY_DEVICE_PRINTER_CONFIG_KEY,
 import { confirm } from './deviceDetailHelpers';
 
 import { createDeviceDetailRenderers } from './DeviceDetailRenderers';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 export default function useDeviceDetailSaves(deps) {
   const {
@@ -56,7 +57,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar o launcher do device.',
+        dt('message', 'saveLauncherError'),
       );
     } finally {
       setSavingLauncherMode(false);
@@ -98,7 +99,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar o som de alerta do device.',
+        dt('message', 'saveAlertSoundError'),
       );
     } finally {
       setSavingAlertSound(false);
@@ -136,7 +137,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a visibilidade dos pedidos.',
+        dt('message', 'saveOrderVisibilityError'),
       );
     } finally {
       setSavingOrderVisibility(false);
@@ -177,7 +178,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a configuração de entregas.',
+        dt('message', 'saveDeliveryConfigError'),
       );
     } finally {
       setSavingDeviceDeliverySettings(false);
@@ -215,7 +216,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a exibição das informações técnicas.',
+        dt('message', 'saveDebugInfoError'),
       );
     } finally {
       setSavingRuntimeDebugInfo(false);
@@ -276,7 +277,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a configuração de impressão.',
+        dt('message', 'savePrintConfigError'),
       );
     } finally {
       setSavingDisplayPrintingConfig(false);
@@ -312,7 +313,7 @@ export default function useDeviceDetailSaves(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Não foi possível enviar o comando para limpar o cache de produtos.',
+          dt('message', 'clearProductCacheError'),
         );
       } finally {
         setSendingCatalogRefresh(false);

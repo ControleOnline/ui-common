@@ -122,7 +122,7 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
             disabled: savingDeliverySettings,
             label: tt('label', 'deliveryEnabled') || 'Trabalhar com delivery',
             value: deliveryEnabled,
-            valueLabel: deliveryEnabled ? 'Ativo' : 'Inativo',
+            valueLabel: dt('option', deliveryEnabled ? 'active' : 'inactive'),
             onValueChange: nextValue => {
               setDeliveryEnabled(nextValue);
               saveDeviceDeliverySettings({deviceDeliveryEnabled: nextValue});

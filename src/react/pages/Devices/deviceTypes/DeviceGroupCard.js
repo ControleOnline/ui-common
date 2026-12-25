@@ -25,6 +25,7 @@ import {
   tt,
 } from './deviceListHelpers';
 import legacyStyles from '../../Devices.styles';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * Normalize DefaultTable card `item` into a device group shape.
@@ -131,7 +132,7 @@ export default function DeviceGroupCard({
           }
 
           metaChips.push(
-            `Impressora ${isPdvPrinterEnabled(primaryConfig) ? 'Sim' : 'Não'}`,
+            `${dt('label', 'printer')} ${dt('option', isPdvPrinterEnabled(primaryConfig) ? 'yes' : 'no')}`,
           );
           metaChips.push(getPosStatusLabel(primaryConfig));
         }

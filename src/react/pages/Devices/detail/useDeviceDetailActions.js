@@ -8,6 +8,7 @@ import { PDV_TAB_MOVEMENT } from './deviceDetailConstants';
 import { confirm } from './deviceDetailHelpers';
 
 import { buildDeviceAliasStoreUpdates } from '@controleonline/ui-common/src/react/utils/deviceAliasSync';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 export default function useDeviceDetailActions(deps) {
   const {
@@ -46,7 +47,7 @@ export default function useDeviceDetailActions(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Não foi possível atualizar o caixa deste device.',
+          dt('message', 'updateCashRegisterError'),
         );
       } finally {
         setActionLoading(false);
@@ -107,7 +108,7 @@ export default function useDeviceDetailActions(deps) {
       setAliasInput(nextAlias);
       setEditingAlias(false);
     } catch (error) {
-      showSystemError(error, 'Não foi possível salvar o nome do device.');
+      showSystemError(error, dt('message', 'saveDeviceNameError'));
       cancelEditAlias();
     } finally {
       setSavingAlias(false);
@@ -132,7 +133,7 @@ export default function useDeviceDetailActions(deps) {
           navigation.navigate('DevicesIndex');
         }
       } catch (error) {
-        showSystemError(error, 'Não foi possível excluir o device.');
+        showSystemError(error, dt('message', 'deleteDeviceError'));
       } finally {
         setRemovingDevice(false);
       }
@@ -161,7 +162,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar o device de pagamento.',
+        dt('message', 'savePaymentDeviceError'),
       );
     } finally {
       setSavingPaymentTarget(false);
@@ -197,7 +198,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar as configurações de pagamento do PDV.',
+        dt('message', 'savePdvPaymentConfigError'),
       );
     } finally {
       setSavingPdvSettings(false);
@@ -236,7 +237,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a vitrine deste PDV.',
+        dt('message', 'saveShowcaseError'),
       );
     } finally {
       setSavingProductShowcase(false);
@@ -294,7 +295,7 @@ export default function useDeviceDetailActions(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Não foi possível salvar os tipos de pagamento do device.',
+          dt('message', 'savePaymentTypesError'),
         );
       } finally {
         setSavingPaymentTypes(false);
@@ -370,7 +371,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Não foi possível salvar a operação do PDV.',
+        dt('message', 'savePosOperationError'),
       );
     } finally {
       setSavingPosOperationMode(false);

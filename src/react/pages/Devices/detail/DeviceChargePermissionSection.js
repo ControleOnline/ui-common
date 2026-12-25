@@ -2,6 +2,7 @@ import React, {useRef, useState} from 'react';
 import {Text, View} from 'react-native';
 import {ORDER_CHARGE_ENABLED_CONFIG_KEY, isOrderChargeEnabled} from '../../../config/deviceConfigBootstrap';
 import styles from '../../DeviceDetailPage.styles';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 export default function DeviceChargePermissionSection({configs, actionsRef, currentCompany,
   deviceString, deviceType, refreshCurrentConfig, showSystemError, renderSwitchRow, brandColors}) {
@@ -17,7 +18,7 @@ export default function DeviceChargePermissionSection({configs, actionsRef, curr
         configs: JSON.stringify({[ORDER_CHARGE_ENABLED_CONFIG_KEY]: value})});
       await refreshCurrentConfig();
     } catch (error) {
-      showSystemError(error, 'Não foi possível salvar a permissão de cobrança.');
+      showSystemError(error, dt('message', 'saveChargePermissionError'));
     } finally {pending.current = false; setSaving(false);}
   }
   const enabled = isOrderChargeEnabled(configs);

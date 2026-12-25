@@ -25,6 +25,7 @@ import {
 import { normalizeEntityId } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import { getProductShowcaseLabel } from './deviceDetailHelpers';
 import { tt } from './deviceDetailConstants';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * Extracted from DeviceDetailScreen for modularization (≤500 lines).
@@ -75,12 +76,11 @@ export default function DeviceDetailPdvConfigSection(ctx) {
           <View style={styles.configCard}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.configTitle}>
-                {tt('title', 'posOperationMode')}
+                {dt('title', 'posOperationMode')}
               </Text>
               {renderHelpButton(
-                tt('title', 'posOperationMode') || 'Modo de operação',
-                tt('description', 'posOperationModeDescription') ||
-                  'Escolha o modo, a trava kiosk e a politica de ordem/caixa deste device.',
+                dt('title', 'posOperationMode'),
+                dt('description', 'posOperationModeDescription'),
               )}
             </View>
 
@@ -144,7 +144,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               disabled: savingPosOperationMode,
               label: 'Modo Kiosk',
               value: androidKioskEnabled,
-              valueLabel: androidKioskEnabled ? 'Ativo' : 'Inativo',
+              valueLabel: dt('option', androidKioskEnabled ? 'active' : 'inactive'),
               onValueChange: nextValue => {
                 setAndroidKioskEnabled(nextValue);
                 savePosOperationMode({androidKioskEnabled: nextValue});
@@ -254,9 +254,9 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               <>
                 {renderSwitchRow({
                   disabled: savingPosOperationMode,
-                  label: 'Impressão automática',
+                  label: dt('label', 'counterAutoPrint'),
                   value: counterAutoPrintEnabled,
-                  valueLabel: counterAutoPrintEnabled ? 'Sim' : 'Não',
+                  valueLabel: dt('option', counterAutoPrintEnabled ? 'yes' : 'no'),
                   onValueChange: nextValue => {
                     setCounterAutoPrintEnabled(nextValue);
                     savePosOperationMode({counterAutoPrintEnabled: nextValue});
@@ -295,7 +295,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
                       value: POS_CASH_MANAGEMENT_MODE_CASH_REGISTER,
                     },
                     {
-                      label: 'Fechamento diário',
+                      label: dt('label', 'dailyCashClosing'),
                       value: POS_CASH_MANAGEMENT_MODE_DAILY,
                     },
                   ],
@@ -337,7 +337,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               disabled: savingLauncherMode,
               label: 'Modo launcher?',
               value: androidLauncherEnabled,
-              valueLabel: androidLauncherEnabled ? 'Ativo' : 'Inativo',
+              valueLabel: dt('option', androidLauncherEnabled ? 'active' : 'inactive'),
               onValueChange: nextValue => {
                 setAndroidLauncherEnabled(nextValue);
                 saveLauncherMode({androidLauncherEnabled: nextValue});
@@ -381,9 +381,9 @@ export default function DeviceDetailPdvConfigSection(ctx) {
 
             {renderSwitchRow({
               disabled: savingPdvSettings,
-              label: 'Impressora',
+              label: dt('label', 'printer'),
               value: pdvPrinterEnabled,
-              valueLabel: pdvPrinterEnabled ? 'Sim' : 'Não',
+              valueLabel: dt('option', pdvPrinterEnabled ? 'yes' : 'no'),
               onValueChange: nextValue => {
                 setPdvPrinterEnabled(nextValue);
                 savePdvSettings({pdvPrinterEnabled: nextValue});
