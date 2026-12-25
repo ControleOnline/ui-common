@@ -41,11 +41,7 @@ const AttachedPrinterList = ({
       )}
       {searched && !searching && !printers.length ? (
         <InfoNote
-          text={
-            bluetooth
-              ? 'Nenhuma impressora pareada. Pareie a impressora nas configurações de Bluetooth do Android e busque de novo.'
-              : 'Nenhuma impressora USB. Ligue a impressora na porta USB (OTG) do tablet e busque de novo.'
-          }
+          text={deviceConfigText('message', bluetooth ? 'noPairedPrinters' : 'noUsbPrinters')}
           brandColors={brandColors}
         />
       ) : null}

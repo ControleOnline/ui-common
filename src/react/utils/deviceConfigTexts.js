@@ -11,6 +11,10 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     // ui-common#289: new key, the old `linkedDisplayAndPrinter` row is already revised in the tenants.
     displayAndPrinter: 'Display vinculado e impressora',
     posOperationMode: 'Modo de operação',
+    // Printer / IP camera registration form sections (ui-common#285).
+    identification: 'Identificação',
+    initialSetup: 'Configuração inicial',
+    cameraAccess: 'Acesso da câmera',
   },
   label: {
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
@@ -51,6 +55,31 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     dailyCashClosing: 'Fechamento diário',
     alertSoundUrl: 'URL do áudio',
     configurationCount: 'configuração(ões)',
+    // Printer / IP camera registration form fields (ui-common#285).
+    transportBluetooth: 'Bluetooth no tablet',
+    transportUsb: 'USB no tablet',
+    transportNetwork: 'Rede (IP)',
+    displayName: 'Nome exibido',
+    attachedAddress: 'Endereço Bluetooth (MAC) ou USB (vendorId:productId)',
+    hostOrIp: 'IP ou hostname',
+    port: 'Porta',
+    tcpPort: 'Porta TCP',
+    columns: 'Colunas',
+    manufacturer: 'Fabricante',
+    model: 'Modelo',
+    firmwareVersion: 'Versão/Firmware',
+    protocol: 'Protocolo',
+    streamPath: 'Caminho do stream',
+    username: 'Usuário',
+    password: 'Senha',
+    savePrinter: 'Salvar impressora',
+  },
+  // Input placeholders of the printer / IP camera form (ui-common#285).
+  placeholder: {
+    streamPathExample: 'Ex.: /Streaming/Channels/101',
+    usernameExample: 'Ex.: admin',
+    cameraPassword: 'Senha da câmera',
+    firmwareExample: 'Ex.: 1.0.0',
   },
   description: {
     posOperationModeDescription:
@@ -74,6 +103,12 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     inactive: 'Inativo',
   },
   message: {
+    // Printer registration form (ui-common#285).
+    searchFailed: 'Falha na busca.',
+    noPairedPrinters:
+      'Nenhuma impressora pareada. Pareie a impressora nas configurações de Bluetooth do Android e busque de novo.',
+    noUsbPrinters:
+      'Nenhuma impressora USB. Ligue a impressora na porta USB (OTG) do tablet e busque de novo.',
     // ui-common#289. {printer} is replaced by the printer label. Each text under 255 characters.
     fixedPrinterHelp:
       'A impressora fixa é usada pelo botão Imprimir do display. Com "Pode trocar de impressora?" em Não, ele imprime nela sem perguntar; em Sim, abre a escolha com ela marcada.',

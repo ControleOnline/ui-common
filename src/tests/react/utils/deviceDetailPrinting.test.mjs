@@ -28,7 +28,10 @@ import {
   DEFAULT_DEVICE_CONFIGS,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
 } from '../../../react/config/deviceConfigValues.js';
-import {deviceConfigText} from '../../../react/utils/deviceConfigTexts.js';
+import {
+  DEVICE_CONFIG_TEXT_DEFAULTS,
+  deviceConfigText,
+} from '../../../react/utils/deviceConfigTexts.js';
 import {printerOptionLabel} from '../../../react/pages/Devices/detail/labelPrinterStatus.js';
 import {
   describePrintButtonBehavior,
@@ -404,5 +407,63 @@ describe('fixed printer of the device (ui-common#289, Design/UX spec)', () => {
     const section = read('DeviceDetailOrdersPrintSection.js');
     assert.match(section, /testID="device-print-button-behavior"/);
     assert.match(section, /dt\('title', 'displayAndPrinter'\)/);
+  });
+});
+
+describe('printer form: theme colors and translated texts (ui-common#285 QA review)', () => {
+  const FORM_FILES = [
+    'PrinterDeviceFormPage.js',
+    'printerForm/PrinterFormParts.js',
+    'printerForm/printerFormParts.styles.js',
+    'printerForm/AttachedPrinterList.js',
+    'printerForm/CameraAccessFields.js',
+    'printerForm/DeviceHardwareFields.js',
+    'printerForm/NetworkSetupSection.js',
+  ];
+  const read = name => readFileSync(new URL(`../../../react/pages/${name}`, import.meta.url), 'utf8');
+  // Comments may quote old values; only the code counts.
+  const code = name => read(name).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+  it('has no fixed hex color: every color comes from the theme palette', () => {
+    for (const name of FORM_FILES) {
+      assert.deepEqual(code(name).match(/['"]#[0-9a-fA-F]{3,8}['"]/g) || [], [], name);
+    }
+  });
+
+  it('has no fixed pt-BR label in JSX text or in the moved field labels', () => {
+    const fixedTexts = [
+      'Bluetooth no tablet', 'USB no tablet', 'Rede (IP)', 'Salvar impressora', 'Falha na busca.',
+      'Identificação', 'Nome exibido', 'IP ou hostname', 'Porta TCP', 'Colunas', 'Fabricante',
+      'Modelo', 'Versão/Firmware', 'Protocolo', 'Caminho do stream', 'Usuário', 'Senha da câmera',
+      'Ex.: admin', 'Nenhuma impressora pareada', 'Nenhuma impressora USB', 'Configuração inicial',
+      'Acesso da câmera',
+    ];
+    for (const name of FORM_FILES) {
+      const source = code(name);
+      for (const text of fixedTexts) {
+        assert.equal(source.includes(text), false, `${name}: ${text}`);
+      }
+    }
+  });
+
+  it('keeps a pt-BR default under 255 characters for every new key', () => {
+    const keys = {
+      title: ['identification', 'initialSetup', 'cameraAccess'],
+      label: [
+        'transportBluetooth', 'transportUsb', 'transportNetwork', 'displayName', 'attachedAddress',
+        'hostOrIp', 'port', 'tcpPort', 'columns', 'manufacturer', 'model', 'firmwareVersion',
+        'protocol', 'streamPath', 'username', 'password', 'savePrinter',
+      ],
+      placeholder: ['streamPathExample', 'usernameExample', 'cameraPassword', 'firmwareExample'],
+      message: ['searchFailed', 'noPairedPrinters', 'noUsbPrinters'],
+    };
+    for (const [type, list] of Object.entries(keys)) {
+      for (const key of list) {
+        const text = DEVICE_CONFIG_TEXT_DEFAULTS[type]?.[key];
+        assert.ok(text && text.length < 255, `${type}.${key}`);
+        assert.equal(deviceConfigText(type, key), text);
+      }
+    }
+    assert.equal(deviceConfigText('label', 'savePrinter'), 'Salvar impressora');
   });
 });
