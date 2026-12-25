@@ -45,6 +45,7 @@ import {
   DEFAULT_NETWORK_PRINTER_TRANSPORT,
   IP_CAMERA_DEVICE_TYPE,
   getPrinterManagerDeviceOptions,
+  resolveRuntimeDevice,
   NETWORK_PRINTER_COLUMNS_CONFIG_KEY,
   NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY,
   NETWORK_PRINTER_PORT_CONFIG_KEY,
@@ -77,6 +78,13 @@ const PrinterDeviceFormPage = () => {
   const {items: companyDeviceConfigs = [], isLoading: isLoadingDeviceConfigs} =
     deviceConfigStore.getters;
   const {colors: themeColors} = themeStore.getters;
+  // The device running the app (e.g. the Gestor tablet), offered as "Este aparelho" (ui-common#285).
+  const {item: runtimeDevice} = deviceStore.getters;
+  const {item: runtimeDeviceConfig} = deviceConfigStore.getters;
+  const currentDevice = useMemo(
+    () => resolveRuntimeDevice({runtimeDeviceConfig, runtimeDevice}),
+    [runtimeDevice, runtimeDeviceConfig],
+  );
 
   const brandColors = useMemo(
     () =>
@@ -144,8 +152,9 @@ const PrinterDeviceFormPage = () => {
       getPrinterManagerDeviceOptions({
         deviceConfigs: companyDeviceConfigs,
         companyId: currentCompany?.id,
+        currentDevice,
       }),
-    [companyDeviceConfigs, currentCompany?.id],
+    [companyDeviceConfigs, currentCompany?.id, currentDevice],
   );
 
   useFocusEffect(
@@ -208,6 +217,20 @@ const PrinterDeviceFormPage = () => {
     setSaving(true);
 
     try {
+      // "Este aparelho" without a device_config yet (Gestor tablet, ui-common#285): register it in
+      // the company first, so the spool and the printer lists can find the responsible device.
+      const managerOption = managerDeviceOptions.find(
+        option => option.deviceId === managerDeviceId,
+      );
+      if (managerOption?.needsDeviceConfig) {
+        await deviceConfigStore.actions.addDeviceConfigs({
+          device: managerOption.deviceId,
+          people: `/people/${currentCompany.id}`,
+          type: managerOption.deviceType,
+          configs: JSON.stringify({}),
+        });
+      }
+
       const savedDevice = await deviceStore.actions.save({
         alias: normalizedAlias,
         device: normalizedHost,
@@ -267,6 +290,7 @@ const PrinterDeviceFormPage = () => {
     deviceStore.actions,
     host,
     managerDeviceId,
+    managerDeviceOptions,
     manufacturer,
     model,
     navigation,
@@ -421,7 +445,7 @@ const PrinterDeviceFormPage = () => {
                 mode={pickerMode}
                 onValueChange={value => setManagerDeviceId(String(value || '').trim())}>
                 <Picker.Item
-                  label="Selecione um PDV ou DISPLAY"
+                  label="Selecione o aparelho responsável"
                   value=""
                 />
                 {managerDeviceOptions.map(option => (

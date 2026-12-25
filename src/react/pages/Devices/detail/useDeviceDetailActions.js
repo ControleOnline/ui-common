@@ -46,7 +46,7 @@ export default function useDeviceDetailActions(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Nao foi possivel atualizar o caixa deste device.',
+          'Não foi possível atualizar o caixa deste device.',
         );
       } finally {
         setActionLoading(false);
@@ -107,7 +107,7 @@ export default function useDeviceDetailActions(deps) {
       setAliasInput(nextAlias);
       setEditingAlias(false);
     } catch (error) {
-      showSystemError(error, 'Nao foi possivel salvar o nome do device.');
+      showSystemError(error, 'Não foi possível salvar o nome do device.');
       cancelEditAlias();
     } finally {
       setSavingAlias(false);
@@ -161,7 +161,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar o device de pagamento.',
+        'Não foi possível salvar o device de pagamento.',
       );
     } finally {
       setSavingPaymentTarget(false);
@@ -197,7 +197,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar as configuracoes de pagamento do PDV.',
+        'Não foi possível salvar as configurações de pagamento do PDV.',
       );
     } finally {
       setSavingPdvSettings(false);
@@ -236,7 +236,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a vitrine deste PDV.',
+        'Não foi possível salvar a vitrine deste PDV.',
       );
     } finally {
       setSavingProductShowcase(false);
@@ -294,7 +294,7 @@ export default function useDeviceDetailActions(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Nao foi possivel salvar os tipos de pagamento do device.',
+          'Não foi possível salvar os tipos de pagamento do device.',
         );
       } finally {
         setSavingPaymentTypes(false);
@@ -370,7 +370,7 @@ export default function useDeviceDetailActions(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a operacao do PDV.',
+        'Não foi possível salvar a operação do PDV.',
       );
     } finally {
       setSavingPosOperationMode(false);

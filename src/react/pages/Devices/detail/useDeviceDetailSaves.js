@@ -56,7 +56,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar o launcher do device.',
+        'Não foi possível salvar o launcher do device.',
       );
     } finally {
       setSavingLauncherMode(false);
@@ -98,7 +98,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar o som de alerta do device.',
+        'Não foi possível salvar o som de alerta do device.',
       );
     } finally {
       setSavingAlertSound(false);
@@ -136,7 +136,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a visibilidade dos pedidos.',
+        'Não foi possível salvar a visibilidade dos pedidos.',
       );
     } finally {
       setSavingOrderVisibility(false);
@@ -177,7 +177,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a configuracao de entregas.',
+        'Não foi possível salvar a configuração de entregas.',
       );
     } finally {
       setSavingDeviceDeliverySettings(false);
@@ -215,7 +215,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a exibicao das informacoes tecnicas.',
+        'Não foi possível salvar a exibição das informações técnicas.',
       );
     } finally {
       setSavingRuntimeDebugInfo(false);
@@ -276,7 +276,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a configuracao de impressao.',
+        'Não foi possível salvar a configuração de impressão.',
       );
     } finally {
       setSavingDisplayPrintingConfig(false);
@@ -312,7 +312,7 @@ export default function useDeviceDetailSaves(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Nao foi possivel enviar o comando para limpar o cache de produtos.',
+          'Não foi possível enviar o comando para limpar o cache de produtos.',
         );
       } finally {
         setSendingCatalogRefresh(false);
