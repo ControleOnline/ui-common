@@ -19,6 +19,13 @@ const FILES = [
   'detail/useDeviceDetailSaves.js',
   'deviceTypes/DeviceGroupCard.js',
   'deviceTypes/shared.js',
+  'deviceTypes/index.js',
+  'deviceTypes/pdv.js',
+  'deviceTypes/display.js',
+  'deviceTypes/device.js',
+  'deviceTypes/useDeviceNetworkConnectivity.js',
+  'detail/DeviceChargePermissionSection.js',
+  'detail/useDeviceDetailCopyConfig.js',
 ];
 
 // Unaccented pt-BR words that only show up inside user-facing strings of these files.
@@ -38,7 +45,13 @@ const FORBIDDEN = [
   /\binformacoes\b/,
   /\btecnicas\b/,
   /\(oes\)/,
+  /\bnao\b/i,
+  /\bpolitica\b/,
 ];
+
+// Yes/No states and the save/load errors must come from the "configs" translation store via
+// deviceConfigText (dt), whose pt-BR defaults keep the accents; a fixed literal here is a second source.
+const MUST_BE_TRANSLATED = [/^'Sim'$/, /^'Não'$/, /^'Ativo'$/, /^'Inativo'$/, /Não foi possível/];
 
 for (const file of FILES) {
   test(`${file} has no unaccented pt-BR literals`, () => {
@@ -48,5 +61,29 @@ for (const file of FILES) {
       const hit = strings.find(s => pattern.test(s));
       assert.equal(hit, undefined, `${file}: ${hit} matches ${pattern}`);
     }
+    for (const pattern of MUST_BE_TRANSLATED) {
+      const hit = strings.find(s => pattern.test(s));
+      assert.equal(hit, undefined, `${file}: ${hit} must use dt() instead of a fixed literal`);
+    }
   });
 }
+
+test('device config text defaults keep the pt-BR accents when no translation exists', async () => {
+  const previous = global.t;
+  // The translation store answers the key itself when the company has no row yet.
+  global.t = {t: (_store, _type, key) => key};
+  try {
+    const {deviceConfigText: dt} = await import('../../../react/utils/deviceConfigTexts.js');
+    assert.equal(dt('option', 'no'), 'Não');
+    assert.equal(dt('option', 'yes'), 'Sim');
+    assert.equal(dt('label', 'counterAutoPrint'), 'Impressão automática');
+    assert.equal(dt('label', 'configurationCount'), 'configuração(ões)');
+    assert.match(dt('description', 'posOperationModeDescription'), /política/);
+    assert.match(dt('message', 'noDevicesInFilter'), /ainda não possui/);
+    assert.equal(dt('message', 'hostNotConfigured'), 'IP ou hostname não configurado.');
+    global.t = {t: () => 'Habilitado'};
+    assert.equal(dt('option', 'active'), 'Habilitado', 'a company translation wins over the default');
+  } finally {
+    global.t = previous;
+  }
+});

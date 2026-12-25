@@ -10,6 +10,7 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     preparationPrinting: 'Impressão de Preparo',
     // ui-common#289: new key, the old `linkedDisplayAndPrinter` row is already revised in the tenants.
     displayAndPrinter: 'Display vinculado e impressora',
+    posOperationMode: 'Modo de operação',
   },
   label: {
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
@@ -45,6 +46,15 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     loadingPrinters: 'Carregando impressoras…',
     saving: 'Salvando…',
     retry: 'Tentar de novo',
+    // Device detail / device list labels (ui-common#293).
+    counterAutoPrint: 'Impressão automática',
+    dailyCashClosing: 'Fechamento diário',
+    alertSoundUrl: 'URL do áudio',
+    configurationCount: 'configuração(ões)',
+  },
+  description: {
+    posOperationModeDescription:
+      'Escolha o modo, a trava kiosk e a política de ordem/caixa deste device.',
   },
   // App type names shown next to the device (ui-common#285): "Gestor" instead of "MANAGER".
   deviceType: {
@@ -108,6 +118,30 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     savePickingError: 'Não foi possível salvar a opção da Separação.',
     linkedDisplayAndPrinterHelp:
       'A impressora deste aparelho é usada pelo botão de imprimir e pela impressão automática do app DISPLAY. Com "Pode trocar de impressora?" em Não, o botão imprime nela sem perguntar.',
+    // Device detail / device list messages (ui-common#293).
+    alertSoundHelp:
+      'Quando habilitado, este device toca o áudio configurado ao receber o evento order.created de um novo pedido em preparo.',
+    noDevicesInFilter: 'A empresa ativa ainda não possui devices cadastrados neste filtro.',
+    hostNotConfigured: 'IP ou hostname não configurado.',
+    loadDevicesError: 'Não foi possível carregar os dispositivos.',
+    configureAsPdvError: 'Não foi possível configurar este dispositivo como PDV.',
+    updateCashRegisterError: 'Não foi possível atualizar o caixa deste device.',
+    saveDeviceNameError: 'Não foi possível salvar o nome do device.',
+    deleteDeviceError: 'Não foi possível excluir o device.',
+    savePaymentDeviceError: 'Não foi possível salvar o device de pagamento.',
+    savePdvPaymentConfigError: 'Não foi possível salvar as configurações de pagamento do PDV.',
+    saveShowcaseError: 'Não foi possível salvar a vitrine deste PDV.',
+    savePaymentTypesError: 'Não foi possível salvar os tipos de pagamento do device.',
+    savePosOperationError: 'Não foi possível salvar a operação do PDV.',
+    saveChargePermissionError: 'Não foi possível salvar a permissão de cobrança.',
+    copyConfigError: 'Não foi possível copiar as configurações do device.',
+    saveLauncherError: 'Não foi possível salvar o launcher do device.',
+    saveAlertSoundError: 'Não foi possível salvar o som de alerta do device.',
+    saveOrderVisibilityError: 'Não foi possível salvar a visibilidade dos pedidos.',
+    saveDeliveryConfigError: 'Não foi possível salvar a configuração de entregas.',
+    saveDebugInfoError: 'Não foi possível salvar a exibição das informações técnicas.',
+    savePrintConfigError: 'Não foi possível salvar a configuração de impressão.',
+    clearProductCacheError: 'Não foi possível enviar o comando para limpar o cache de produtos.',
   },
 };
 

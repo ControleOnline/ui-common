@@ -12,6 +12,7 @@ import pdvDeviceType, {
 } from './pdv';
 import printerDeviceType from './printer';
 import {createDeviceTypeTab} from './shared';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 const registeredDeviceTypes = [
   allDeviceType,
@@ -52,8 +53,9 @@ const createRuntimeDeviceType = filterKey => {
   const emptyState = {
     icon: 'cpu',
     title: `Nenhum ${getDeviceTypeLabel(normalizedType).toLowerCase()} encontrado`,
-    description:
-      'A empresa ativa ainda nao possui devices cadastrados neste filtro.',
+    get description() {
+      return dt('message', 'noDevicesInFilter');
+    },
   };
 
   return {

@@ -1,9 +1,12 @@
 import {createDeviceTypeTab} from './shared';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 const emptyState = {
   icon: 'cpu',
   title: 'Nenhum device encontrado',
-  description: 'A empresa ativa ainda nao possui devices cadastrados neste filtro.',
+  get description() {
+    return dt('message', 'noDevicesInFilter');
+  },
 };
 
 const deviceDeviceType = {
