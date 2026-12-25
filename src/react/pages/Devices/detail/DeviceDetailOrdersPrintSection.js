@@ -191,7 +191,7 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
               disabled: savingDisplayPrinting,
               label: 'Pode trocar de impressora?',
               value: displayAllowPrinterChange,
-              valueLabel: displayAllowPrinterChange ? 'Sim' : 'Nao',
+              valueLabel: displayAllowPrinterChange ? 'Sim' : 'Não',
               onValueChange: nextValue => {
                 setDisplayAllowPrinterChange(nextValue);
                 saveDisplayPrintingConfig({

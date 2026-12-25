@@ -58,7 +58,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
             <Text style={styles.configTitle}>Alerta via websocket</Text>
             {renderHelpButton(
               'Alerta via websocket',
-              'Quando habilitado, este device toca o audio configurado ao receber o evento order.created de um novo pedido em preparo.',
+              'Quando habilitado, este device toca o áudio configurado ao receber o evento order.created de um novo pedido em preparo.',
             )}
           </View>
 
@@ -76,7 +76,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
           })}
 
           <View style={styles.textInputWrap}>
-            <Text style={styles.textInputLabel}>URL do audio</Text>
+            <Text style={styles.textInputLabel}>URL do áudio</Text>
             <TextInput
               style={styles.textInput}
               value={deviceAlertSoundUrl}
