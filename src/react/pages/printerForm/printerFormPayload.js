@@ -12,7 +12,20 @@ import {
   normalizePrinterHost,
   normalizePrinterPort,
   normalizePrinterTransport,
+  PRINTER_TRANSPORT_BLUETOOTH,
+  PRINTER_TRANSPORT_USB,
 } from '../../utils/printerDevices.js';
+
+// A Bluetooth/USB printer has no IP field: the empty-address error must name the field that is on
+// screen (Design/UX review of ui-ppc#116). Network printers and IP cameras keep the profile text.
+const ATTACHED_HOST_MISSING_MESSAGES = {
+  [PRINTER_TRANSPORT_BLUETOOTH]: 'Selecione ou informe o endereço Bluetooth (MAC) da impressora.',
+  [PRINTER_TRANSPORT_USB]: 'Selecione ou informe o endereço USB (vendorId:productId) da impressora.',
+};
+
+export const getHostMissingMessage = ({profile, transport, isIpCamera = false}) =>
+  (!isIpCamera && ATTACHED_HOST_MISSING_MESSAGES[normalizePrinterTransport(transport)]) ||
+  profile?.hostMissingMessage;
 
 // Validation and payload of the printer / IP camera registration form, kept pure so it can be tested
 // without React (ui-common#285). Returns `{error}` with the message to show, or what to save.
@@ -28,7 +41,10 @@ export const buildPrinterFormPayload = ({
 
   const host = normalizePrinterHost(values.host);
   if (!host) {
-    return {error: profile.hostMissingMessage};
+    return {
+      error: getHostMissingMessage({profile, transport: values.transport, isIpCamera}),
+      field: 'host',
+    };
   }
 
   if (!values.managerDeviceId) {

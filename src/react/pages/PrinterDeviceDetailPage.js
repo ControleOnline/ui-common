@@ -78,6 +78,7 @@ import {
   normalizeDeviceId,
 } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import NetworkPrinterPreviewModal from '../components/NetworkPrinterPreviewModal';
+import {getHostMissingMessage} from './printerForm/printerFormPayload';
 import styles from './PrinterDeviceDetailPage.styles';
 
 const resolveErrorMessage = error =>
@@ -1038,7 +1039,7 @@ const PrinterDeviceDetailPage = () => {
     if (!normalizedHost) {
       Alert.alert(
         deviceProfile.registrationAlertTitle,
-        deviceProfile.hostMissingMessage,
+        getHostMissingMessage({profile: deviceProfile, transport, isIpCamera}),
       );
       return;
     }
@@ -1183,7 +1184,7 @@ const PrinterDeviceDetailPage = () => {
     if (!normalizedHost) {
       Alert.alert(
         deviceProfile.routingAlertTitle,
-        deviceProfile.hostMissingMessage,
+        getHostMissingMessage({profile: deviceProfile, transport, isIpCamera}),
       );
       return;
     }
