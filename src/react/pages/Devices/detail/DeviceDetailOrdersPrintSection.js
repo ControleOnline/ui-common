@@ -16,6 +16,8 @@ import {
 import {getDisplayLabel} from './deviceDetailHelpers';
 import {tt} from './deviceDetailConstants';
 import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
+import {resolveCssColor} from '../../../utils/readableColor';
+import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 
 /**
  * Pedidos do device + impressão de preparo (DISPLAY).
@@ -50,6 +52,8 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
     printerOptions,
     pickerMode,
     isDisplayDevice,
+    onPreparationPrintingLayout,
+    preparationPrintingHighlighted,
   } = ctx;
 
   // ui-common#289: the fixed printer of this device, saved in config `printer` (printer device
@@ -134,7 +138,16 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
       )}
 
       {isDisplayDevice && (
-        <View style={styles.section}>
+        <View
+          testID="device-preparation-printing-section"
+          onLayout={onPreparationPrintingLayout}
+          style={[
+            styles.section,
+            preparationPrintingHighlighted && [styles.sectionHighlight, {
+              // ui-common#294: reached from the label printer warning link.
+              backgroundColor: withOpacity(resolveCssColor(brandColors?.primary), 0.12),
+            }],
+          ]}>
           <Text style={styles.sectionTitle}>
             <Icon name="printer" size={13} /> {'  '}{dt('title', 'preparationPrinting')}
           </Text>
