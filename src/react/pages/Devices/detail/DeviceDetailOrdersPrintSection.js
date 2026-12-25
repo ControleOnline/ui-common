@@ -1,9 +1,10 @@
 import React from 'react';
 import {Text, View} from 'react-native';
 import {Picker} from '@react-native-picker/picker';
+import DevicePickerField from './DevicePickerField';
+import {printerOptionLabel, uniquePrinterOptions} from './labelPrinterStatus';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
-import DevicePickerField from './DevicePickerField';
 import {
   DEVICE_ORDER_VISIBILITY_COMPANY,
   DEVICE_ORDER_VISIBILITY_DEVICE,
@@ -14,6 +15,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import {getDisplayLabel} from './deviceDetailHelpers';
 import {tt} from './deviceDetailConstants';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * Pedidos do device + impressão de preparo (DISPLAY).
@@ -22,6 +24,7 @@ import {tt} from './deviceDetailConstants';
 export default function DeviceDetailOrdersPrintSection(ctx) {
   const {
     themeColors,
+    brandColors,
     shouldShowOrderVisibility,
     renderHelpButton,
     renderOptionButtons,
@@ -41,17 +44,22 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
     savingDisplayPrinting,
     linkedDisplayId,
     setLinkedDisplayId,
+    displayPrinterId,
+    setDisplayPrinterId,
     displayOptions,
     printerOptions,
     pickerMode,
     isDisplayDevice,
   } = ctx;
 
-  const printerLabel = option => {
-    const id = normalizeDeviceId(option?.device || option);
-    const name = String(option?.name || option?.deviceName || option?.label || '').trim();
-    return name ? `${name} (${id})` : `Impressora ${id || '--'}`;
-  };
+  // ui-common#289: the fixed printer of this device, saved in config `printer` (printer device
+  // string), the value usePrintButtonController reads (resolveConfiguredPrinterValue). With
+  // "Pode trocar de impressora?" = Não, the print button uses it without asking.
+  const printers = uniquePrinterOptions(printerOptions);
+  const selectedPrinterId = normalizeDeviceId(displayPrinterId);
+  const selectedPrinterMissing =
+    !!selectedPrinterId &&
+    !printers.some(option => normalizeDeviceId(option?.device) === selectedPrinterId);
 
   return (
     <>
@@ -128,33 +136,32 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
       {isDisplayDevice && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            <Icon name="printer" size={13} /> {'  '}Impressão de Preparo
+            <Icon name="printer" size={13} /> {'  '}{dt('title', 'preparationPrinting')}
           </Text>
 
           <View style={styles.configCard}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.configTitle}>
-                Display vinculado e impressora da fila
+                {dt('title', 'linkedDisplayAndPrinter')}
               </Text>
               {renderHelpButton(
-                'Display vinculado e impressora da fila',
-                'Este bloco é usado na impressão automática disparada pelo app DISPLAY.',
+                dt('title', 'linkedDisplayAndPrinter'),
+                dt('message', 'linkedDisplayAndPrinterHelp'),
               )}
             </View>
 
             <DevicePickerField
-              label="Display vinculado"
+              label={dt('label', 'linkedDisplay')}
               themeColors={themeColors}
+              mutedColor={brandColors?.textSecondary}
               selectedValue={linkedDisplayId || ''}
               mode={pickerMode}
-              enabled={!savingDisplayPrinting}
-              busyLabel="Salvando…"
               onValueChange={value => {
                 const nextValue = String(value || '').trim();
                 setLinkedDisplayId(nextValue);
                 saveDisplayPrintingConfig({linkedDisplayId: nextValue});
               }}>
-              <Picker.Item label="Nenhum display vinculado" value="" />
+              <Picker.Item label={dt('label', 'noLinkedDisplay')} value="" />
               {(displayOptions || []).map(option => {
                 const optionId = normalizeEntityId(option);
                 return (
@@ -168,18 +175,31 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
             </DevicePickerField>
 
             <DevicePickerField
-              label="Impressora da fila"
+              label={dt('label', 'printerOfDevice')}
+              testID="device-display-printer-picker"
               themeColors={themeColors}
-              selectedValue=""
+              mutedColor={brandColors?.textSecondary}
+              selectedValue={selectedPrinterId}
               mode={pickerMode}
-              onValueChange={() => {}}>
-              <Picker.Item label="Nenhuma impressora configurada" value="" />
-              {(printerOptions || []).map(option => {
-                const printerId = normalizeDeviceId(option?.device || option);
+              enabled={!savingDisplayPrinting}
+              onValueChange={value => {
+                const nextValue = normalizeDeviceId(value);
+                setDisplayPrinterId(nextValue);
+                saveDisplayPrintingConfig({displayPrinterId: nextValue});
+              }}>
+              <Picker.Item label={dt('label', 'noPrinterChosen')} value="" />
+              {selectedPrinterMissing && (
+                <Picker.Item
+                  label={`${dt('label', 'printer')} ${selectedPrinterId} (${dt('label', 'printerNotFound')})`}
+                  value={selectedPrinterId}
+                />
+              )}
+              {printers.map(option => {
+                const printerId = normalizeDeviceId(option?.device);
                 return (
                   <Picker.Item
                     key={`printer-option-${printerId}`}
-                    label={printerLabel(option)}
+                    label={printerOptionLabel(option)}
                     value={printerId}
                   />
                 );
@@ -188,9 +208,9 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
 
             {renderSwitchRow({
               disabled: savingDisplayPrinting,
-              label: 'Pode trocar de impressora?',
+              label: dt('label', 'allowPrinterChange'),
               value: displayAllowPrinterChange,
-              valueLabel: displayAllowPrinterChange ? 'Sim' : 'Nao',
+              valueLabel: dt('option', displayAllowPrinterChange ? 'yes' : 'no'),
               onValueChange: nextValue => {
                 setDisplayAllowPrinterChange(nextValue);
                 saveDisplayPrintingConfig({
@@ -201,9 +221,9 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
 
             {renderSwitchRow({
               disabled: savingDisplayPrinting,
-              label: 'Imprimir produtos automaticamente',
+              label: dt('label', 'autoPrintProducts'),
               value: displayAutoPrintProduct,
-              valueLabel: displayAutoPrintProduct ? 'Ativo' : 'Inativo',
+              valueLabel: dt('option', displayAutoPrintProduct ? 'active' : 'inactive'),
               onValueChange: nextValue => {
                 setDisplayAutoPrintProduct(nextValue);
                 saveDisplayPrintingConfig({

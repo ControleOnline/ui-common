@@ -78,7 +78,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
                 {tt('title', 'posOperationMode')}
               </Text>
               {renderHelpButton(
-                tt('title', 'posOperationMode') || 'Modo de operacao',
+                tt('title', 'posOperationMode') || 'Modo de operação',
                 tt('description', 'posOperationModeDescription') ||
                   'Escolha o modo, a trava kiosk e a politica de ordem/caixa deste device.',
               )}
@@ -254,9 +254,9 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               <>
                 {renderSwitchRow({
                   disabled: savingPosOperationMode,
-                  label: 'Impressao automatica',
+                  label: 'Impressão automática',
                   value: counterAutoPrintEnabled,
-                  valueLabel: counterAutoPrintEnabled ? 'Sim' : 'Nao',
+                  valueLabel: counterAutoPrintEnabled ? 'Sim' : 'Não',
                   onValueChange: nextValue => {
                     setCounterAutoPrintEnabled(nextValue);
                     savePosOperationMode({counterAutoPrintEnabled: nextValue});
@@ -353,7 +353,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               <Text style={styles.configTitle}>Gateway e impressora</Text>
               {renderHelpButton(
                 'Gateway e impressora',
-                'Escolha o gateway usado pelo PDV e se ele pode aparecer como destino de impressao.',
+                'Escolha o gateway usado pelo PDV e se ele pode aparecer como destino de impressão.',
               )}
             </View>
 
@@ -383,7 +383,7 @@ export default function DeviceDetailPdvConfigSection(ctx) {
               disabled: savingPdvSettings,
               label: 'Impressora',
               value: pdvPrinterEnabled,
-              valueLabel: pdvPrinterEnabled ? 'Sim' : 'Nao',
+              valueLabel: pdvPrinterEnabled ? 'Sim' : 'Não',
               onValueChange: nextValue => {
                 setPdvPrinterEnabled(nextValue);
                 savePdvSettings({pdvPrinterEnabled: nextValue});

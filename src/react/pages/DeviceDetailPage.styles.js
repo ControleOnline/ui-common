@@ -123,14 +123,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     overflow: 'hidden',
   },
-  // ui-common#292: see DevicePickerField; the wrapper keeps the only rounded border.
+  // ui-common#292: the wrapper draws the only (rounded) border; the web <select> loses its own
+  // border and focus outline, and the wrapper shows the focus (see DevicePickerField).
   picker: {
     minHeight: 44,
     color: '#0F172A',
     backgroundColor: '#F8FAFC',
     fontSize: 14,
+    borderWidth: 0,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    outlineStyle: 'none',
+    outlineWidth: 0,
   },
-  // Web only: the native <select> loses its border, outline and arrow (app chevron instead).
+  // Web only: the native <select> also loses its arrow (app chevron instead).
   pickerWeb: {
     borderWidth: 0,
     borderRadius: 12,
@@ -143,11 +149,6 @@ const styles = StyleSheet.create({
     paddingRight: 40,
     cursor: 'pointer',
   },
-  pickerLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
   pickerChevron: {
     position: 'absolute',
     right: 12,
@@ -158,6 +159,26 @@ const styles = StyleSheet.create({
   pickerBusyText: {
     fontSize: 12,
     marginTop: 4,
+  },
+  pickerLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  printerNotice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 10,
+  },
+  printerNoticeText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
   },
   optionRow: {
     flexDirection: 'row',
