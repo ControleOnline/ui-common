@@ -21,6 +21,7 @@ import {
   getQueuedTranslateGroups as readQueuedGroups,
   getQueuedTranslateGroupsForStore as readQueuedGroupsForStore,
   hasPendingTranslate as readHasPendingTranslate,
+  hasUnsentQueuedTranslates,
 } from "./translatePending.js";
 import {
   discoveryAll as runDiscoveryAll,
@@ -452,29 +453,46 @@ export default class Translate {
       return this.pendingTranslateResolutionPromise;
     }
 
-    this.pendingTranslateResolutionPromise = (
+    let sentRequests = [];
+    const round = (
       immediate
         ? Promise.resolve()
         : new Promise((resolve) => {
             setTimeout(resolve, 0);
           })
     )
-      .then(() => this.resolveQueuedTranslations())
+      .then(() => {
+        sentRequests = this.getQueuedTranslateGroups();
+        return this.resolveQueuedTranslations(sentRequests);
+      })
       .catch(() => this.translates)
       .finally(() => {
         this.pendingTranslateResolutionPromise = null;
       });
 
+    // A key read for the first time while this round is in flight joins the
+    // pending queue but is not part of the payload already sent. Callers that
+    // hit the in-flight promise above would otherwise leave it pending for the
+    // whole session (hasPendingTranslate short-circuits t()). Run another round
+    // for those keys only; keys sent but not answered do not trigger a loop.
+    this.pendingTranslateResolutionPromise = round.then((result) => {
+      if (
+        hasUnsentQueuedTranslates(this.getQueuedTranslateGroups(), sentRequests)
+      ) {
+        return this.scheduleQueuedTranslateResolution({immediate: true});
+      }
+      return result;
+    });
+
     return this.pendingTranslateResolutionPromise;
   }
 
-  async resolveQueuedTranslations() {
+  async resolveQueuedTranslations(requests = this.getQueuedTranslateGroups()) {
     if (typeof this.translateActions?.resolveQueuedMessages !== "function") {
       return this.translates;
     }
 
-    const requests = this.getQueuedTranslateGroups();
-    if (requests.length === 0) {
+    if (!Array.isArray(requests) || requests.length === 0) {
       return this.translates;
     }
 
