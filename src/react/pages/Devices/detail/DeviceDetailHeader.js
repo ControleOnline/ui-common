@@ -3,7 +3,7 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { withOpacity } from '@controleonline/ui-layout/src/styles/branding';
 import styles from '../../DeviceDetailPage.styles';
-import { getOnButtonColor } from '../../../utils/readableColor';
+import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
 
 /**
  * Device detail header: icon + alias edit/save/trash + deviceString.
@@ -28,7 +28,10 @@ export default function DeviceDetailHeader({
   onStartEdit,
 }) {
   // Icons over the primary button use a readable on-primary token (ui-common#290).
-  const onButtonColor = getOnButtonColor(themeColors);
+  const onButtonColor = getDeviceDetailButtonColors(themeColors).primary;
+  const editDisabled = savingAlias || removingDevice;
+  const copyDisabled = removingDevice || savingAlias || copyingConfig || !deviceString;
+  const removeDisabled = removingDevice || savingAlias || copyingConfig;
   return (
     <View style={styles.deviceHeader}>
       <View style={styles.deviceHeaderLeft}>
@@ -69,12 +72,13 @@ export default function DeviceDetailHeader({
                     backgroundColor: themeColors.buttonBackground,
                     borderColor: themeColors.buttonBackground,
                   },
+                  editDisabled && { opacity: 0.5 },
                 ]}
                 onPress={editingAlias ? onSaveAlias : onStartEdit}
                 activeOpacity={0.8}
-                disabled={savingAlias || removingDevice}
+                disabled={editDisabled}
                 testID={editingAlias ? 'device-alias-save' : 'device-alias-edit'}
-                accessibilityLabel={editingAlias ? 'Salvar alias' : 'Editar alias'}
+                accessibilityLabel={editingAlias ? 'Salvar nome' : 'Editar nome'}
               >
                 <Icon
                   name={savingAlias ? 'save' : editingAlias ? 'check' : 'edit-2'}
@@ -92,11 +96,12 @@ export default function DeviceDetailHeader({
                     borderColor: themeColors.buttonBackground,
                     marginLeft: 8,
                   },
+                  copyDisabled && { opacity: 0.5 },
                 ]}
                 onPress={onCopyConfig}
                 activeOpacity={0.8}
-                disabled={removingDevice || savingAlias || copyingConfig || !deviceString}
-                accessibilityLabel="Copiar configurações de outro device"
+                disabled={copyDisabled}
+                accessibilityLabel="Copiar configurações de outro aparelho"
                 testID="device-detail-copy-config-btn"
               >
                 <Icon
@@ -115,11 +120,12 @@ export default function DeviceDetailHeader({
                     borderColor: themeColors.buttonBackground,
                     marginLeft: 8,
                   },
+                  removeDisabled && { opacity: 0.5 },
                 ]}
                 onPress={onConfirmRemove}
                 activeOpacity={0.8}
-                disabled={removingDevice || savingAlias || copyingConfig}
-                accessibilityLabel="Excluir device"
+                disabled={removeDisabled}
+                accessibilityLabel="Excluir aparelho"
                 testID="device-detail-delete-btn"
               >
                 <Icon

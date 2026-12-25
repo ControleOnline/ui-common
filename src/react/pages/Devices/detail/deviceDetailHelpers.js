@@ -77,3 +77,32 @@ export const getDeviceSwitchProps = ({disabled = false, palette = {}, value = fa
     activeTrackColor: onTrackColor,
   };
 };
+
+/**
+ * Icon / "?" colors on the device detail filled buttons (ui-common#290, Design/UX spec).
+ * The button's own text token comes first (buttonText on the primary button, buttonTextSecondary
+ * on the secondary one); buttonIcon is meant for neutral surfaces and equals buttonBackground in
+ * the default theme (1:1). 3:1 because these are UI icons and the "?" is large text (19px bold),
+ * so white on the default #1C8FBD (3.7:1) stays white instead of flipping to black.
+ * `helpAccent` tints the help modal title/close on its white card, so it is picked over white.
+ */
+export const getDeviceDetailButtonColors = (themeColors = {}, readVariable) => ({
+  primary: pickReadableColor({
+    background: themeColors.buttonBackground || themeColors.primary,
+    candidates: [themeColors.buttonText, themeColors.textInverse, themeColors.buttonIcon],
+    minRatio: 3,
+    readVariable,
+  }),
+  secondary: pickReadableColor({
+    background: themeColors.buttonBackgroundSecondary,
+    candidates: [themeColors.buttonTextSecondary, themeColors.buttonIconSecondary],
+    minRatio: 3,
+    readVariable,
+  }),
+  helpAccent: pickReadableColor({
+    background: '#FFFFFF',
+    candidates: [themeColors.buttonIcon, themeColors.buttonBackground, themeColors.primary],
+    minRatio: 3,
+    readVariable,
+  }),
+});

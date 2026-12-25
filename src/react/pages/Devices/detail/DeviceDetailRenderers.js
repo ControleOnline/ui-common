@@ -5,8 +5,7 @@ import Formatter from '@controleonline/ui-common/src/utils/formatter';
 import styles from '../../DeviceDetailPage.styles';
 import { inlineStyle_667_12 } from '../../DeviceDetailPage.styles';
 import OptionButtonChip from './OptionButtonChip';
-import { getDeviceSwitchProps } from './deviceDetailHelpers';
-import { getOnButtonColor } from '../../../utils/readableColor';
+import { getDeviceDetailButtonColors, getDeviceSwitchProps } from './deviceDetailHelpers';
 
 /** Factory so themeColors/palette close over caller context */
 export function createDeviceDetailRenderers({ themeColors, palette }) {
@@ -30,10 +29,10 @@ export function createDeviceDetailRenderers({ themeColors, palette }) {
 
     // "?" over the primary button: readable on-primary token (ui-common#290).
     const renderHelpButton = (title, message) => {
-    const onButtonColor = getOnButtonColor(themeColors);
+    const buttonColors = getDeviceDetailButtonColors(themeColors);
     return (
     <DefaultTooltip
-      accentColor={onButtonColor}
+      accentColor={buttonColors.helpAccent}
       title={title}
       message={message}
       style={{
@@ -44,9 +43,11 @@ export function createDeviceDetailRenderers({ themeColors, palette }) {
         width: 34,
       }}
       textStyle={{
-        color: onButtonColor,
-        fontSize: 16,
-        lineHeight: 16,
+        // 19px bold = WCAG large text, so 3:1 is enough for the default theme pair.
+        color: buttonColors.primary,
+        fontSize: 19,
+        fontWeight: '800',
+        lineHeight: 19,
       }}
     />
     );
