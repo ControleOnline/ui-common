@@ -1,43 +1,68 @@
 import React, {useState} from 'react';
-import {Text, View} from 'react-native';
+import {Platform, Text, View} from 'react-native';
 import {Picker} from '@react-native-picker/picker';
+import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
+import {getDevicePickerFieldColors} from './devicePickerFieldStyles';
+
+const IS_WEB = Platform.OS === 'web';
 
 /**
- * Select of the device detail (ui-common#292): the wrapper keeps the only rounded border and turns
- * it into the focus ring (primary/buttonFocusBorder token), since the web <select> draws no border
- * or outline of its own anymore (styles.picker). Label and arrow use the muted text colour of the
- * theme (ui-ppc#116): `mutedColor` (brandColors.textSecondary) or the raw theme tokens.
+ * Select of the device detail (ui-common#292). On web the Picker renders a native <select>; its own
+ * border, focus outline and arrow are removed (styles.pickerWeb), so the rounded wrapper is the only
+ * border and becomes the focus ring (inputFocusBorder + halo). The arrow is a Feather chevron.
+ * Android/iOS keep the native Picker look; only the wrapper border follows focus there.
  */
 export default function DevicePickerField({
   label,
   themeColors = {},
   mutedColor,
+  busyLabel,
   children,
   testID,
+  enabled = true,
+  onFocus,
+  onBlur,
   ...pickerProps
 }) {
   const [focused, setFocused] = useState(false);
-  const focusColor = themeColors.buttonFocusBorder || themeColors.primary;
-  const labelColor = mutedColor || themeColors.textSecondary || themeColors.textMuted;
+  const colors = getDevicePickerFieldColors({
+    themeColors,
+    mutedColor,
+    focused,
+    isWeb: IS_WEB,
+    disabled: !enabled,
+  });
+
   return (
     <View>
-      {!!label && <Text style={[styles.pickerLabel, labelColor ? {color: labelColor} : null]}>{label}</Text>}
-      <View
-        style={[
-          styles.pickerWrap,
-          focused && focusColor ? {borderColor: focusColor, borderWidth: 2} : null,
-        ]}>
+      {!!label && <Text style={[styles.pickerLabel, {color: colors.label}]}>{label}</Text>}
+      <View style={[styles.pickerWrap, colors.wrap]}>
         <Picker
           testID={testID}
-          style={styles.picker}
-          dropdownIconColor={labelColor}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          enabled={enabled}
+          style={[styles.picker, IS_WEB ? styles.pickerWeb : null, colors.picker]}
+          dropdownIconColor={colors.arrow}
+          onFocus={event => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={event => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           {...pickerProps}>
           {children}
         </Picker>
+        {IS_WEB && (
+          <View pointerEvents="none" style={styles.pickerChevron}>
+            <Icon name="chevron-down" size={18} color={colors.arrow} />
+          </View>
+        )}
       </View>
+      {!enabled && !!busyLabel && (
+        <Text style={[styles.pickerBusyText, {color: colors.label}]}>{busyLabel}</Text>
+      )}
     </View>
   );
 }

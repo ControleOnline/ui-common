@@ -136,6 +136,30 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
     outlineWidth: 0,
   },
+  // Web only: the native <select> also loses its arrow (app chevron instead).
+  pickerWeb: {
+    borderWidth: 0,
+    borderRadius: 12,
+    outlineStyle: 'none',
+    outlineWidth: 0,
+    appearance: 'none',
+    WebkitAppearance: 'none',
+    MozAppearance: 'none',
+    paddingLeft: 12,
+    paddingRight: 40,
+    cursor: 'pointer',
+  },
+  pickerChevron: {
+    position: 'absolute',
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  pickerBusyText: {
+    fontSize: 12,
+    marginTop: 4,
+  },
   pickerLabel: {
     fontSize: 12,
     fontWeight: '700',
