@@ -37,6 +37,12 @@ export const uniquePrinterOptions = (printerOptions = []) =>
       list.findIndex(other => trim(other?.device) === trim(option?.device)) === index,
   );
 
+/** True when the printer's responsible device (`print-network-manager-device`) is `deviceString`. */
+export const isPrinterAttachedToDevice = (option, deviceString) => {
+  const device = trim(deviceString);
+  return !!device && trim(parseConfigs(option?.configs)?.[MANAGER_DEVICE_CONFIG_KEY]) === device;
+};
+
 /**
  * @returns {{kind: 'configured'|'missing'|'attached'|'none', printer: object|null, label: string}}
  * `missing`: the fixed printer saved in config `printer` is no longer in the company printers
@@ -61,7 +67,7 @@ export const describeLabelPrinter = ({configs, printerOptions = [], deviceString
 
   const device = trim(deviceString);
   const attached = device
-    ? options.find(option => trim(parseConfigs(option?.configs)?.[MANAGER_DEVICE_CONFIG_KEY]) === device)
+    ? options.find(option => isPrinterAttachedToDevice(option, device))
     : null;
   if (attached) {
     return {kind: 'attached', printer: attached, label: printerOptionLabel(attached)};
