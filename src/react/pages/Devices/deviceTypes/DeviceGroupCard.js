@@ -131,7 +131,7 @@ export default function DeviceGroupCard({
           }
 
           metaChips.push(
-            `Impressora ${isPdvPrinterEnabled(primaryConfig) ? 'Sim' : 'Nao'}`,
+            `Impressora ${isPdvPrinterEnabled(primaryConfig) ? 'Sim' : 'Não'}`,
           );
           metaChips.push(getPosStatusLabel(primaryConfig));
         }

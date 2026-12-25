@@ -3,6 +3,7 @@ import { Text, View, TextInput, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
+import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
 
 /**
  * Extracted from DeviceDetailScreen for modularization (≤500 lines).
@@ -58,7 +59,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
             <Text style={styles.configTitle}>Alerta via websocket</Text>
             {renderHelpButton(
               'Alerta via websocket',
-              'Quando habilitado, este device toca o audio configurado ao receber o evento order.created de um novo pedido em preparo.',
+              'Quando habilitado, este device toca o áudio configurado ao receber o evento order.created de um novo pedido em preparo.',
             )}
           </View>
 
@@ -76,7 +77,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
           })}
 
           <View style={styles.textInputWrap}>
-            <Text style={styles.textInputLabel}>URL do audio</Text>
+            <Text style={styles.textInputLabel}>URL do áudio</Text>
             <TextInput
               style={styles.textInput}
               value={deviceAlertSoundUrl}
@@ -198,7 +199,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
               activeOpacity={0.85}
               disabled={sendingCatalogRefresh}
               onPress={sendCatalogRefreshCommand}>
-              <Icon name="trash-2" size={16} color={themeColors.buttonIcon} />
+              <Icon name="trash-2" size={16} color={getDeviceDetailButtonColors(themeColors).primary} />
               <Text
                 style={[
                   styles.configButtonText,

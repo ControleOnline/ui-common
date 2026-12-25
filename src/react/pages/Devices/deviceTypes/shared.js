@@ -254,7 +254,7 @@ export const createDeviceTypeTab = ({
           setDeviceConfigs([]);
 
           setError(
-            fetchError?.message || 'Nao foi possivel carregar os dispositivos.',
+            fetchError?.message || 'Não foi possível carregar os dispositivos.',
           );
         } finally {
           fetchingRef.current = false;
@@ -349,7 +349,7 @@ export const createDeviceTypeTab = ({
       } catch (createError) {
         setError(
           createError?.message ||
-            'Nao foi possivel configurar este dispositivo como PDV.',
+            'Não foi possível configurar este dispositivo como PDV.',
         );
       } finally {
         setCreatingPdv(false);
@@ -407,7 +407,7 @@ export const createDeviceTypeTab = ({
           <Text style={styles.listMetaText}>
             {`${visibleDeviceGroups.length} dispositivo(s) • ${
               filteredDeviceConfigs.length
-            } configuracao(oes)`}
+            } configuração(ões)`}
           </Text>
         </View>
 
