@@ -72,6 +72,11 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
       'Nenhuma impressora para as etiquetas. Escolha a impressora deste aparelho em Impressão de Preparo ou cadastre uma impressora com este aparelho como responsável.',
     noLabelPrinter:
       'Nenhuma impressora para as etiquetas. Cadastre uma impressora com este aparelho como responsável.',
+    // {printer} is replaced by the printer label ("Impressora 7781"). Kept under 255 characters.
+    labelPrinterMissingDisplay:
+      'A impressora escolhida para este aparelho ({printer}) não foi encontrada. Escolha outra em Impressão de Preparo.',
+    labelPrinterMissing:
+      'A impressora escolhida para este aparelho ({printer}) não foi encontrada. Cadastre uma impressora com este aparelho como responsável.',
     saveLabelPrintError: 'Não foi possível salvar a opção de impressão de etiquetas.',
     savePickingError: 'Não foi possível salvar a opção da Separação.',
     linkedDisplayAndPrinterHelp:

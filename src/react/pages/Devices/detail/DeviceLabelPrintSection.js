@@ -9,18 +9,21 @@ import {
   parseConfigsObject,
 } from '../../../config/deviceConfigBootstrap';
 import styles from '../../DeviceDetailPage.styles';
-import {describeLabelPrinter} from './labelPrinterStatus';
+import {describeLabelPrinter, splitMessageLink} from './labelPrinterStatus';
+import {resolveCssColor} from '../../../utils/readableColor';
 import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * "Mostrar opções de impressão de etiquetas" (ui-common#228, ui-ppc#39): off by default, the shipping
  * conference display shows only the check. Turned on, the Mercado Livre label printing shows up there.
- * ui-common#294: when it is on, say which printer the labels go to, or what is missing.
+ * ui-common#294: when it is on, say which printer the labels go to, or what is missing. A fixed printer
+ * that no longer exists warns too. On DISPLAY devices "Impressão de Preparo" in the warning is a link
+ * that scrolls to that section and highlights it (onGoToPreparationPrinting, DeviceDetailScreen).
  * ui-ppc#115: on DISPLAY devices, "Um bip separa a quantidade toda" for the picking screen.
  */
 export default function DeviceLabelPrintSection({configs, actionsRef, currentCompany,
   deviceString, deviceType, refreshCurrentConfig, showSystemError, renderSwitchRow, renderHelpButton,
-  brandColors, printerOptions, isDisplayDevice}) {
+  brandColors, printerOptions, isDisplayDevice, onGoToPreparationPrinting}) {
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   async function save(key, value, errorMessage) {
@@ -43,9 +46,16 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
   const labelPrinter = enabled
     ? describeLabelPrinter({configs: parsedConfigs, printerOptions, deviceString})
     : null;
-  const missingPrinter = labelPrinter?.kind === 'none';
-  const noticeColor = missingPrinter ? brandColors.warning : brandColors.success;
-  const missingText = dt('message', isDisplayDevice ? 'noLabelPrinterDisplay' : 'noLabelPrinter');
+  const missingPrinter = labelPrinter?.kind === 'none' || labelPrinter?.kind === 'missing';
+  const noticeColor = resolveCssColor(missingPrinter ? brandColors.warning : brandColors.success);
+  const missingText = labelPrinter?.kind === 'missing'
+    ? dt('message', isDisplayDevice ? 'labelPrinterMissingDisplay' : 'labelPrinterMissing')
+      .replace('{printer}', labelPrinter.label)
+    : dt('message', isDisplayDevice ? 'noLabelPrinterDisplay' : 'noLabelPrinter');
+  const noticeText = missingPrinter ? missingText : `${dt('message', 'labelsGoTo')}: ${labelPrinter?.label}`;
+  const linkParts = missingPrinter && isDisplayDevice && onGoToPreparationPrinting
+    ? splitMessageLink(noticeText, dt('title', 'preparationPrinting'))
+    : null;
 
   return <View style={styles.section}>
     <View style={styles.configCard}>
@@ -65,7 +75,17 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
           }]}>
           <Icon name={missingPrinter ? 'alert-triangle' : 'printer'} size={16} color={noticeColor} />
           <Text style={[styles.printerNoticeText, {color: brandColors.text}]}>
-            {missingPrinter ? missingText : `${dt('message', 'labelsGoTo')}: ${labelPrinter.label}`}
+            {linkParts ? <>
+              {linkParts.before}
+              <Text
+                testID="device-label-printer-notice-link"
+                accessibilityRole="link"
+                onPress={onGoToPreparationPrinting}
+                style={[styles.printerNoticeLink, {color: brandColors.primary}]}>
+                {linkParts.link}
+              </Text>
+              {linkParts.after}
+            </> : noticeText}
           </Text>
         </View>
       )}

@@ -20,8 +20,10 @@ import {
 } from '../../../react/utils/readableColor.js';
 import {
   describeLabelPrinter,
+  splitMessageLink,
   uniquePrinterOptions,
 } from '../../../react/pages/Devices/detail/labelPrinterStatus.js';
+import {readFileSync} from 'node:fs';
 import {
   DEFAULT_DEVICE_CONFIGS,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
@@ -154,6 +156,45 @@ describe('label printer status (ui-common#294) and printer picker (#289)', () =>
 
   it('reports none when nothing can print the labels', () => {
     assert.equal(describeLabelPrinter({configs: {}, printerOptions: printers, deviceString: 'outro'}).kind, 'none');
+  });
+
+  it('reports missing when the fixed printer no longer exists (Design/UX item 4)', () => {
+    const status = describeLabelPrinter({configs: {printer: '7781'}, printerOptions: printers, deviceString: 'tablet-pcp'});
+    assert.equal(status.kind, 'missing');
+    assert.equal(status.printer, null);
+    assert.equal(status.label, 'Impressora 7781');
+    const text = deviceConfigText('message', 'labelPrinterMissingDisplay').replace('{printer}', status.label);
+    assert.equal(text,
+      'A impressora escolhida para este aparelho (Impressora 7781) não foi encontrada. Escolha outra em Impressão de Preparo.');
+  });
+
+  it('splits "Impressão de Preparo" out of the warning for the link (Design/UX item 5)', () => {
+    const link = deviceConfigText('title', 'preparationPrinting');
+    const parts = splitMessageLink(deviceConfigText('message', 'noLabelPrinterDisplay'), link);
+    assert.deepEqual(parts, {
+      before: 'Nenhuma impressora para as etiquetas. Escolha a impressora deste aparelho em ',
+      link: 'Impressão de Preparo',
+      after: ' ou cadastre uma impressora com este aparelho como responsável.',
+    });
+    assert.equal(splitMessageLink(deviceConfigText('message', 'noLabelPrinter'), link), null);
+    assert.equal(splitMessageLink('texto', ''), null);
+  });
+
+  it('keeps the new texts within the 255-character translate column', () => {
+    for (const key of ['labelPrinterMissingDisplay', 'labelPrinterMissing']) {
+      assert.ok(deviceConfigText('message', key).length <= 255, key);
+    }
+  });
+
+  it('warning is yellow for missing printers and links on DISPLAY only', () => {
+    const read = name => readFileSync(new URL(`../../../react/pages/Devices/detail/${name}`, import.meta.url), 'utf8');
+    const section = read('DeviceLabelPrintSection.js');
+    assert.match(section, /kind === 'none' \|\| labelPrinter\?\.kind === 'missing'/);
+    assert.match(section, /missingPrinter && isDisplayDevice && onGoToPreparationPrinting/);
+    const screen = read('DeviceDetailScreen.js');
+    assert.match(screen, /ref=\{preparationLink\.scrollRef\}/);
+    assert.match(screen, /onGoToPreparationPrinting=\{preparationLink\.goToPreparationPrinting\}/);
+    assert.match(read('DeviceDetailOrdersPrintSection.js'), /onLayout=\{onPreparationPrintingLayout\}/);
   });
 });
 
