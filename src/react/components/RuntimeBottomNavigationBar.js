@@ -7,7 +7,7 @@ import {useTheme} from './DefaultProvider';
 import BottomNavigationBar from '@controleonline/ui-common/src/react/components/BottomNavigationBar';
 import {
   getBottomNavigationPreset,
-  resolveBottomNavigationRoute,
+  resolveActiveBottomNavigationRoute,
 } from '@controleonline/ui-common/src/react/components/BottomNavigationBar.config';
 import {
   normalizeAppType,
@@ -156,14 +156,11 @@ const RuntimeBottomNavigationBar = ({
       .filter(item => Boolean(item?.route));
   }, [itemFilter, itemMapper, menuType, runtimeMenus]);
 
-  const resolvedActiveRoute = resolveBottomNavigationRoute(
+  const effectiveActiveRoute = resolveActiveBottomNavigationRoute(
     routeAliases,
     activeRouteName,
+    navItems,
   );
-  const knownRoute = navItems.some(item => item.route === resolvedActiveRoute);
-  const effectiveActiveRoute = knownRoute
-    ? resolvedActiveRoute
-    : activeRouteName;
 
   const isDisabled =
     typeof disabledOverride === 'boolean'

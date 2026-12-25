@@ -21,6 +21,20 @@ export const resolveBottomNavigationItems = (items = [], translate) =>
 export const resolveBottomNavigationRoute = (routeAliases = {}, routeName) =>
   routeAliases?.[routeName] || routeName || '';
 
+// Active toolbar route: the alias target when it is a visible item, otherwise
+// the raw route name (which matches no item, so nothing is highlighted).
+export const resolveActiveBottomNavigationRoute = (
+  routeAliases = {},
+  routeName,
+  items = [],
+) => {
+  const resolved = resolveBottomNavigationRoute(routeAliases, routeName);
+  const known = (Array.isArray(items) ? items : []).some(
+    item => item?.route === resolved,
+  );
+  return known ? resolved : routeName;
+};
+
 export const BOTTOM_NAVIGATION_PRESETS = {
   crmToolbar: {
     items: [
@@ -136,9 +150,9 @@ export const BOTTOM_NAVIGATION_PRESETS = {
       FranchiseesIndex: 'ClientsIndex',
       ProfilePage: 'ProfilePage',
       SettingsPage: 'ProfilePage',
-      OrderHistoryPage: 'CrmIndex',
-      InventoriesPage: 'CrmIndex',
-      ProductsPage: 'CrmIndex',
+      // Inventory, products and order history are not CRM screens: they must
+      // not alias to CrmIndex, otherwise "Oportunidades" shows as active there.
+      // Routes outside these aliases leave every toolbar item unselected.
     },
   },
   managerDock: {
