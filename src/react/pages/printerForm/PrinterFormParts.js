@@ -29,7 +29,8 @@ export const TransportChips = ({value, onChange, brandColors}) => (
         <TouchableOpacity
           key={chip.value}
           accessibilityRole="radio"
-          accessibilityState={{selected}}
+          accessibilityState={{selected, checked: selected}}
+          aria-checked={selected}
           style={[
             styles.chip,
             selected && {
@@ -55,7 +56,10 @@ export const TransportChips = ({value, onChange, brandColors}) => (
 export const OptionCard = ({title, subtitle, badge, selected, disabled, onPress, brandColors}) => (
   <TouchableOpacity
     accessibilityRole="radio"
-    accessibilityState={{selected, disabled}}
+    // RN web drops accessibilityState for role=radio: aria-* keep the choice readable (ui-common#285).
+    accessibilityState={{selected, checked: Boolean(selected), disabled: Boolean(disabled)}}
+    aria-checked={Boolean(selected)}
+    aria-disabled={Boolean(disabled)}
     disabled={disabled}
     activeOpacity={0.85}
     onPress={onPress}
