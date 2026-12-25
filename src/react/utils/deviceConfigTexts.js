@@ -8,6 +8,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     picking: 'Separação',
     linkedDisplayAndPrinter: 'Display vinculado e impressora deste aparelho',
     preparationPrinting: 'Impressão de Preparo',
+    // ui-common#289: new key, the old `linkedDisplayAndPrinter` row is already revised in the tenants.
+    displayAndPrinter: 'Display vinculado e impressora',
   },
   label: {
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
@@ -34,6 +36,15 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     viewPrinters: 'Ver impressoras',
     openPrinter: 'Abrir cadastro',
     help: 'Ajuda',
+    // ui-common#289: fixed printer of the device (config `printer`).
+    fixedPrinter: 'Impressora fixa deste aparelho',
+    noFixedPrinter: 'Nenhuma (sem impressora fixa)',
+    printersOfDevice: 'Ligadas a este aparelho',
+    otherCompanyPrinters: 'Outras impressoras da empresa',
+    printerUnavailable: 'indisponível',
+    loadingPrinters: 'Carregando impressoras…',
+    saving: 'Salvando…',
+    retry: 'Tentar de novo',
   },
   // App type names shown next to the device (ui-common#285): "Gestor" instead of "MANAGER".
   deviceType: {
@@ -53,6 +64,22 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     inactive: 'Inativo',
   },
   message: {
+    // ui-common#289. {printer} is replaced by the printer label. Each text under 255 characters.
+    fixedPrinterHelp:
+      'A impressora fixa é usada pelo botão Imprimir do display. Com "Pode trocar de impressora?" em Não, ele imprime nela sem perguntar; em Sim, abre a escolha com ela marcada.',
+    printButtonFixed: 'O botão Imprimir usa sempre {printer}, sem perguntar.',
+    printButtonChoice: 'O botão Imprimir abre a escolha de impressora, com {printer} marcada.',
+    printButtonChoiceNoFixed: 'O botão Imprimir abre a escolha de impressora.',
+    printButtonNoFixed:
+      'Sem impressora fixa, o display imprime na impressora padrão da empresa. Escolha uma para este aparelho.',
+    fixedPrinterUnavailable:
+      'A impressora fixa ({printer}) não está mais cadastrada na empresa. Escolha outra ou "Nenhuma".',
+    fixedPrinterSaved: 'Impressora fixa salva.',
+    fixedPrinterSaveError: 'Não foi possível salvar a impressora fixa. A escolha anterior foi mantida.',
+    noCompanyPrinters:
+      'Nenhuma impressora cadastrada na empresa. Cadastre uma impressora em Aparelhos para escolher aqui.',
+    autoPrintNeedsPrinter:
+      'A impressão automática precisa de uma impressora fixa. Desligue "Imprimir produtos automaticamente" antes de tirar a impressora.',
     responsibleDeviceHelp: 'Quem envia as impressões para esta impressora.',
     attachedLocksDevice: 'Com Bluetooth ou USB, a impressora fica ligada a este aparelho.',
     noResponsibleDevice:

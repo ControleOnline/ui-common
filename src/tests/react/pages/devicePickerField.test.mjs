@@ -70,7 +70,11 @@ test('web select style drops its own border, outline and arrow', () => {
 
 test('both preparation-print selects use DevicePickerField with labels', () => {
   const section = read('../../../react/pages/Devices/detail/DeviceDetailOrdersPrintSection.js');
-  assert.equal((section.match(/<DevicePickerField\b/g) || []).length, 2);
+  // ui-common#289: the fixed printer select lives in DeviceFixedPrinterField.
+  const fixedPrinter = read('../../../react/pages/Devices/detail/DeviceFixedPrinterField.js');
+  assert.equal((section.match(/<DevicePickerField\b/g) || []).length, 1);
+  assert.match(section, /<DeviceFixedPrinterField\b/);
+  assert.equal((fixedPrinter.match(/<DevicePickerField\b/g) || []).length, 1);
   assert.doesNotMatch(section, /<View style=\{styles\.pickerWrap\}>/);
   const field = read('../../../react/pages/Devices/detail/DevicePickerField.js');
   assert.match(field, /IS_WEB \? styles\.pickerWeb : null/);
