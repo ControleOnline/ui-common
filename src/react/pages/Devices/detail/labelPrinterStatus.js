@@ -37,8 +37,16 @@ export const uniquePrinterOptions = (printerOptions = []) =>
       list.findIndex(other => trim(other?.device) === trim(option?.device)) === index,
   );
 
+/** True when the printer's responsible device (`print-network-manager-device`) is `deviceString`. */
+export const isPrinterAttachedToDevice = (option, deviceString) => {
+  const device = trim(deviceString);
+  return !!device && trim(parseConfigs(option?.configs)?.[MANAGER_DEVICE_CONFIG_KEY]) === device;
+};
+
 /**
- * @returns {{kind: 'configured'|'attached'|'none', printer: object|null, label: string}}
+ * @returns {{kind: 'configured'|'missing'|'attached'|'none', printer: object|null, label: string}}
+ * `missing`: the fixed printer saved in config `printer` is no longer in the company printers
+ * (removed or renamed device string). The labels have nowhere to go, so the screen warns (#294).
  */
 export const describeLabelPrinter = ({configs, printerOptions = [], deviceString = ''} = {}) => {
   const options = uniquePrinterOptions(printerOptions);
@@ -49,7 +57,7 @@ export const describeLabelPrinter = ({configs, printerOptions = [], deviceString
       options.find(option => trim(option?.configIri) === configured) ||
       null;
     return {
-      kind: 'configured',
+      kind: printer ? 'configured' : 'missing',
       printer,
       label: printer
         ? printerOptionLabel(printer)
@@ -59,11 +67,25 @@ export const describeLabelPrinter = ({configs, printerOptions = [], deviceString
 
   const device = trim(deviceString);
   const attached = device
-    ? options.find(option => trim(parseConfigs(option?.configs)?.[MANAGER_DEVICE_CONFIG_KEY]) === device)
+    ? options.find(option => isPrinterAttachedToDevice(option, device))
     : null;
   if (attached) {
     return {kind: 'attached', printer: attached, label: printerOptionLabel(attached)};
   }
 
   return {kind: 'none', printer: null, label: ''};
+};
+
+/**
+ * Split a message around the first occurrence of `linkText` so the screen can render that part as a
+ * link ("Impressão de Preparo" on DISPLAY devices, #294). Null when the (translated) message does not
+ * contain the link text: the screen then shows the plain message.
+ * @returns {{before: string, link: string, after: string}|null}
+ */
+export const splitMessageLink = (message, linkText) => {
+  const text = String(message ?? '');
+  const link = trim(linkText);
+  const index = link ? text.indexOf(link) : -1;
+  if (index < 0) return null;
+  return {before: text.slice(0, index), link, after: text.slice(index + link.length)};
 };

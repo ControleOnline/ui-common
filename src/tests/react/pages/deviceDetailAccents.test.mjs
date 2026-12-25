@@ -11,6 +11,8 @@ const devicesDir = path.resolve(here, '../../../react/pages/Devices');
 
 const FILES = [
   'detail/DeviceDetailOrdersPrintSection.js',
+  'detail/DeviceFixedPrinterField.js',
+  'detail/fixedPrinterField.js',
   'detail/DeviceDetailPdvConfigSection.js',
   'detail/DeviceDetailAlertsCommandsSection.js',
   'detail/useDeviceDetailActions.js',

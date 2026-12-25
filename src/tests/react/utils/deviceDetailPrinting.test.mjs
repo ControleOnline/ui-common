@@ -20,14 +20,21 @@ import {
 } from '../../../react/utils/readableColor.js';
 import {
   describeLabelPrinter,
+  splitMessageLink,
   uniquePrinterOptions,
 } from '../../../react/pages/Devices/detail/labelPrinterStatus.js';
+import {readFileSync} from 'node:fs';
 import {
   DEFAULT_DEVICE_CONFIGS,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
 } from '../../../react/config/deviceConfigValues.js';
 import {deviceConfigText} from '../../../react/utils/deviceConfigTexts.js';
 import {printerOptionLabel} from '../../../react/pages/Devices/detail/labelPrinterStatus.js';
+import {
+  describePrintButtonBehavior,
+  fillText,
+  groupFixedPrinterOptions,
+} from '../../../react/pages/Devices/detail/fixedPrinterField.js';
 
 const company = {id: 1};
 const config = (device, type, extra = {}) => ({
@@ -155,6 +162,45 @@ describe('label printer status (ui-common#294) and printer picker (#289)', () =>
   it('reports none when nothing can print the labels', () => {
     assert.equal(describeLabelPrinter({configs: {}, printerOptions: printers, deviceString: 'outro'}).kind, 'none');
   });
+
+  it('reports missing when the fixed printer no longer exists (Design/UX item 4)', () => {
+    const status = describeLabelPrinter({configs: {printer: '7781'}, printerOptions: printers, deviceString: 'tablet-pcp'});
+    assert.equal(status.kind, 'missing');
+    assert.equal(status.printer, null);
+    assert.equal(status.label, 'Impressora 7781');
+    const text = deviceConfigText('message', 'labelPrinterMissingDisplay').replace('{printer}', status.label);
+    assert.equal(text,
+      'A impressora escolhida para este aparelho (Impressora 7781) não foi encontrada. Escolha outra em Impressão de Preparo.');
+  });
+
+  it('splits "Impressão de Preparo" out of the warning for the link (Design/UX item 5)', () => {
+    const link = deviceConfigText('title', 'preparationPrinting');
+    const parts = splitMessageLink(deviceConfigText('message', 'noLabelPrinterDisplay'), link);
+    assert.deepEqual(parts, {
+      before: 'Nenhuma impressora para as etiquetas. Escolha a impressora deste aparelho em ',
+      link: 'Impressão de Preparo',
+      after: ' ou cadastre uma impressora com este aparelho como responsável.',
+    });
+    assert.equal(splitMessageLink(deviceConfigText('message', 'noLabelPrinter'), link), null);
+    assert.equal(splitMessageLink('texto', ''), null);
+  });
+
+  it('keeps the new texts within the 255-character translate column', () => {
+    for (const key of ['labelPrinterMissingDisplay', 'labelPrinterMissing']) {
+      assert.ok(deviceConfigText('message', key).length <= 255, key);
+    }
+  });
+
+  it('warning is yellow for missing printers and links on DISPLAY only', () => {
+    const read = name => readFileSync(new URL(`../../../react/pages/Devices/detail/${name}`, import.meta.url), 'utf8');
+    const section = read('DeviceLabelPrintSection.js');
+    assert.match(section, /kind === 'none' \|\| labelPrinter\?\.kind === 'missing'/);
+    assert.match(section, /missingPrinter && isDisplayDevice && onGoToPreparationPrinting/);
+    const screen = read('DeviceDetailScreen.js');
+    assert.match(screen, /ref=\{preparationLink\.scrollRef\}/);
+    assert.match(screen, /onGoToPreparationPrinting=\{preparationLink\.goToPreparationPrinting\}/);
+    assert.match(read('DeviceDetailOrdersPrintSection.js'), /onLayout=\{onPreparationPrintingLayout\}/);
+  });
 });
 
 describe('picking: one scan picks everything (ui-ppc#115)', () => {
@@ -262,5 +308,88 @@ describe('printer form for the Gestor tablet (ui-common#285 prototype)', () => {
     assert.equal(payload.configs['print-network-manager-device'], 'tablet-gestor');
     assert.equal(payload.configs['print-network-transport'], 'bluetooth-spp');
     assert.equal(payload.configs['print-network-columns'], '32');
+  });
+});
+
+describe('fixed printer of the device (ui-common#289, Design/UX spec)', () => {
+  const printers = [
+    {device: 'AA:BB', alias: 'Bluetooth PCP', configs: {'print-network-manager-device': 'tablet-pcp'}},
+    {device: '10.0.0.5', alias: 'Cozinha', configs: {'print-network-manager-device': 'pdv-1'}},
+    {device: '10.0.0.5', alias: 'Cozinha (dup)', configs: {}},
+  ];
+
+  it('groups printers attached to this device first, then the other company printers', () => {
+    const groups = groupFixedPrinterOptions({printerOptions: printers, deviceString: 'tablet-pcp', selectedValue: 'AA:BB'});
+    assert.deepEqual(groups.attached.map(p => p.device), ['AA:BB']);
+    assert.deepEqual(groups.others.map(p => p.device), ['10.0.0.5']);
+    assert.equal(groups.missing, false);
+    assert.equal(groups.selectedLabel, 'Bluetooth PCP (AA:BB)');
+  });
+
+  it('keeps a saved printer that no longer exists as missing, never as "Nenhuma"', () => {
+    const groups = groupFixedPrinterOptions({printerOptions: printers, deviceString: 'tablet-pcp', selectedValue: '7781'});
+    assert.equal(groups.missing, true);
+    assert.equal(groups.selectedLabel, 'Impressora 7781');
+    assert.equal(
+      fillText(deviceConfigText('message', 'fixedPrinterUnavailable'), {printer: groups.selectedLabel}),
+      'A impressora fixa (Impressora 7781) não está mais cadastrada na empresa. Escolha outra ou "Nenhuma".',
+    );
+  });
+
+  it('reports no printers and no selection for an empty company', () => {
+    const groups = groupFixedPrinterOptions({printerOptions: [], deviceString: 'tablet-pcp', selectedValue: ''});
+    assert.equal(groups.hasPrinters, false);
+    assert.equal(groups.missing, false);
+    assert.equal(groups.selectedLabel, '');
+  });
+
+  it('says what the print button does for each switch / fixed printer combination', () => {
+    assert.deepEqual(describePrintButtonBehavior({allowPrinterChange: false, printerLabel: 'Bluetooth PCP (AA:BB)'}), {
+      kind: 'fixed', warning: false, text: 'O botão Imprimir usa sempre Bluetooth PCP (AA:BB), sem perguntar.',
+    });
+    assert.deepEqual(describePrintButtonBehavior({allowPrinterChange: true, printerLabel: 'Bluetooth PCP (AA:BB)'}), {
+      kind: 'choice', warning: false, text: 'O botão Imprimir abre a escolha de impressora, com Bluetooth PCP (AA:BB) marcada.',
+    });
+    assert.equal(describePrintButtonBehavior({allowPrinterChange: true}).kind, 'choiceNoFixed');
+    const noFixed = describePrintButtonBehavior({allowPrinterChange: false, printerLabel: ''});
+    assert.equal(noFixed.kind, 'noFixed');
+    assert.equal(noFixed.warning, true);
+    assert.equal(noFixed.text,
+      'Sem impressora fixa, o display imprime na impressora padrão da empresa. Escolha uma para este aparelho.');
+  });
+
+  it('pt-BR texts have accents and fit the 255-character translate column', () => {
+    assert.equal(deviceConfigText('label', 'fixedPrinter'), 'Impressora fixa deste aparelho');
+    assert.equal(deviceConfigText('label', 'noFixedPrinter'), 'Nenhuma (sem impressora fixa)');
+    assert.equal(deviceConfigText('title', 'displayAndPrinter'), 'Display vinculado e impressora');
+    const keys = {
+      title: ['displayAndPrinter'],
+      label: ['fixedPrinter', 'noFixedPrinter', 'printersOfDevice', 'otherCompanyPrinters', 'printerUnavailable',
+        'loadingPrinters', 'saving', 'retry'],
+      message: ['fixedPrinterHelp', 'printButtonFixed', 'printButtonChoice', 'printButtonChoiceNoFixed',
+        'printButtonNoFixed', 'fixedPrinterUnavailable', 'fixedPrinterSaved', 'fixedPrinterSaveError',
+        'noCompanyPrinters', 'autoPrintNeedsPrinter'],
+    };
+    for (const [type, list] of Object.entries(keys)) {
+      for (const key of list) {
+        const text = deviceConfigText(type, key);
+        assert.notEqual(text, key, `${type}.${key} has no pt-BR default`);
+        assert.ok(text.length <= 255, `${type}.${key}`);
+      }
+    }
+  });
+
+  it('save reverts on failure and the save hook reports the result', () => {
+    const read = name => readFileSync(new URL(`../../../react/pages/Devices/detail/${name}`, import.meta.url), 'utf8');
+    const field = read('DeviceFixedPrinterField.js');
+    assert.match(field, /saveDisplayPrintingConfig\(\{displayPrinterId: nextValue\}, \{inlineError: true\}\)/);
+    assert.match(field, /setDisplayPrinterId\(previousValue\)/);
+    const saves = read('useDeviceDetailSaves.js');
+    assert.match(saves, /return \{ok: true\};/);
+    assert.match(saves, /return \{ok: false, reason: 'error', error\};/);
+    assert.match(saves, /if \(!inlineError\)/);
+    const section = read('DeviceDetailOrdersPrintSection.js');
+    assert.match(section, /testID="device-print-button-behavior"/);
+    assert.match(section, /dt\('title', 'displayAndPrinter'\)/);
   });
 });

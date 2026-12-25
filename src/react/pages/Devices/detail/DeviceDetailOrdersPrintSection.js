@@ -2,20 +2,20 @@ import React from 'react';
 import {Text, View} from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import DevicePickerField from './DevicePickerField';
-import {printerOptionLabel, uniquePrinterOptions} from './labelPrinterStatus';
+import DeviceFixedPrinterField from './DeviceFixedPrinterField';
+import {describePrintButtonBehavior, groupFixedPrinterOptions} from './fixedPrinterField';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
 import {
   DEVICE_ORDER_VISIBILITY_COMPANY,
   DEVICE_ORDER_VISIBILITY_DEVICE,
 } from '@controleonline/ui-common/src/react/config/deviceConfigBootstrap';
-import {
-  normalizeEntityId,
-  normalizeDeviceId,
-} from '@controleonline/ui-common/src/react/utils/paymentDevices';
+import {normalizeEntityId} from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import {getDisplayLabel} from './deviceDetailHelpers';
 import {tt} from './deviceDetailConstants';
 import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
+import {resolveCssColor} from '../../../utils/readableColor';
+import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 
 /**
  * Pedidos do device + impressão de preparo (DISPLAY).
@@ -48,18 +48,28 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
     setDisplayPrinterId,
     displayOptions,
     printerOptions,
+    isLoadingPrinters,
+    deviceString,
     pickerMode,
     isDisplayDevice,
+    onPreparationPrintingLayout,
+    preparationPrintingHighlighted,
   } = ctx;
 
-  // ui-common#289: the fixed printer of this device, saved in config `printer` (printer device
-  // string), the value usePrintButtonController reads (resolveConfiguredPrinterValue). With
-  // "Pode trocar de impressora?" = Não, the print button uses it without asking.
-  const printers = uniquePrinterOptions(printerOptions);
-  const selectedPrinterId = normalizeDeviceId(displayPrinterId);
-  const selectedPrinterMissing =
-    !!selectedPrinterId &&
-    !printers.some(option => normalizeDeviceId(option?.device) === selectedPrinterId);
+  // ui-common#289: the fixed printer (config `printer`) and "Pode trocar de impressora?" together
+  // decide what the DISPLAY print button does; the line under the switch says it.
+  const fixedPrinter = groupFixedPrinterOptions({
+    printerOptions,
+    deviceString,
+    selectedValue: displayPrinterId,
+  });
+  const printButton = describePrintButtonBehavior({
+    allowPrinterChange: displayAllowPrinterChange,
+    printerLabel: fixedPrinter.selectedLabel,
+  });
+  const printButtonColor = resolveCssColor(
+    printButton.warning ? brandColors?.warning : brandColors?.textSecondary,
+  );
 
   return (
     <>
@@ -134,7 +144,16 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
       )}
 
       {isDisplayDevice && (
-        <View style={styles.section}>
+        <View
+          testID="device-preparation-printing-section"
+          onLayout={onPreparationPrintingLayout}
+          style={[
+            styles.section,
+            preparationPrintingHighlighted && [styles.sectionHighlight, {
+              // ui-common#294: reached from the label printer warning link.
+              backgroundColor: withOpacity(resolveCssColor(brandColors?.primary), 0.12),
+            }],
+          ]}>
           <Text style={styles.sectionTitle}>
             <Icon name="printer" size={13} /> {'  '}{dt('title', 'preparationPrinting')}
           </Text>
@@ -142,10 +161,10 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
           <View style={styles.configCard}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.configTitle}>
-                {dt('title', 'linkedDisplayAndPrinter')}
+                {dt('title', 'displayAndPrinter')}
               </Text>
               {renderHelpButton(
-                dt('title', 'linkedDisplayAndPrinter'),
+                dt('title', 'displayAndPrinter'),
                 dt('message', 'linkedDisplayAndPrinterHelp'),
               )}
             </View>
@@ -174,37 +193,19 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
               })}
             </DevicePickerField>
 
-            <DevicePickerField
-              label={dt('label', 'printerOfDevice')}
-              testID="device-display-printer-picker"
+            <DeviceFixedPrinterField
               themeColors={themeColors}
-              mutedColor={brandColors?.textSecondary}
-              selectedValue={selectedPrinterId}
-              mode={pickerMode}
-              enabled={!savingDisplayPrinting}
-              onValueChange={value => {
-                const nextValue = normalizeDeviceId(value);
-                setDisplayPrinterId(nextValue);
-                saveDisplayPrintingConfig({displayPrinterId: nextValue});
-              }}>
-              <Picker.Item label={dt('label', 'noPrinterChosen')} value="" />
-              {selectedPrinterMissing && (
-                <Picker.Item
-                  label={`${dt('label', 'printer')} ${selectedPrinterId} (${dt('label', 'printerNotFound')})`}
-                  value={selectedPrinterId}
-                />
-              )}
-              {printers.map(option => {
-                const printerId = normalizeDeviceId(option?.device);
-                return (
-                  <Picker.Item
-                    key={`printer-option-${printerId}`}
-                    label={printerOptionLabel(option)}
-                    value={printerId}
-                  />
-                );
-              })}
-            </DevicePickerField>
+              brandColors={brandColors}
+              renderHelpButton={renderHelpButton}
+              pickerMode={pickerMode}
+              printerOptions={printerOptions}
+              isLoadingPrinters={isLoadingPrinters}
+              deviceString={deviceString}
+              displayPrinterId={displayPrinterId}
+              setDisplayPrinterId={setDisplayPrinterId}
+              saveDisplayPrintingConfig={saveDisplayPrintingConfig}
+              savingDisplayPrinting={savingDisplayPrinting}
+            />
 
             {renderSwitchRow({
               disabled: savingDisplayPrinting,
@@ -218,6 +219,22 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
                 });
               },
             })}
+
+            <View
+              testID="device-print-button-behavior"
+              style={[styles.printerNotice, styles.printButtonBehavior, printButton.warning && [styles.printButtonBehaviorWarning, {
+                borderColor: printButtonColor,
+                backgroundColor: withOpacity(printButtonColor, 0.1),
+              }]]}>
+              <Icon
+                name={printButton.warning ? 'alert-triangle' : 'printer'}
+                size={14}
+                color={printButtonColor}
+              />
+              <Text style={[styles.printerNoticeText, {color: printButton.warning ? brandColors?.text : printButtonColor}]}>
+                {printButton.text}
+              </Text>
+            </View>
 
             {renderSwitchRow({
               disabled: savingDisplayPrinting,

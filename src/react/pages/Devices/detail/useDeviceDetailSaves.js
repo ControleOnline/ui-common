@@ -231,7 +231,9 @@ export default function useDeviceDetailSaves(deps) {
     showSystemError,
   ]);
 
-  const saveDisplayPrintingConfig = useCallback(async (override = {}) => {
+  // Resolves {ok, reason}. ui-common#289: the fixed printer field shows its own inline error
+  // (`inlineError`) and reverts the list, so it must know whether the value was really saved.
+  const saveDisplayPrintingConfig = useCallback(async (override = {}, {inlineError = false} = {}) => {
     const nextLinkedDisplayId = override.linkedDisplayId ?? linkedDisplayId;
     const nextDisplayPrinterId = override.displayPrinterId ?? displayPrinterId;
     const nextDisplayAllowPrinterChange =
@@ -245,7 +247,7 @@ export default function useDeviceDetailSaves(deps) {
       !deviceString ||
       savingDisplayPrintingConfig
     ) {
-      return;
+      return {ok: false, reason: 'skipped'};
     }
 
     const normalizedDisplayId = String(nextLinkedDisplayId || '').trim();
@@ -255,7 +257,7 @@ export default function useDeviceDetailSaves(deps) {
       nextDisplayAutoPrintProductEnabled &&
       (!normalizedDisplayId || !normalizedPrinterId)
     ) {
-      return;
+      return {ok: false, reason: 'autoPrintNeedsPrinter'};
     }
 
     setSavingDisplayPrintingConfig(true);
@@ -274,11 +276,15 @@ export default function useDeviceDetailSaves(deps) {
         type: deviceType,
       });
       await refreshCurrentConfig();
+      return {ok: true};
     } catch (error) {
-      showSystemError(
-        error,
-        dt('message', 'savePrintConfigError'),
-      );
+      if (!inlineError) {
+        showSystemError(
+          error,
+          dt('message', 'savePrintConfigError'),
+        );
+      }
+      return {ok: false, reason: 'error', error};
     } finally {
       setSavingDisplayPrintingConfig(false);
     }

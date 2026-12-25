@@ -180,6 +180,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  // ui-common#289: line under "Pode trocar de impressora?" (plain) and its warning variant.
+  printButtonBehavior: {
+    marginTop: 8,
+    borderWidth: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  printButtonBehaviorWarning: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  fixedPrinterTitleRow: {
+    marginTop: 12,
+  },
+  fieldSaving: {
+    opacity: 0.6,
+  },
+  printerNoticeLink: {
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  // #294: the preparation printing section flashes after the label printer warning link scrolls to it.
+  sectionHighlight: {
+    borderRadius: 12,
+  },
   optionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

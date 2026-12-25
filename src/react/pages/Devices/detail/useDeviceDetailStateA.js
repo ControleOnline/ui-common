@@ -456,6 +456,7 @@ export default function useDeviceDetailStateA() {
     paymentDeviceOptions,
     displayOptions,
     printerOptions,
+    isLoadingPrinters,
     selectedPosOperationModeOption,
     pickerMode,
     packageVersion,
