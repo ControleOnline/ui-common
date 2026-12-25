@@ -1,0 +1,57 @@
+// Texts of the device / printer screens added in ui-ppc#116 (translation store "configs").
+// `global.t.t` answers the key itself, or a reformatted version of it ("Scan Picks All"), when the
+// company has no translation yet, so a plain `|| fallback` never applies: compare without spaces and
+// case and show the pt-BR default below until a revised translation exists.
+// The pt-BR rows are seeded by api-platform-integration (migration Version20261225100000).
+export const DEVICE_CONFIG_TEXT_DEFAULTS = {
+  title: {
+    picking: 'Separação',
+    linkedDisplayAndPrinter: 'Display vinculado e impressora deste aparelho',
+    preparationPrinting: 'Impressão de Preparo',
+  },
+  label: {
+    showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
+    scanPicksAll: 'Um bip separa a quantidade toda',
+    linkedDisplay: 'Display vinculado',
+    printerOfDevice: 'Impressora deste aparelho',
+    allowPrinterChange: 'Pode trocar de impressora?',
+    autoPrintProducts: 'Imprimir produtos automaticamente',
+    noLinkedDisplay: 'Nenhum display vinculado',
+    noPrinterChosen: 'Nenhuma impressora escolhida',
+    printerNotFound: 'não encontrada',
+    currentDevice: 'Este aparelho',
+    printer: 'Impressora',
+  },
+  option: {
+    yes: 'Sim',
+    no: 'Não',
+    active: 'Ativo',
+    inactive: 'Inativo',
+  },
+  message: {
+    labelPrintHint:
+      'No display de conferência, mostra a impressão das etiquetas do Mercado Livre. Desligado, o display fica só com a conferência (TV com leitor).',
+    scanPicksAllHelp:
+      'Na Separação, bipar um produto marca como separado tudo o que falta dele, sem perguntar a quantidade.',
+    labelsGoTo: 'As etiquetas vão para',
+    noLabelPrinterDisplay:
+      'Nenhuma impressora para as etiquetas. Escolha a impressora deste aparelho em Impressão de Preparo ou cadastre uma impressora com este aparelho como responsável.',
+    noLabelPrinter:
+      'Nenhuma impressora para as etiquetas. Cadastre uma impressora com este aparelho como responsável.',
+    saveLabelPrintError: 'Não foi possível salvar a opção de impressão de etiquetas.',
+    savePickingError: 'Não foi possível salvar a opção da Separação.',
+    linkedDisplayAndPrinterHelp:
+      'A impressora deste aparelho é usada pelo botão de imprimir e pela impressão automática do app DISPLAY. Com "Pode trocar de impressora?" em Não, o botão imprime nela sem perguntar.',
+  },
+};
+
+const squash = value => String(value ?? '').replace(/[\s_-]+/g, '').toLowerCase();
+
+export const deviceConfigText = (type, key) => {
+  const fallback = DEVICE_CONFIG_TEXT_DEFAULTS[type]?.[key] || key;
+  const value = global.t?.t?.('configs', type, key);
+  if (!value || typeof value !== 'string' || squash(value) === squash(key)) {
+    return fallback;
+  }
+  return value;
+};

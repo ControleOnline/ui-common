@@ -3,6 +3,8 @@
 // ui-common#289) wins; otherwise a printer whose responsible device is this one
 // (`print-network-manager-device`, Bluetooth/USB on the tablet or IP printer it spools for).
 
+import {deviceConfigText} from '../../../utils/deviceConfigTexts';
+
 const PRINTER_CONFIG_KEY = 'printer';
 const MANAGER_DEVICE_CONFIG_KEY = 'print-network-manager-device';
 
@@ -23,7 +25,8 @@ export const printerOptionLabel = option => {
   const id = trim(option?.device);
   const name = trim(option?.alias || option?.name || option?.deviceName || option?.label);
   if (name && id && name !== id) return `${name} (${id})`;
-  return name || (id ? `Impressora ${id}` : 'Impressora');
+  const printer = deviceConfigText('label', 'printer');
+  return name || (id ? `${printer} ${id}` : printer);
 };
 
 /** Unique printers by device string, as the Picker needs unique values. */
@@ -48,7 +51,9 @@ export const describeLabelPrinter = ({configs, printerOptions = [], deviceString
     return {
       kind: 'configured',
       printer,
-      label: printer ? printerOptionLabel(printer) : `Impressora ${configured}`,
+      label: printer
+        ? printerOptionLabel(printer)
+        : `${deviceConfigText('label', 'printer')} ${configured}`,
     };
   }
 

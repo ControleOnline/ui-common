@@ -19,6 +19,8 @@ import {
   DEFAULT_DEVICE_CONFIGS,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
 } from '../../../react/config/deviceConfigValues.js';
+import {deviceConfigText} from '../../../react/utils/deviceConfigTexts.js';
+import {printerOptionLabel} from '../../../react/pages/Devices/detail/labelPrinterStatus.js';
 
 const company = {id: 1};
 const config = (device, type, extra = {}) => ({
@@ -152,5 +154,40 @@ describe('picking: one scan picks everything (ui-ppc#115)', () => {
   it('key exists and is off by default', () => {
     assert.equal(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, 'display-picking-scan-picks-all');
     assert.equal(DEFAULT_DEVICE_CONFIGS[DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY], '0');
+  });
+});
+
+describe('device texts go through the translator (ui-ppc#116)', () => {
+  const withTranslator = (answer, run) => {
+    const previous = global.t;
+    global.t = {t: (store, type, key) => answer(store, type, key)};
+    try {
+      run();
+    } finally {
+      global.t = previous;
+    }
+  };
+
+  it('shows the pt-BR default while the company has no translation', () => {
+    assert.equal(deviceConfigText('label', 'currentDevice'), 'Este aparelho');
+    withTranslator((store, type, key) => key, () => {
+      assert.equal(deviceConfigText('label', 'scanPicksAll'), 'Um bip separa a quantidade toda');
+    });
+    withTranslator(() => 'Scan Picks All', () => {
+      assert.equal(deviceConfigText('label', 'scanPicksAll'), 'Um bip separa a quantidade toda');
+    });
+  });
+
+  it('uses the revised translation of store configs', () => {
+    withTranslator((store, type, key) => (store === 'configs' ? `[${type}.${key}]` : key), () => {
+      assert.equal(deviceConfigText('title', 'picking'), '[title.picking]');
+      assert.equal(printerOptionLabel({device: 'abc'}), '[label.printer] abc');
+      const options = getPrinterManagerDeviceOptions({
+        deviceConfigs: [],
+        companyId: 1,
+        currentDevice: {device: 'tab-1', type: 'MANAGER'},
+      });
+      assert.equal(options[0].label, '[label.currentDevice] (MANAGER)');
+    });
   });
 });

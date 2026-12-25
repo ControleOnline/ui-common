@@ -10,6 +10,7 @@ import {
 } from '../../../config/deviceConfigBootstrap';
 import styles from '../../DeviceDetailPage.styles';
 import {describeLabelPrinter} from './labelPrinterStatus';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * "Mostrar opções de impressão de etiquetas" (ui-common#228, ui-ppc#39): off by default, the shipping
@@ -44,18 +45,16 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
     : null;
   const missingPrinter = labelPrinter?.kind === 'none';
   const noticeColor = missingPrinter ? brandColors.warning : brandColors.success;
-  const missingText = isDisplayDevice
-    ? 'Nenhuma impressora para as etiquetas. Escolha a impressora deste aparelho em Impressão de Preparo ou cadastre uma impressora com este aparelho como responsável.'
-    : 'Nenhuma impressora para as etiquetas. Cadastre uma impressora com este aparelho como responsável.';
+  const missingText = dt('message', isDisplayDevice ? 'noLabelPrinterDisplay' : 'noLabelPrinter');
 
   return <View style={styles.section}>
     <View style={styles.configCard}>
-      {renderSwitchRow({label: 'Mostrar opções de impressão de etiquetas', value: enabled,
-        valueLabel: enabled ? 'Ativo' : 'Inativo', disabled,
+      {renderSwitchRow({label: dt('label', 'showLabelPrintOptions'), value: enabled,
+        valueLabel: dt('option', enabled ? 'active' : 'inactive'), disabled,
         onValueChange: value => save(DISPLAY_LABEL_PRINT_CONFIG_KEY, value,
-          'Não foi possível salvar a opção de impressão de etiquetas.')})}
+          dt('message', 'saveLabelPrintError'))})}
       <Text style={[styles.deviceString, {color: brandColors.textSecondary}]}>
-        No display de conferência, mostra a impressão das etiquetas do Mercado Livre. Desligado, o display fica só com a conferência (TV com leitor).
+        {dt('message', 'labelPrintHint')}
       </Text>
       {!!labelPrinter && (
         <View
@@ -66,7 +65,7 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
           }]}>
           <Icon name={missingPrinter ? 'alert-triangle' : 'printer'} size={16} color={noticeColor} />
           <Text style={[styles.printerNoticeText, {color: brandColors.text}]}>
-            {missingPrinter ? missingText : `As etiquetas vão para: ${labelPrinter.label}`}
+            {missingPrinter ? missingText : `${dt('message', 'labelsGoTo')}: ${labelPrinter.label}`}
           </Text>
         </View>
       )}
@@ -74,16 +73,13 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
     {isDisplayDevice && (
       <View style={styles.configCard}>
         <View style={styles.sectionTitleRow}>
-          <Text style={styles.configTitle}>Separação</Text>
-          {renderHelpButton?.(
-            'Um bip separa a quantidade toda',
-            'Na Separação, bipar um produto marca como separado tudo o que falta dele, sem perguntar a quantidade.',
-          )}
+          <Text style={styles.configTitle}>{dt('title', 'picking')}</Text>
+          {renderHelpButton?.(dt('label', 'scanPicksAll'), dt('message', 'scanPicksAllHelp'))}
         </View>
-        {renderSwitchRow({label: 'Um bip separa a quantidade toda', value: scanPicksAll,
-          valueLabel: scanPicksAll ? 'Sim' : 'Não', disabled,
+        {renderSwitchRow({label: dt('label', 'scanPicksAll'), value: scanPicksAll,
+          valueLabel: dt('option', scanPicksAll ? 'yes' : 'no'), disabled,
           onValueChange: value => save(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, value,
-            'Não foi possível salvar a opção da Separação.')})}
+            dt('message', 'savePickingError'))})}
       </View>
     )}
   </View>;
