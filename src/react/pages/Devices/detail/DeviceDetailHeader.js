@@ -3,6 +3,7 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { withOpacity } from '@controleonline/ui-layout/src/styles/branding';
 import styles from '../../DeviceDetailPage.styles';
+import { getOnButtonColor } from '../../../utils/readableColor';
 
 /**
  * Device detail header: icon + alias edit/save/trash + deviceString.
@@ -26,6 +27,8 @@ export default function DeviceDetailHeader({
   onSaveAlias,
   onStartEdit,
 }) {
+  // Icons over the primary button use a readable on-primary token (ui-common#290).
+  const onButtonColor = getOnButtonColor(themeColors);
   return (
     <View style={styles.deviceHeader}>
       <View style={styles.deviceHeaderLeft}>
@@ -76,7 +79,7 @@ export default function DeviceDetailHeader({
                 <Icon
                   name={savingAlias ? 'save' : editingAlias ? 'check' : 'edit-2'}
                   size={16}
-                  color={themeColors.buttonIcon}
+                  color={onButtonColor}
                 />
               </TouchableOpacity>
             )}
@@ -99,7 +102,7 @@ export default function DeviceDetailHeader({
                 <Icon
                   name={copyingConfig ? 'loader' : 'copy'}
                   size={16}
-                  color={themeColors.buttonIcon}
+                  color={onButtonColor}
                 />
               </TouchableOpacity>
             )}
@@ -122,7 +125,7 @@ export default function DeviceDetailHeader({
                 <Icon
                   name={removingDevice ? 'loader' : 'trash-2'}
                   size={16}
-                  color={themeColors.buttonIcon}
+                  color={onButtonColor}
                 />
               </TouchableOpacity>
             )}

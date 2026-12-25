@@ -228,26 +228,58 @@ export const buildNetworkPrinterMetadata = ({
   };
 };
 
+export const CURRENT_DEVICE_LABEL = 'Este aparelho';
+
+/**
+ * The device running the app, from the runtime device_config (preferred: the device store `item` can
+ * be replaced by the device being edited) or the runtime device.
+ */
+export const resolveRuntimeDevice = ({runtimeDeviceConfig = null, runtimeDevice = null} = {}) => {
+  const device = normalizeDeviceId(
+    runtimeDeviceConfig?.device?.device || runtimeDevice?.device,
+  );
+  if (!device) {
+    return null;
+  }
+
+  return {
+    device,
+    type: normalizeDeviceType(
+      runtimeDeviceConfig?.type ||
+        runtimeDeviceConfig?.device?.type ||
+        runtimeDevice?.type,
+    ),
+    alias: safeTrim(runtimeDeviceConfig?.device?.alias || runtimeDevice?.alias),
+  };
+};
+
+/**
+ * Devices that can be responsible for a printer (ui-common#285): any app device (PDV, DISPLAY,
+ * MANAGER, DEVICE, SHOP...) of the company. Only network peripherals (printers and IP cameras) are
+ * left out, since they cannot run the spool themselves. `currentDevice` (the runtime device, e.g. the
+ * Gestor tablet) is always offered first as "Este aparelho", even before it has a device_config:
+ * `needsDeviceConfig` tells the form to create it on save.
+ */
 export const getPrinterManagerDeviceOptions = ({
   deviceConfigs = [],
   companyId,
   excludeDeviceId = null,
-}) =>
-  filterDeviceConfigsByCompany(deviceConfigs, companyId)
+  currentDevice = null,
+}) => {
+  const excludedId = normalizeDeviceId(excludeDeviceId);
+  const options = filterDeviceConfigsByCompany(deviceConfigs, companyId)
     .filter(deviceConfig => {
       const deviceId = normalizeDeviceId(deviceConfig?.device?.device);
       const deviceType = getDeviceConfigType(deviceConfig);
       return (
         deviceId &&
-        deviceId !== normalizeDeviceId(excludeDeviceId) &&
-        [PDV_DEVICE_TYPE, DISPLAY_DEVICE_TYPE, GENERIC_DEVICE_TYPE].includes(
-          deviceType,
-        )
+        deviceId !== excludedId &&
+        !isManagedNetworkDeviceType(deviceType)
       );
     })
     .map(deviceConfig => {
       const deviceId = normalizeDeviceId(deviceConfig?.device?.device);
-      const deviceType = getDeviceConfigType(deviceConfig);
+      const deviceType = getDeviceConfigType(deviceConfig) || GENERIC_DEVICE_TYPE;
       const alias =
         safeTrim(deviceConfig?.device?.alias) ||
         deviceId ||
@@ -260,7 +292,43 @@ export const getPrinterManagerDeviceOptions = ({
         label: `${alias} (${deviceType})`,
       };
     })
+    // One entry per device: the same tablet can hold configs of more than one type.
+    .filter(
+      (option, index, list) =>
+        list.findIndex(other => other.deviceId === option.deviceId) === index,
+    )
     .sort((left, right) => left.label.localeCompare(right.label));
+
+  const currentId = normalizeDeviceId(currentDevice?.device);
+  const currentType = normalizeDeviceType(currentDevice?.type);
+  if (
+    !currentId ||
+    currentId === excludedId ||
+    isManagedNetworkDeviceType(currentType)
+  ) {
+    return options;
+  }
+
+  const existing = options.find(option => option.deviceId === currentId);
+  const alias = existing?.alias || safeTrim(currentDevice?.alias) || currentId;
+  const deviceType = existing?.deviceType || currentType || GENERIC_DEVICE_TYPE;
+  const currentOption = {
+    alias,
+    deviceId: currentId,
+    deviceType,
+    isCurrentDevice: true,
+    needsDeviceConfig: !existing,
+    label:
+      alias && alias !== currentId
+        ? `${CURRENT_DEVICE_LABEL} — ${alias} (${deviceType})`
+        : `${CURRENT_DEVICE_LABEL} (${deviceType})`,
+  };
+
+  return [
+    currentOption,
+    ...options.filter(option => option.deviceId !== currentId),
+  ];
+};
 
 export const getPrinterOptions = ({
   printers = [],
