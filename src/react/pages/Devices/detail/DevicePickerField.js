@@ -6,20 +6,23 @@ import styles from '../../DeviceDetailPage.styles';
 /**
  * Select of the device detail (ui-common#292): the wrapper keeps the only rounded border and turns
  * it into the focus ring (primary/buttonFocusBorder token), since the web <select> draws no border
- * or outline of its own anymore (styles.picker).
+ * or outline of its own anymore (styles.picker). Label and arrow use the muted text colour of the
+ * theme (ui-ppc#116): `mutedColor` (brandColors.textSecondary) or the raw theme tokens.
  */
 export default function DevicePickerField({
   label,
   themeColors = {},
+  mutedColor,
   children,
   testID,
   ...pickerProps
 }) {
   const [focused, setFocused] = useState(false);
   const focusColor = themeColors.buttonFocusBorder || themeColors.primary;
+  const labelColor = mutedColor || themeColors.textSecondary || themeColors.textMuted;
   return (
     <View>
-      {!!label && <Text style={styles.pickerLabel}>{label}</Text>}
+      {!!label && <Text style={[styles.pickerLabel, labelColor ? {color: labelColor} : null]}>{label}</Text>}
       <View
         style={[
           styles.pickerWrap,
@@ -28,7 +31,7 @@ export default function DevicePickerField({
         <Picker
           testID={testID}
           style={styles.picker}
-          dropdownIconColor="#64748B"
+          dropdownIconColor={labelColor}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           {...pickerProps}>

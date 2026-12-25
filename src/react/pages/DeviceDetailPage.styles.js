@@ -139,7 +139,6 @@ const styles = StyleSheet.create({
   pickerLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#475569',
     marginBottom: 6,
   },
   printerNotice: {
