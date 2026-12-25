@@ -3,6 +3,7 @@ import { Text, View, TextInput, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
+import { getOnButtonColor } from '../../../utils/readableColor';
 
 /**
  * Extracted from DeviceDetailScreen for modularization (≤500 lines).
@@ -198,7 +199,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
               activeOpacity={0.85}
               disabled={sendingCatalogRefresh}
               onPress={sendCatalogRefreshCommand}>
-              <Icon name="trash-2" size={16} color={themeColors.buttonIcon} />
+              <Icon name="trash-2" size={16} color={getOnButtonColor(themeColors)} />
               <Text
                 style={[
                   styles.configButtonText,

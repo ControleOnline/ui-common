@@ -45,6 +45,7 @@ import {
   DEFAULT_NETWORK_PRINTER_TRANSPORT,
   IP_CAMERA_DEVICE_TYPE,
   getPrinterManagerDeviceOptions,
+  resolveRuntimeDevice,
   NETWORK_PRINTER_COLUMNS_CONFIG_KEY,
   NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY,
   NETWORK_PRINTER_PORT_CONFIG_KEY,
@@ -77,6 +78,13 @@ const PrinterDeviceFormPage = () => {
   const {items: companyDeviceConfigs = [], isLoading: isLoadingDeviceConfigs} =
     deviceConfigStore.getters;
   const {colors: themeColors} = themeStore.getters;
+  // The device running the app (e.g. the Gestor tablet), offered as "Este aparelho" (ui-common#285).
+  const {item: runtimeDevice} = deviceStore.getters;
+  const {item: runtimeDeviceConfig} = deviceConfigStore.getters;
+  const currentDevice = useMemo(
+    () => resolveRuntimeDevice({runtimeDeviceConfig, runtimeDevice}),
+    [runtimeDevice, runtimeDeviceConfig],
+  );
 
   const brandColors = useMemo(
     () =>
@@ -144,8 +152,9 @@ const PrinterDeviceFormPage = () => {
       getPrinterManagerDeviceOptions({
         deviceConfigs: companyDeviceConfigs,
         companyId: currentCompany?.id,
+        currentDevice,
       }),
-    [companyDeviceConfigs, currentCompany?.id],
+    [companyDeviceConfigs, currentCompany?.id, currentDevice],
   );
 
   useFocusEffect(
@@ -163,7 +172,7 @@ const PrinterDeviceFormPage = () => {
   const handleSave = useCallback(async () => {
     if (!currentCompany?.id) {
       Alert.alert(
-        'Empresa nao selecionada',
+        'Empresa não selecionada',
         deviceProfile.companyMissingMessage,
       );
       return;
@@ -180,7 +189,7 @@ const PrinterDeviceFormPage = () => {
 
     if (!managerDeviceId) {
       Alert.alert(
-        'Device responsavel',
+        'Aparelho responsável',
         deviceProfile.managerMissingMessage,
       );
       return;
@@ -208,6 +217,20 @@ const PrinterDeviceFormPage = () => {
     setSaving(true);
 
     try {
+      // "Este aparelho" without a device_config yet (Gestor tablet, ui-common#285): register it in
+      // the company first, so the spool and the printer lists can find the responsible device.
+      const managerOption = managerDeviceOptions.find(
+        option => option.deviceId === managerDeviceId,
+      );
+      if (managerOption?.needsDeviceConfig) {
+        await deviceConfigStore.actions.addDeviceConfigs({
+          device: managerOption.deviceId,
+          people: `/people/${currentCompany.id}`,
+          type: managerOption.deviceType,
+          configs: JSON.stringify({}),
+        });
+      }
+
       const savedDevice = await deviceStore.actions.save({
         alias: normalizedAlias,
         device: normalizedHost,
@@ -267,6 +290,7 @@ const PrinterDeviceFormPage = () => {
     deviceStore.actions,
     host,
     managerDeviceId,
+    managerDeviceOptions,
     manufacturer,
     model,
     navigation,
@@ -315,7 +339,7 @@ const PrinterDeviceFormPage = () => {
         </View>
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Identificacao</Text>
+          <Text style={styles.sectionTitle}>Identificação</Text>
 
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>Nome exibido</Text>
@@ -330,7 +354,7 @@ const PrinterDeviceFormPage = () => {
 
           {!isIpCamera && (
             <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>Como a impressora esta ligada</Text>
+              <Text style={styles.fieldLabel}>Como a impressora está ligada</Text>
               <View style={styles.pickerWrap}>
                 <Picker
                   selectedValue={normalizePrinterTransport(transport)}
@@ -354,7 +378,7 @@ const PrinterDeviceFormPage = () => {
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>
               {attachedTransport
-                ? 'Endereco Bluetooth (MAC) ou USB (vendorId:productId)'
+                ? 'Endereço Bluetooth (MAC) ou USB (vendorId:productId)'
                 : 'IP ou hostname'}
             </Text>
             <TextInput
@@ -404,7 +428,7 @@ const PrinterDeviceFormPage = () => {
         </View>
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Device responsavel</Text>
+          <Text style={styles.sectionTitle}>Aparelho responsável</Text>
           <Text style={styles.sectionDescription}>
             {deviceProfile.managerSectionDescription}
           </Text>
@@ -412,7 +436,7 @@ const PrinterDeviceFormPage = () => {
           {isLoadingDeviceConfigs ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator size="small" color={brandColors.primary} />
-              <Text style={styles.loadingText}>Carregando devices da empresa...</Text>
+              <Text style={styles.loadingText}>Carregando aparelhos da empresa...</Text>
             </View>
           ) : (
             <View style={styles.pickerWrap}>
@@ -421,7 +445,7 @@ const PrinterDeviceFormPage = () => {
                 mode={pickerMode}
                 onValueChange={value => setManagerDeviceId(String(value || '').trim())}>
                 <Picker.Item
-                  label="Selecione um PDV ou DISPLAY"
+                  label="Selecione o aparelho responsável"
                   value=""
                 />
                 {managerDeviceOptions.map(option => (
@@ -438,7 +462,7 @@ const PrinterDeviceFormPage = () => {
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>
-            {isIpCamera ? 'Acesso da camera' : 'Configuracao inicial'}
+            {isIpCamera ? 'Acesso da câmera' : 'Configuração inicial'}
           </Text>
 
           <View style={styles.inlineFields}>
@@ -512,7 +536,7 @@ const PrinterDeviceFormPage = () => {
 
               <View style={styles.inlineFields}>
                 <View style={[styles.fieldBlock, styles.inlineField]}>
-                  <Text style={styles.fieldLabel}>Usuario</Text>
+                  <Text style={styles.fieldLabel}>Usuário</Text>
                   <TextInput
                     style={styles.input}
                     value={username}
@@ -572,7 +596,7 @@ const PrinterDeviceFormPage = () => {
           </View>
 
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Versao/Firmware</Text>
+            <Text style={styles.fieldLabel}>Versão/Firmware</Text>
             <TextInput
               style={styles.input}
               value={version}
@@ -587,7 +611,7 @@ const PrinterDeviceFormPage = () => {
               <Icon name={attachedTransport ? 'bluetooth' : 'wifi'} size={14} color="#0F172A" />
               <Text style={styles.transportText}>
                 {attachedTransport
-                  ? 'O tablet responsavel recebe o trabalho pelo WebSocket e imprime na impressora ligada a ele.'
+                  ? 'O tablet responsável recebe o trabalho pelo WebSocket e imprime na impressora ligada a ele.'
                   : `Transporte previsto: TCP RAW (${DEFAULT_NETWORK_PRINTER_PORT})`}
               </Text>
             </View>
