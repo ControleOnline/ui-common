@@ -1,26 +1,20 @@
 {
-  "version": "1.2.173",
+  "version": "1.2.166",
   "rc": 1,
-  "branch": "rc/1.2.173-rc.1",
-  "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
-  "baseTag": "v1.2.167",
-  "baseStaging": "faec1ae13df4c7d890fb24719e58d1f024b92071",
+  "branch": "rc/1.2.166-rc.1",
+  "baseMaster": "d9c160f56a6b1490b9428b0f983f15b1ae6d7cde",
+  "baseTag": "v1.2.164",
   "tasks": [
-    299
+    272
   ],
-  "taskRepository": "ControleOnline/ui-common",
+  "taskRepositories": {
+    "272": "ControleOnline/ui-common"
+  },
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "73af30195fc637e93bd906de35848b465ba6df19"
+    "ControleOnline/ui-common": "0616847d8b659976ecef5c6922bb8b10249ccdc5"
   },
-  "sources": {
-    "task-299": "a5e2665fbd6f771de77b96c12a1348ce3b2a80ab"
-  },
-  "preservedTasks": [
-    2164,
-    280
-  ],
   "validation": {
-    "rc1": "Staging (rc/1.2.172-rc.1: ui-common#280 + #2164 preservados) + cherry-pick -x apenas de a5e2665f (ui-common#299, PR #300 em dev; correcao Design/UX de app-community#2060) e package.json 1.2.173 (1.2.172 nunca publicado no npm; 1.2.168-1.2.171 ja consumidas por dev). src/ identico ao 1.2.171 (d68b33e1) testado por QA/Design-UX, exceto publicRoutes.js (dev-only, fora do delta). Gates app-community#2060: qa/security/design-ux accepted. node --test notificationsPageContract 8/8."
+    "rc1": "Pedido de permissão nativa uma vez por abertura do app (#272, PR #273). RC = master v1.2.164 + cherry-pick -x do commit da task (0616847) sem conflito; a task-272 nasceu do dev, que tem a app-community#2056 ainda fora de RC, por isso cherry-pick e não merge. 1.2.165 já existe no npm (publicada do dev com a #2056), então esta RC é 1.2.166, publicada pela tag v1.2.166 (sem promover o master)."
   }
 }

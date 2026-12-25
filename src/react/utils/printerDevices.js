@@ -4,63 +4,37 @@ import {
   isPdvPrinterEnabled,
   normalizeDeviceId,
 } from '@controleonline/ui-common/src/react/utils/paymentDevices.js';
+import {
+  DEFAULT_NETWORK_PRINTER_TRANSPORT,
+  DISPLAY_DEVICE_TYPE,
+  IP_CAMERA_DEVICE_TYPE,
+  NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY,
+  PDV_DEVICE_TYPE,
+  PRINT_DEVICE_TYPE,
+  PRINTER_DEVICE_TYPE,
+  getDeviceConfigType,
+  getPrinterMetadata,
+  isNetworkPrinterDeviceType,
+  normalizeDeviceType,
+  normalizePrinterHost,
+  safeTrim,
+} from './printerDeviceBasics';
 
-export const PRINT_DEVICE_TYPE = 'PRINT';
-export const PRINTER_DEVICE_TYPE = 'PRINTER';
-export const IP_CAMERA_DEVICE_TYPE = 'IP_CAMERA';
-export const DISPLAY_DEVICE_TYPE = 'DISPLAY';
-export const PDV_DEVICE_TYPE = 'PDV';
-export const GENERIC_DEVICE_TYPE = 'DEVICE';
+// Split for the 500-line limit (ui-ppc#116); re-exported so every `import ... from 'printerDevices'`
+// keeps working.
+export * from './printerDeviceBasics';
+export * from './printerTransport';
+export {
+  currentDeviceLabel,
+  deviceTypeName,
+  isManagerOptionLocked,
+  resolveManagerSelection,
+  getPrinterManagerDeviceOptions,
+  resolveRuntimeDevice,
+} from './printerManagerDevices';
 
-export const NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY =
-  'print-network-manager-device';
-export const NETWORK_PRINTER_PORT_CONFIG_KEY = 'print-network-port';
-export const NETWORK_PRINTER_COLUMNS_CONFIG_KEY = 'print-network-columns';
-export const NETWORK_PRINTER_TRANSPORT_CONFIG_KEY =
-  'print-network-transport';
-export const NETWORK_PRINTER_CODE_PAGE_CONFIG_KEY = 'print-network-code-page';
 
-export const DEFAULT_NETWORK_PRINTER_PORT = '9100';
-export const DEFAULT_NETWORK_PRINTER_COLUMNS = '48';
-export const DEFAULT_NETWORK_PRINTER_TRANSPORT = 'tcp-raw';
-export const DEFAULT_NETWORK_PRINTER_CODE_PAGE = 'cp850';
-export const DEFAULT_NETWORK_PRINTER_MANUFACTURER = 'Bematech';
-export const DEFAULT_NETWORK_PRINTER_MODEL = 'MP-2800 TH';
 
-const safeTrim = value => String(value || '').trim();
-
-const parseMetadataObject = metadata => {
-  if (!metadata) {
-    return {};
-  }
-
-  if (typeof metadata === 'string') {
-    try {
-      const parsed = JSON.parse(metadata);
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-
-  return typeof metadata === 'object' ? {...metadata} : {};
-};
-
-const normalizePositiveIntegerString = (value, fallback) => {
-  const normalized = safeTrim(value).replace(/\D+/g, '');
-  if (!normalized) {
-    return fallback;
-  }
-
-  const numericValue = Number(normalized);
-  return Number.isFinite(numericValue) && numericValue > 0
-    ? String(numericValue)
-    : fallback;
-};
-
-export const normalizeDeviceType = value => safeTrim(value).toUpperCase();
-export const getDeviceConfigType = deviceConfig =>
-  normalizeDeviceType(deviceConfig?.type || deviceConfig?.device?.type);
 export const buildDeviceConfigIri = deviceConfig => {
   const directIri = safeTrim(deviceConfig?.['@id']);
   if (directIri) {
@@ -89,13 +63,6 @@ export const findPrinterOptionByValue = (printerOptions = [], value = '') => {
   );
 };
 
-export const isNetworkPrinterDeviceType = type =>
-  [PRINT_DEVICE_TYPE, PRINTER_DEVICE_TYPE].includes(normalizeDeviceType(type));
-
-export const isManagedNetworkDeviceType = type =>
-  [PRINT_DEVICE_TYPE, PRINTER_DEVICE_TYPE, IP_CAMERA_DEVICE_TYPE].includes(
-    normalizeDeviceType(type),
-  );
 
 export const isPrintCapableDeviceType = type =>
   [PRINT_DEVICE_TYPE, PRINTER_DEVICE_TYPE, PDV_DEVICE_TYPE].includes(
@@ -138,21 +105,6 @@ export const getPrinterLabel = printer =>
   safeTrim(printer?.device) ||
   'Impressora sem nome';
 
-export const normalizePrinterHost = value => safeTrim(value);
-export const normalizePrinterPort = value =>
-  normalizePositiveIntegerString(value, DEFAULT_NETWORK_PRINTER_PORT);
-export const normalizePrinterColumns = value =>
-  normalizePositiveIntegerString(value, DEFAULT_NETWORK_PRINTER_COLUMNS);
-
-export const getPrinterHost = printer => {
-  const parsedMetadata = getPrinterMetadata(printer?.metadata);
-  return (
-    normalizePrinterHost(printer?.device) ||
-    normalizePrinterHost(parsedMetadata?.printer?.host)
-  );
-};
-
-export const getPrinterMetadata = metadata => parseMetadataObject(metadata);
 
 export const getPrinterMetadataField = (metadata, field) => {
   const parsedMetadata = getPrinterMetadata(metadata);
@@ -227,40 +179,6 @@ export const buildNetworkPrinterMetadata = ({
     },
   };
 };
-
-export const getPrinterManagerDeviceOptions = ({
-  deviceConfigs = [],
-  companyId,
-  excludeDeviceId = null,
-}) =>
-  filterDeviceConfigsByCompany(deviceConfigs, companyId)
-    .filter(deviceConfig => {
-      const deviceId = normalizeDeviceId(deviceConfig?.device?.device);
-      const deviceType = getDeviceConfigType(deviceConfig);
-      return (
-        deviceId &&
-        deviceId !== normalizeDeviceId(excludeDeviceId) &&
-        [PDV_DEVICE_TYPE, DISPLAY_DEVICE_TYPE, GENERIC_DEVICE_TYPE].includes(
-          deviceType,
-        )
-      );
-    })
-    .map(deviceConfig => {
-      const deviceId = normalizeDeviceId(deviceConfig?.device?.device);
-      const deviceType = getDeviceConfigType(deviceConfig);
-      const alias =
-        safeTrim(deviceConfig?.device?.alias) ||
-        deviceId ||
-        `Device #${deviceConfig?.id || '--'}`;
-
-      return {
-        alias,
-        deviceId,
-        deviceType,
-        label: `${alias} (${deviceType})`,
-      };
-    })
-    .sort((left, right) => left.label.localeCompare(right.label));
 
 export const getPrinterOptions = ({
   printers = [],
@@ -465,122 +383,4 @@ export const getManagedPrinterDevices = ({
   return Array.from(managedPrinterMap.values()).sort((left, right) =>
     getPrinterLabel(left).localeCompare(getPrinterLabel(right)),
   );
-};
-
-// ---- Printers attached to a device by Bluetooth/USB (app-community#2164) ----
-// The printer is still a PRINT/PRINTER device config. `print-network-manager-device` names the
-// tablet that is plugged into it (the "print server"); the transport says how that tablet talks to
-// the printer. The spool, the WebSocket push and the ack are the ones the IP printers already use.
-export const NETWORK_PRINTER_TRANSPORT_TCP = 'tcp-raw';
-export const PRINTER_TRANSPORT_BLUETOOTH = 'bluetooth-spp';
-export const PRINTER_TRANSPORT_USB = 'usb-escpos';
-export const PRINTER_WIDTH_DOTS_CONFIG_KEY = 'print-width-dots';
-export const DEFAULT_PRINTER_WIDTH_DOTS = '576';
-
-export const PRINTER_TRANSPORT_OPTIONS = [
-  {value: NETWORK_PRINTER_TRANSPORT_TCP, label: 'Rede (IP, TCP 9100)'},
-  {value: PRINTER_TRANSPORT_BLUETOOTH, label: 'Bluetooth no tablet'},
-  {value: PRINTER_TRANSPORT_USB, label: 'USB no tablet'},
-];
-
-export const normalizePrinterTransport = value => {
-  const normalized = safeTrim(value).toLowerCase();
-  return PRINTER_TRANSPORT_OPTIONS.some(option => option.value === normalized)
-    ? normalized
-    : NETWORK_PRINTER_TRANSPORT_TCP;
-};
-
-export const getPrinterTransport = printer =>
-  normalizePrinterTransport(
-    parseConfigsObject(printer?.configs)?.[NETWORK_PRINTER_TRANSPORT_CONFIG_KEY],
-  );
-
-export const isDeviceAttachedTransport = transport =>
-  [PRINTER_TRANSPORT_BLUETOOTH, PRINTER_TRANSPORT_USB].includes(
-    normalizePrinterTransport(transport),
-  );
-
-export const isDeviceAttachedPrinter = printer =>
-  isDeviceAttachedTransport(getPrinterTransport(printer));
-
-export const normalizePrinterWidthDots = value =>
-  normalizePositiveIntegerString(value, DEFAULT_PRINTER_WIDTH_DOTS);
-
-export const getPrinterWidthDots = printer =>
-  Number(
-    normalizePrinterWidthDots(
-      parseConfigsObject(printer?.configs)?.[PRINTER_WIDTH_DOTS_CONFIG_KEY],
-    ),
-  );
-
-/** Target the native module understands: Bluetooth MAC or USB `vendorId:productId`. */
-export const resolveThermalPrinterTarget = printer => {
-  const transport = getPrinterTransport(printer);
-  if (!isDeviceAttachedTransport(transport)) {
-    return null;
-  }
-
-  const address = getPrinterHost(printer);
-  return address
-    ? {
-        transport:
-          transport === PRINTER_TRANSPORT_USB ? 'usb' : 'bluetooth',
-        address,
-      }
-    : null;
-};
-
-/**
- * Where the print button sends the job, for the printer picker:
- * `local` = printer plugged into this very device, `remote` = plugged into another device (a
- * tablet reached through the WebSocket spool), `network` = IP printer.
- */
-export const describePrinterLocation = ({
-  printer,
-  currentDeviceId = '',
-  managerAlias = '',
-} = {}) => {
-  const configs = parseConfigsObject(printer?.configs);
-  const managerId = normalizeDeviceId(
-    configs?.[NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY],
-  );
-  const attached = isDeviceAttachedPrinter(printer);
-
-  if (attached && managerId && managerId === normalizeDeviceId(currentDeviceId)) {
-    return {kind: 'local', label: 'Local (este aparelho)'};
-  }
-
-  if (attached) {
-    return {
-      kind: 'remote',
-      label: managerAlias
-        ? `Remota (tablet ${managerAlias})`
-        : 'Remota (tablet)',
-    };
-  }
-
-  return {kind: 'network', label: 'Rede (IP)'};
-};
-
-/** `describePrinterLocation` with the alias of the responsible device taken from the company configs. */
-export const describePrinterOption = ({
-  printer,
-  deviceConfigs = [],
-  currentDeviceId = '',
-} = {}) => {
-  const managerId = normalizeDeviceId(
-    parseConfigsObject(printer?.configs)?.[
-      NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY
-    ],
-  );
-  const managerConfig = (Array.isArray(deviceConfigs) ? deviceConfigs : []).find(
-    deviceConfig =>
-      managerId && normalizeDeviceId(deviceConfig?.device?.device) === managerId,
-  );
-
-  return describePrinterLocation({
-    printer,
-    currentDeviceId,
-    managerAlias: managerConfig?.device?.alias || '',
-  });
 };

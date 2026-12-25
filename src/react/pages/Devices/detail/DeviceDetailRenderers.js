@@ -6,6 +6,7 @@ import styles from '../../DeviceDetailPage.styles';
 import { inlineStyle_667_12 } from '../../DeviceDetailPage.styles';
 import OptionButtonChip from './OptionButtonChip';
 import { getDeviceSwitchProps } from './deviceDetailHelpers';
+import { getOnButtonColor } from '../../../utils/readableColor';
 
 /** Factory so themeColors/palette close over caller context */
 export function createDeviceDetailRenderers({ themeColors, palette }) {
@@ -27,9 +28,12 @@ export function createDeviceDetailRenderers({ themeColors, palette }) {
     </View>
   );
 
-    const renderHelpButton = (title, message) => (
+    // "?" over the primary button: readable on-primary token (ui-common#290).
+    const renderHelpButton = (title, message) => {
+    const onButtonColor = getOnButtonColor(themeColors);
+    return (
     <DefaultTooltip
-      accentColor={themeColors.buttonIcon}
+      accentColor={onButtonColor}
       title={title}
       message={message}
       style={{
@@ -40,12 +44,13 @@ export function createDeviceDetailRenderers({ themeColors, palette }) {
         width: 34,
       }}
       textStyle={{
-        color: themeColors.buttonIcon,
+        color: onButtonColor,
         fontSize: 16,
         lineHeight: 16,
       }}
     />
-  );
+    );
+  };
 
     const renderSwitchRow = ({
     disabled = false,
