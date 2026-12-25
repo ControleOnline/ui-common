@@ -172,7 +172,7 @@ const PrinterDeviceFormPage = () => {
   const handleSave = useCallback(async () => {
     if (!currentCompany?.id) {
       Alert.alert(
-        'Empresa nao selecionada',
+        'Empresa não selecionada',
         deviceProfile.companyMissingMessage,
       );
       return;
@@ -189,7 +189,7 @@ const PrinterDeviceFormPage = () => {
 
     if (!managerDeviceId) {
       Alert.alert(
-        'Device responsavel',
+        'Aparelho responsável',
         deviceProfile.managerMissingMessage,
       );
       return;
@@ -339,7 +339,7 @@ const PrinterDeviceFormPage = () => {
         </View>
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Identificacao</Text>
+          <Text style={styles.sectionTitle}>Identificação</Text>
 
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>Nome exibido</Text>
@@ -354,7 +354,7 @@ const PrinterDeviceFormPage = () => {
 
           {!isIpCamera && (
             <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>Como a impressora esta ligada</Text>
+              <Text style={styles.fieldLabel}>Como a impressora está ligada</Text>
               <View style={styles.pickerWrap}>
                 <Picker
                   selectedValue={normalizePrinterTransport(transport)}
@@ -378,7 +378,7 @@ const PrinterDeviceFormPage = () => {
           <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>
               {attachedTransport
-                ? 'Endereco Bluetooth (MAC) ou USB (vendorId:productId)'
+                ? 'Endereço Bluetooth (MAC) ou USB (vendorId:productId)'
                 : 'IP ou hostname'}
             </Text>
             <TextInput
@@ -428,7 +428,7 @@ const PrinterDeviceFormPage = () => {
         </View>
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Device responsavel</Text>
+          <Text style={styles.sectionTitle}>Aparelho responsável</Text>
           <Text style={styles.sectionDescription}>
             {deviceProfile.managerSectionDescription}
           </Text>
@@ -436,7 +436,7 @@ const PrinterDeviceFormPage = () => {
           {isLoadingDeviceConfigs ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator size="small" color={brandColors.primary} />
-              <Text style={styles.loadingText}>Carregando devices da empresa...</Text>
+              <Text style={styles.loadingText}>Carregando aparelhos da empresa...</Text>
             </View>
           ) : (
             <View style={styles.pickerWrap}>
@@ -462,7 +462,7 @@ const PrinterDeviceFormPage = () => {
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>
-            {isIpCamera ? 'Acesso da camera' : 'Configuracao inicial'}
+            {isIpCamera ? 'Acesso da câmera' : 'Configuração inicial'}
           </Text>
 
           <View style={styles.inlineFields}>
@@ -536,7 +536,7 @@ const PrinterDeviceFormPage = () => {
 
               <View style={styles.inlineFields}>
                 <View style={[styles.fieldBlock, styles.inlineField]}>
-                  <Text style={styles.fieldLabel}>Usuario</Text>
+                  <Text style={styles.fieldLabel}>Usuário</Text>
                   <TextInput
                     style={styles.input}
                     value={username}
@@ -596,7 +596,7 @@ const PrinterDeviceFormPage = () => {
           </View>
 
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Versao/Firmware</Text>
+            <Text style={styles.fieldLabel}>Versão/Firmware</Text>
             <TextInput
               style={styles.input}
               value={version}
@@ -611,7 +611,7 @@ const PrinterDeviceFormPage = () => {
               <Icon name={attachedTransport ? 'bluetooth' : 'wifi'} size={14} color="#0F172A" />
               <Text style={styles.transportText}>
                 {attachedTransport
-                  ? 'O tablet responsavel recebe o trabalho pelo WebSocket e imprime na impressora ligada a ele.'
+                  ? 'O tablet responsável recebe o trabalho pelo WebSocket e imprime na impressora ligada a ele.'
                   : `Transporte previsto: TCP RAW (${DEFAULT_NETWORK_PRINTER_PORT})`}
               </Text>
             </View>
