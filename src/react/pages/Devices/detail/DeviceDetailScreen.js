@@ -26,7 +26,7 @@ import useDeviceDetailStateB from './useDeviceDetailStateB';
 import useDeviceDetailLoaders from './useDeviceDetailLoaders';
 import useDeviceDetailActions from './useDeviceDetailActions';
 import useDeviceDetailSaves from './useDeviceDetailSaves';
-import { getOnButtonColor } from '../../../utils/readableColor';
+import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
 
 const DeviceDetailScreen = () => {
   const stateA = useDeviceDetailStateA();
@@ -106,13 +106,13 @@ const DeviceDetailScreen = () => {
                   ? {
                       backgroundColor: themeColors.buttonBackground,
                       borderColor: themeColors.buttonBorder,
-                      iconColor: getOnButtonColor(themeColors),
+                      iconColor: getDeviceDetailButtonColors(themeColors).primary,
                       textColor: themeColors.buttonText,
                     }
                   : {
                       backgroundColor: themeColors.buttonBackgroundSecondary,
                       borderColor: themeColors.buttonBorderSecondary,
-                      iconColor: themeColors.buttonIconSecondary,
+                      iconColor: getDeviceDetailButtonColors(themeColors).secondary,
                       textColor: themeColors.buttonTextSecondary,
                     };
 
