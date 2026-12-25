@@ -123,11 +123,41 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     overflow: 'hidden',
   },
+  // ui-common#292: see DevicePickerField; the wrapper keeps the only rounded border.
   picker: {
     minHeight: 44,
     color: '#0F172A',
     backgroundColor: '#F8FAFC',
     fontSize: 14,
+  },
+  // Web only: the native <select> loses its border, outline and arrow (app chevron instead).
+  pickerWeb: {
+    borderWidth: 0,
+    borderRadius: 12,
+    outlineStyle: 'none',
+    outlineWidth: 0,
+    appearance: 'none',
+    WebkitAppearance: 'none',
+    MozAppearance: 'none',
+    paddingLeft: 12,
+    paddingRight: 40,
+    cursor: 'pointer',
+  },
+  pickerLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  pickerChevron: {
+    position: 'absolute',
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  pickerBusyText: {
+    fontSize: 12,
+    marginTop: 4,
   },
   optionRow: {
     flexDirection: 'row',
