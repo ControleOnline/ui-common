@@ -125,6 +125,27 @@ describe('readable colors (ui-common#290, #291)', () => {
     assert.ok(contrastRatio(getOnButtonColor(theme, read), theme.buttonBackground, read) >= 4.5);
   });
 
+  it('measures against the painted primary, not a light buttonBackground (ui-common#285)', () => {
+    // Dev tenant tokens: light buttonBackground, teal primary, dark-teal buttonIcon/buttonText.
+    const devVars = {
+      '--co-theme-buttonBackground': '#E0F7F6',
+      '--co-theme-primary': '#00BAB1',
+      '--co-theme-buttonIcon': '#006D68',
+      '--co-theme-buttonText': '#006D68',
+      '--co-theme-textInverse': '#FFFFFF',
+      '--co-theme-textPrimary': '#0F172A',
+    };
+    const devRead = name => devVars[name] || '';
+    const theme = Object.fromEntries(
+      Object.keys(devVars).map(key => [key.replace('--co-theme-', ''), `var(${key})`]),
+    );
+    const color = getOnButtonColor(theme, devRead, theme.primary);
+    assert.equal(color, 'var(--co-theme-textPrimary)');
+    assert.ok(contrastRatio(color, theme.primary, devRead) >= 4.5);
+    // Without the painted background the old pick (buttonIcon, 2.56:1 on primary) comes back.
+    assert.ok(contrastRatio(getOnButtonColor(theme, devRead), theme.primary, devRead) < 4.5);
+  });
+
   it('keeps a readable configured token', () => {
     assert.equal(getOnButtonColor({buttonBackground: '#00BAB1', buttonIcon: '#000000'}), '#000000');
   });

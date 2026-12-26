@@ -104,12 +104,25 @@ export const pickReadableColor = ({
 
 /**
  * Icon/text color over the primary button (ui-common#290): the button icon token, then the
- * on-primary tokens (textInverse, buttonText). 4.5:1 because the "?" is text.
+ * on-primary tokens (textInverse, buttonText), then the theme text tokens. 4.5:1 because the "?"
+ * is text.
+ *
+ * `background` must be the color the button is actually painted with. Screens that paint the
+ * button with `primary` must pass it: tenants may set a light `buttonBackground` (dev: #E0F7F6)
+ * that makes `buttonText` look readable while it sits at 2.56:1 on the primary (ui-common#285).
+ * The dark text tokens close the gap on mid-tone primaries where neither white nor buttonText
+ * reaches 4.5:1 (dev #00BAB1).
  */
-export const getOnButtonColor = (themeColors = {}, readVariable) =>
+export const getOnButtonColor = (themeColors = {}, readVariable, background) =>
   pickReadableColor({
-    background: themeColors.buttonBackground || themeColors.primary,
-    candidates: [themeColors.buttonIcon, themeColors.textInverse, themeColors.buttonText],
+    background: background || themeColors.buttonBackground || themeColors.primary,
+    candidates: [
+      themeColors.buttonIcon,
+      themeColors.textInverse,
+      themeColors.buttonText,
+      themeColors.textPrimary,
+      themeColors.text,
+    ],
     minRatio: 4.5,
     readVariable,
   });

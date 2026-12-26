@@ -209,7 +209,7 @@ export const PrinterSavedCard = ({
   brandColors,
 }) => {
   const styles = getStyles(brandColors);
-  const onButtonColor = getOnButtonColor(brandColors);
+  const onButtonColor = getOnButtonColor(brandColors, undefined, brandColors.primary);
   return (
     <View style={styles.savedCard} accessibilityLiveRegion="polite">
       <View style={styles.savedIcon}>

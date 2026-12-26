@@ -100,7 +100,8 @@ const PrinterDeviceFormPage = () => {
       ),
     [themeColors, currentCompany?.id],
   );
-  const onButtonColor = getOnButtonColor(brandColors);
+  // The save button is painted with `primary`, so contrast is measured against it (ui-common#285).
+  const onButtonColor = getOnButtonColor(brandColors, undefined, brandColors.primary);
 
   const [alias, setAlias] = useState('');
   const [host, setHost] = useState('');
