@@ -16,6 +16,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/runtimeMenu';
 const {
   mapRuntimeMenusToNavItems,
+  resolvePresetLabel,
   resolveToolbarRuntimeMenus,
 } = require('@controleonline/ui-common/src/react/utils/bottomNavigationToolbar');
 
@@ -42,6 +43,8 @@ const RuntimeBottomNavigationBar = ({
 
   const themeStore = useStore('theme');
   const peopleStore = useStore('people');
+  // Subscribed only to re-render when translations load: the labels are read again below.
+  useStore('translate');
   const themeGetters = themeStore?.getters || {};
   const peopleGetters = peopleStore?.getters || {};
   const currentCompany = peopleGetters.currentCompany || {};
@@ -130,31 +133,32 @@ const RuntimeBottomNavigationBar = ({
     };
   }, [colorsOverride, currentCompany?.theme?.colors, themeColors]);
 
+  // Labels are resolved on every render (a handful of items) so a translation that arrives after the
+  // menus were built replaces the fallback text; the memo below only changes when a label changes.
+  const translate = global.t?.t;
+  const labeledItems = mapRuntimeMenusToNavItems(runtimeMenus, menuType).map(item => ({
+    ...item,
+    label:
+      (item.labelDescriptor
+        ? resolvePresetLabel(translate, item.labelDescriptor)
+        : resolveRuntimeMenuLabel({menuKey: item.menuKey, label: item.label}, translate)) ||
+      (typeof item.label === 'string' ? item.label : '') ||
+      item.menuKey ||
+      item.route,
+  }));
+  const labelSignature = labeledItems.map(item => `${item.route}:${item.label}`).join('|');
+
   const navItems = useMemo(() => {
     const mapper = typeof itemMapper === 'function' ? itemMapper : item => item;
     const filter = typeof itemFilter === 'function' ? itemFilter : () => true;
-    const translate = global.t?.t;
 
-    return mapRuntimeMenusToNavItems(runtimeMenus, menuType)
-      .map(item => {
-        const label =
-          resolveRuntimeMenuLabel(
-            {menuKey: item.menuKey, label: item.label},
-            translate,
-          ) ||
-          (typeof item.label === 'string' ? item.label : '') ||
-          item.menuKey ||
-          item.route;
-
-        return mapper({
-          ...item,
-          label,
-        });
-      })
+    return labeledItems
+      .map(item => mapper(item))
       .filter(Boolean)
       .filter(filter)
       .filter(item => Boolean(item?.route));
-  }, [itemFilter, itemMapper, menuType, runtimeMenus]);
+    // labeledItems is rebuilt each render; labelSignature + runtimeMenus capture its content.
+  }, [itemFilter, itemMapper, menuType, runtimeMenus, labelSignature]);
 
   const effectiveActiveRoute = resolveActiveBottomNavigationRoute(
     routeAliases,

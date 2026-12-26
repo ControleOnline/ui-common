@@ -5,6 +5,7 @@ const {
   SAFE_TOOLBAR_FALLBACK_ROUTES,
   buildSafeToolbarFallbackMenus,
   mapRuntimeMenusToNavItems,
+  resolvePresetLabel,
   resolveToolbarRuntimeMenus,
 } = require('../../../react/utils/bottomNavigationToolbar')
 
@@ -74,6 +75,21 @@ test('builds safe fallback from managerToolbar without business routes', () => {
     menus[0].menus.map(item => item.label),
     ['Início', 'Perfil'],
   )
+})
+
+// ui-ppc#116: global.t.t answers the reformatted key ("Home") for a row that is not loaded yet.
+test('uses the pt-BR fallback while the toolbar translation is missing', () => {
+  const formattedKey = (_store, _type, key) => key.charAt(0).toUpperCase() + key.slice(1)
+  const menus = buildSafeToolbarFallbackMenus(managerPreset, 'toolbar', formattedKey, 'managerToolbar')
+  assert.deepEqual(menus[0].menus.map(item => item.label), ['Início', 'Perfil'])
+  assert.equal(resolvePresetLabel(() => 'Casa', managerPreset.items[0].label), 'Casa')
+})
+
+test('keeps the label descriptor so the bar can translate again later', () => {
+  const menus = buildSafeToolbarFallbackMenus(managerPreset, 'toolbar', null, 'managerToolbar')
+  const items = mapRuntimeMenusToNavItems(menus, 'toolbar')
+  assert.deepEqual(items[0].labelDescriptor, managerPreset.items[0].label)
+  assert.equal(resolvePresetLabel(() => 'Início!', items[0].labelDescriptor), 'Início!')
 })
 
 test('returns empty safe fallback when preset has no safe routes', () => {
