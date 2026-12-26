@@ -1,26 +1,30 @@
 {
-  "version": "1.2.173",
+  "version": "1.2.193",
   "rc": 1,
-  "branch": "rc/1.2.173-rc.1",
-  "baseMaster": "557a234aa4847df6704d66aa908d26758e317aaa",
-  "baseTag": "v1.2.167",
-  "baseStaging": "faec1ae13df4c7d890fb24719e58d1f024b92071",
+  "branch": "rc/1.2.193-rc.1",
+  "baseMaster": "e136114162e62d37ba73a21eebe64d57c2f17486",
+  "baseTag": "v1.2.173",
+  "baseStaging": "b188131884551895cdf6c39b9392700bd05356f6",
   "tasks": [
-    299
+    291,
+    292,
+    305
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "73af30195fc637e93bd906de35848b465ba6df19"
+    "ControleOnline/ui-common": "833775e0640396dbc2da0d93f97fe9d3265a20b9"
   },
   "sources": {
-    "task-299": "a5e2665fbd6f771de77b96c12a1348ce3b2a80ab"
+    "task-291": "235ed9f118f8fc893078a57b3873efcc9fa09f85",
+    "task-292": "5b9b938a66754091b50b887b3fd1f2f7f4429465",
+    "task-305": "411162698b44c293b823ab167b811d022c32afe9"
   },
-  "preservedTasks": [
-    2164,
-    280
-  ],
+  "excludedTasks": {
+    "290": "93a0281/a2d2631 depend on bundle 429be38 (also #285/#289/#293, not accepted)",
+    "294": "3c1be30 depends on 429be38 and #293 (93b02f3, design-ux pending)"
+  },
   "validation": {
-    "rc1": "Staging (rc/1.2.172-rc.1: ui-common#280 + #2164 preservados) + cherry-pick -x apenas de a5e2665f (ui-common#299, PR #300 em dev; correcao Design/UX de app-community#2060) e package.json 1.2.173 (1.2.172 nunca publicado no npm; 1.2.168-1.2.171 ja consumidas por dev). src/ identico ao 1.2.171 (d68b33e1) testado por QA/Design-UX, exceto publicRoutes.js (dev-only, fora do delta). Gates app-community#2060: qa/security/design-ux accepted. node --test notificationsPageContract 8/8."
+    "rc1": "origin/master + cherry-pick -x 235ed9f (#291), 4111626 (#305), 5b9b938 (#292, package.json kept from master). 04941f0 (#291 aggregate script) left out: depends on dev-only scripts (QA note). package.json 1.2.193 (dev/npm at 1.2.192)."
   }
 }

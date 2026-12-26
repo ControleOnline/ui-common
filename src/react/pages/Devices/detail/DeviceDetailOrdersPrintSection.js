@@ -3,6 +3,7 @@ import {Text, View} from 'react-native';
 import {Picker} from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
+import DevicePickerField from './DevicePickerField';
 import {
   DEVICE_ORDER_VISIBILITY_COMPANY,
   DEVICE_ORDER_VISIBILITY_DEVICE,
@@ -141,51 +142,49 @@ export default function DeviceDetailOrdersPrintSection(ctx) {
               )}
             </View>
 
-            <View style={styles.pickerWrap}>
-              <Picker
-                selectedValue={linkedDisplayId || ''}
-                mode={pickerMode}
-                style={styles.picker}
-                dropdownIconColor="#64748B"
-                onValueChange={value => {
-                  const nextValue = String(value || '').trim();
-                  setLinkedDisplayId(nextValue);
-                  saveDisplayPrintingConfig({linkedDisplayId: nextValue});
-                }}>
-                <Picker.Item label="Nenhum display vinculado" value="" />
-                {(displayOptions || []).map(option => {
-                  const optionId = normalizeEntityId(option);
-                  return (
-                    <Picker.Item
-                      key={`display-option-${optionId}`}
-                      label={getDisplayLabel(option)}
-                      value={optionId}
-                    />
-                  );
-                })}
-              </Picker>
-            </View>
+            <DevicePickerField
+              label="Display vinculado"
+              themeColors={themeColors}
+              selectedValue={linkedDisplayId || ''}
+              mode={pickerMode}
+              enabled={!savingDisplayPrinting}
+              busyLabel="Salvando…"
+              onValueChange={value => {
+                const nextValue = String(value || '').trim();
+                setLinkedDisplayId(nextValue);
+                saveDisplayPrintingConfig({linkedDisplayId: nextValue});
+              }}>
+              <Picker.Item label="Nenhum display vinculado" value="" />
+              {(displayOptions || []).map(option => {
+                const optionId = normalizeEntityId(option);
+                return (
+                  <Picker.Item
+                    key={`display-option-${optionId}`}
+                    label={getDisplayLabel(option)}
+                    value={optionId}
+                  />
+                );
+              })}
+            </DevicePickerField>
 
-            <View style={styles.pickerWrap}>
-              <Picker
-                selectedValue=""
-                mode={pickerMode}
-                style={styles.picker}
-                dropdownIconColor="#64748B"
-                onValueChange={() => {}}>
-                <Picker.Item label="Nenhuma impressora configurada" value="" />
-                {(printerOptions || []).map(option => {
-                  const printerId = normalizeDeviceId(option?.device || option);
-                  return (
-                    <Picker.Item
-                      key={`printer-option-${printerId}`}
-                      label={printerLabel(option)}
-                      value={printerId}
-                    />
-                  );
-                })}
-              </Picker>
-            </View>
+            <DevicePickerField
+              label="Impressora da fila"
+              themeColors={themeColors}
+              selectedValue=""
+              mode={pickerMode}
+              onValueChange={() => {}}>
+              <Picker.Item label="Nenhuma impressora configurada" value="" />
+              {(printerOptions || []).map(option => {
+                const printerId = normalizeDeviceId(option?.device || option);
+                return (
+                  <Picker.Item
+                    key={`printer-option-${printerId}`}
+                    label={printerLabel(option)}
+                    value={printerId}
+                  />
+                );
+              })}
+            </DevicePickerField>
 
             {renderSwitchRow({
               disabled: savingDisplayPrinting,
