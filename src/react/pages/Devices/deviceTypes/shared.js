@@ -58,6 +58,7 @@ import {
   expandDeviceListParamSets,
   isPdvPrinterEnabled,
 } from './deviceListHelpers';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 const deviceTableColumns = [
   {
@@ -254,7 +255,7 @@ export const createDeviceTypeTab = ({
           setDeviceConfigs([]);
 
           setError(
-            fetchError?.message || 'Nao foi possivel carregar os dispositivos.',
+            fetchError?.message || dt('message', 'loadDevicesError'),
           );
         } finally {
           fetchingRef.current = false;
@@ -349,7 +350,7 @@ export const createDeviceTypeTab = ({
       } catch (createError) {
         setError(
           createError?.message ||
-            'Nao foi possivel configurar este dispositivo como PDV.',
+            dt('message', 'configureAsPdvError'),
         );
       } finally {
         setCreatingPdv(false);
@@ -407,7 +408,7 @@ export const createDeviceTypeTab = ({
           <Text style={styles.listMetaText}>
             {`${visibleDeviceGroups.length} dispositivo(s) • ${
               filteredDeviceConfigs.length
-            } configuracao(oes)`}
+            } ${dt('label', 'configurationCount')}`}
           </Text>
         </View>
 

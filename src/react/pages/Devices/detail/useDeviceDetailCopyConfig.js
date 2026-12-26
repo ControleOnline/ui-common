@@ -1,5 +1,6 @@
 import {useCallback, useState} from 'react';
 import {executeCopyDeviceConfigs} from '@controleonline/ui-common/src/react/utils/copyDeviceConfigs';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * Copy device_config from another company device onto the current detail target.
@@ -59,7 +60,7 @@ export default function useDeviceDetailCopyConfig({
       } catch (error) {
         showSystemError?.(
           error,
-          'Não foi possível copiar as configurações do device.',
+          dt('message', 'copyConfigError'),
         );
       } finally {
         setCopyingConfig(false);
