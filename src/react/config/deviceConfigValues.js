@@ -19,6 +19,10 @@ export const DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY =
   'display-allow-printer-change';
 // Label printing (Mercado Livre) on the shipping conference display: off by default (ui-common#228).
 export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled';
+// Picking display (Separação, ui-ppc#115): one scan of a product marks everything still to pick
+// of it, without asking the quantity. Off by default ('0').
+export const DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY =
+  'display-picking-scan-picks-all';
 export const DISPLAY_SIZE_CONFIG_KEY = 'display-size';
 export const DISPLAY_SIDE_BREAK_CONFIG_KEY = 'display-side-break';
 export const DISPLAY_SIZE_MIN = 1;
@@ -109,6 +113,7 @@ export const DEFAULT_DEVICE_CONFIGS = {
   [DEVICE_ANDROID_LAUNCHER_ENABLED_CONFIG_KEY]: '0',
   [DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY]: '0',
   [DISPLAY_LABEL_PRINT_CONFIG_KEY]: '0',
+  [DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY]: '0',
   [DISPLAY_SIZE_CONFIG_KEY]: String(DISPLAY_SIZE_DEFAULT),
   [DISPLAY_SIDE_BREAK_CONFIG_KEY]: '0',
   [POS_CHECK_ORDER_TYPE_CONFIG_KEY]: POS_CHECK_ORDER_TYPE_NONE,

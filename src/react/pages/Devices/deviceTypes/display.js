@@ -1,10 +1,13 @@
 import {DISPLAY_DEVICE_TYPE, normalizeDeviceType} from '@controleonline/ui-common/src/react/utils/printerDevices';
 import {createDeviceTypeTab} from './shared';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 const emptyState = {
   icon: 'monitor',
   title: 'Nenhum kds encontrado',
-  description: 'A empresa ativa ainda nao possui devices cadastrados neste filtro.',
+  get description() {
+    return dt('message', 'noDevicesInFilter');
+  },
 };
 
 const displayDeviceType = {

@@ -14,6 +14,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
 import {normalizeDeviceId} from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import {parseConfigsObject} from '@controleonline/ui-common/src/react/config/deviceConfigBootstrap';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 export function useDeviceNetworkConnectivity(deviceConfigs) {
   const [networkConnectivityByDevice, setNetworkConnectivityByDevice] = useState({});
@@ -98,7 +99,7 @@ export function useDeviceNetworkConnectivity(deviceConfigs) {
           deviceKey,
           {
             status: 'offline',
-            error: 'IP ou hostname nao configurado.',
+            error: dt('message', 'hostNotConfigured'),
           },
         ];
         }

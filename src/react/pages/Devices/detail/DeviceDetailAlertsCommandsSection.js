@@ -3,6 +3,8 @@ import { Text, View, TextInput, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../../DeviceDetailPage.styles';
+import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 /**
  * Extracted from DeviceDetailScreen for modularization (≤500 lines).
@@ -58,7 +60,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
             <Text style={styles.configTitle}>Alerta via websocket</Text>
             {renderHelpButton(
               'Alerta via websocket',
-              'Quando habilitado, este device toca o audio configurado ao receber o evento order.created de um novo pedido em preparo.',
+              dt('message', 'alertSoundHelp'),
             )}
           </View>
 
@@ -66,7 +68,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
             disabled: savingAlertSound,
             label: 'Aviso sonoro habilitado',
             value: deviceAlertSoundEnabled,
-            valueLabel: deviceAlertSoundEnabled ? 'Ativo' : 'Inativo',
+            valueLabel: dt('option', deviceAlertSoundEnabled ? 'active' : 'inactive'),
             onValueChange: nextValue => {
               setDeviceAlertSoundEnabled(nextValue);
               saveDeviceAlertSoundConfig({
@@ -76,7 +78,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
           })}
 
           <View style={styles.textInputWrap}>
-            <Text style={styles.textInputLabel}>URL do audio</Text>
+            <Text style={styles.textInputLabel}>{dt('label', 'alertSoundUrl')}</Text>
             <TextInput
               style={styles.textInput}
               value={deviceAlertSoundUrl}
@@ -114,7 +116,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
             disabled: savingRuntimeDebugInfo,
             label: 'Exibir debug detalhado',
             value: deviceRuntimeDebugInfoEnabled,
-            valueLabel: deviceRuntimeDebugInfoEnabled ? 'Ativo' : 'Inativo',
+            valueLabel: dt('option', deviceRuntimeDebugInfoEnabled ? 'active' : 'inactive'),
             onValueChange: nextValue => {
               setDeviceRuntimeDebugInfoEnabled(nextValue);
               saveDeviceRuntimeDebugInfo({
@@ -198,7 +200,7 @@ export default function DeviceDetailAlertsCommandsSection(ctx) {
               activeOpacity={0.85}
               disabled={sendingCatalogRefresh}
               onPress={sendCatalogRefreshCommand}>
-              <Icon name="trash-2" size={16} color={themeColors.buttonIcon} />
+              <Icon name="trash-2" size={16} color={getDeviceDetailButtonColors(themeColors).primary} />
               <Text
                 style={[
                   styles.configButtonText,

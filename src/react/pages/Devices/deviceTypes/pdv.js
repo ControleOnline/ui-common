@@ -6,11 +6,14 @@ import {
   PAYMENT_GATEWAY_GETNET,
 } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import {createDeviceTypeTab} from './shared';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 const emptyState = {
   icon: 'shopping-bag',
   title: 'Nenhum pdv encontrado',
-  description: 'A empresa ativa ainda nao possui devices cadastrados neste filtro.',
+  get description() {
+    return dt('message', 'noDevicesInFilter');
+  },
 };
 
 export const PDV_CIELO_FILTER = 'PDV_CIELO';
@@ -49,8 +52,9 @@ const createPdvGatewayDeviceType = ({
   const gatewayEmptyState = {
     icon: 'shopping-bag',
     title,
-    description:
-      'A empresa ativa ainda nao possui devices cadastrados neste filtro.',
+    get description() {
+      return dt('message', 'noDevicesInFilter');
+    },
   };
 
   return {
