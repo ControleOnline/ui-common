@@ -310,6 +310,21 @@ describe('printer form for the Gestor tablet (ui-common#285 prototype)', () => {
       buildPrinterFormPayload({companyId: 1, profile, isIpCamera: true, values: {transport: 'bluetooth-spp'}}).error,
       'host',
     );
+    // The Bluetooth/USB texts go through the translator (store "configs", type "message").
+    const previous = global.t;
+    global.t = {t: (store, type, key) => (store === 'configs' && type === 'message' ? `tr:${key}` : key)};
+    try {
+      assert.equal(
+        buildPrinterFormPayload({companyId: 1, profile, values: {transport: 'bluetooth-spp'}}).error,
+        'tr:printerBluetoothAddressMissing',
+      );
+      assert.equal(
+        buildPrinterFormPayload({companyId: 1, profile, values: {transport: 'usb-escpos'}}).error,
+        'tr:printerUsbAddressMissing',
+      );
+    } finally {
+      global.t = previous;
+    }
     assert.deepEqual(
       buildPrinterFormPayload({companyId: 1, profile, values: {host: 'AA:BB'}}),
       {error: 'manager'},

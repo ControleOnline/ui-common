@@ -48,6 +48,14 @@ const filterMenusByType = (menus, menuType) => {
     .filter(module => module.menus.length > 0);
 };
 
+const squashLabel = value =>
+  String(value == null ? '' : value).replace(/[\s_-]+/g, '').toLowerCase();
+
+/**
+ * Preset label: the translation, or the pt-BR fallback while the row is not loaded. `global.t.t`
+ * answers the reformatted key ("home" -> "Home") for a missing row, which is not a real translation
+ * (ui-ppc#116: the device detail bottom bar showed "Home"/"Profile").
+ */
 const resolvePresetLabel = (translate, descriptor) => {
   if (!descriptor || typeof descriptor === 'string') {
     return descriptor || '';
@@ -58,8 +66,12 @@ const resolvePresetLabel = (translate, descriptor) => {
     descriptor.type,
     descriptor.key,
   );
+  const missing =
+    !translated ||
+    typeof translated !== 'string' ||
+    squashLabel(translated) === squashLabel(descriptor.key);
 
-  return translated || descriptor.fallback || descriptor.key || '';
+  return (missing ? '' : translated) || descriptor.fallback || descriptor.key || '';
 };
 
 /**
@@ -85,6 +97,9 @@ const buildSafeToolbarFallbackMenus = (
     menuType,
     sortOrder: Number(item?.sortOrder || (index + 1) * 10),
     label: resolvePresetLabel(translate, item?.label),
+    // Kept so the bar can translate again once the translations load (labels above are a snapshot).
+    labelDescriptor:
+      item?.label && typeof item.label === 'object' ? item.label : undefined,
   }));
 
   return [
@@ -139,6 +154,7 @@ const mapRuntimeMenusToNavItems = (runtimeMenus, menuType) =>
       route: item.route,
       icon: item.icon || 'circle',
       label: item.label,
+      labelDescriptor: item.labelDescriptor,
       menuKey: item.menuKey,
       routeParams: item.routeParams,
       menuType: item.menuType || menuType,
@@ -157,5 +173,6 @@ module.exports = {
   SAFE_TOOLBAR_FALLBACK_ROUTES,
   buildSafeToolbarFallbackMenus,
   mapRuntimeMenusToNavItems,
+  resolvePresetLabel,
   resolveToolbarRuntimeMenus,
 };
