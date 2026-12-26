@@ -109,6 +109,9 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
       'Nenhuma impressora pareada. Pareie a impressora nas configurações de Bluetooth do Android e busque de novo.',
     noUsbPrinters:
       'Nenhuma impressora USB. Ligue a impressora na porta USB (OTG) do tablet e busque de novo.',
+    // Empty-address error of a Bluetooth/USB printer: names the field on screen (ui-ppc#116 Design/UX review).
+    printerBluetoothAddressMissing: 'Selecione ou informe o endereço Bluetooth (MAC) da impressora.',
+    printerUsbAddressMissing: 'Selecione ou informe o endereço USB (vendorId:productId) da impressora.',
     // ui-common#289. {printer} is replaced by the printer label. Each text under 255 characters.
     fixedPrinterHelp:
       'A impressora fixa é usada pelo botão Imprimir do display. Com "Pode trocar de impressora?" em Não, ele imprime nela sem perguntar; em Sim, abre a escolha com ela marcada.',
