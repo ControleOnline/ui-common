@@ -7,6 +7,7 @@ import { hex, DISPLAY_DEVICE_LINK_CONFIG_KEY, DISPLAY_DEVICE_PRINTER_CONFIG_KEY,
 import { confirm } from './deviceDetailHelpers';
 
 import { createDeviceDetailRenderers } from './DeviceDetailRenderers';
+import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
 
 export default function useDeviceDetailSaves(deps) {
   const {
@@ -56,7 +57,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar o launcher do device.',
+        dt('message', 'saveLauncherError'),
       );
     } finally {
       setSavingLauncherMode(false);
@@ -98,7 +99,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar o som de alerta do device.',
+        dt('message', 'saveAlertSoundError'),
       );
     } finally {
       setSavingAlertSound(false);
@@ -136,7 +137,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a visibilidade dos pedidos.',
+        dt('message', 'saveOrderVisibilityError'),
       );
     } finally {
       setSavingOrderVisibility(false);
@@ -177,7 +178,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a configuracao de entregas.',
+        dt('message', 'saveDeliveryConfigError'),
       );
     } finally {
       setSavingDeviceDeliverySettings(false);
@@ -215,7 +216,7 @@ export default function useDeviceDetailSaves(deps) {
     } catch (error) {
       showSystemError(
         error,
-        'Nao foi possivel salvar a exibicao das informacoes tecnicas.',
+        dt('message', 'saveDebugInfoError'),
       );
     } finally {
       setSavingRuntimeDebugInfo(false);
@@ -230,7 +231,9 @@ export default function useDeviceDetailSaves(deps) {
     showSystemError,
   ]);
 
-  const saveDisplayPrintingConfig = useCallback(async (override = {}) => {
+  // Resolves {ok, reason}. ui-common#289: the fixed printer field shows its own inline error
+  // (`inlineError`) and reverts the list, so it must know whether the value was really saved.
+  const saveDisplayPrintingConfig = useCallback(async (override = {}, {inlineError = false} = {}) => {
     const nextLinkedDisplayId = override.linkedDisplayId ?? linkedDisplayId;
     const nextDisplayPrinterId = override.displayPrinterId ?? displayPrinterId;
     const nextDisplayAllowPrinterChange =
@@ -244,7 +247,7 @@ export default function useDeviceDetailSaves(deps) {
       !deviceString ||
       savingDisplayPrintingConfig
     ) {
-      return;
+      return {ok: false, reason: 'skipped'};
     }
 
     const normalizedDisplayId = String(nextLinkedDisplayId || '').trim();
@@ -254,7 +257,7 @@ export default function useDeviceDetailSaves(deps) {
       nextDisplayAutoPrintProductEnabled &&
       (!normalizedDisplayId || !normalizedPrinterId)
     ) {
-      return;
+      return {ok: false, reason: 'autoPrintNeedsPrinter'};
     }
 
     setSavingDisplayPrintingConfig(true);
@@ -273,11 +276,15 @@ export default function useDeviceDetailSaves(deps) {
         type: deviceType,
       });
       await refreshCurrentConfig();
+      return {ok: true};
     } catch (error) {
-      showSystemError(
-        error,
-        'Nao foi possivel salvar a configuracao de impressao.',
-      );
+      if (!inlineError) {
+        showSystemError(
+          error,
+          dt('message', 'savePrintConfigError'),
+        );
+      }
+      return {ok: false, reason: 'error', error};
     } finally {
       setSavingDisplayPrintingConfig(false);
     }
@@ -312,7 +319,7 @@ export default function useDeviceDetailSaves(deps) {
       } catch (error) {
         showSystemError(
           error,
-          'Nao foi possivel enviar o comando para limpar o cache de produtos.',
+          dt('message', 'clearProductCacheError'),
         );
       } finally {
         setSendingCatalogRefresh(false);

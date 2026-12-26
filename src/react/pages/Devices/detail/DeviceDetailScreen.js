@@ -26,6 +26,8 @@ import useDeviceDetailStateB from './useDeviceDetailStateB';
 import useDeviceDetailLoaders from './useDeviceDetailLoaders';
 import useDeviceDetailActions from './useDeviceDetailActions';
 import useDeviceDetailSaves from './useDeviceDetailSaves';
+import { getDeviceDetailButtonColors } from './deviceDetailHelpers';
+import usePreparationPrintingLink from './usePreparationPrintingLink';
 
 const DeviceDetailScreen = () => {
   const stateA = useDeviceDetailStateA();
@@ -34,6 +36,7 @@ const DeviceDetailScreen = () => {
   const loaders = useDeviceDetailLoaders(state);
   const actions = useDeviceDetailActions({ ...state, ...loaders });
   const saves = useDeviceDetailSaves({ ...state, ...loaders, ...actions });
+  const preparationLink = usePreparationPrintingLink();
   const detailCtx = createDeviceDetailContext(state, loaders, actions, saves);
   const {
     accent, alias, aliasInput, aliasInputRef, deviceId, deviceString,
@@ -66,7 +69,10 @@ const DeviceDetailScreen = () => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: brandColors.background }]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={preparationLink.scrollRef}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}>
         <DeviceDetailHeader
           accent={accent}
           alias={alias}
@@ -105,13 +111,13 @@ const DeviceDetailScreen = () => {
                   ? {
                       backgroundColor: themeColors.buttonBackground,
                       borderColor: themeColors.buttonBorder,
-                      iconColor: themeColors.buttonIcon,
+                      iconColor: getDeviceDetailButtonColors(themeColors).primary,
                       textColor: themeColors.buttonText,
                     }
                   : {
                       backgroundColor: themeColors.buttonBackgroundSecondary,
                       borderColor: themeColors.buttonBorderSecondary,
-                      iconColor: themeColors.buttonIconSecondary,
+                      iconColor: getDeviceDetailButtonColors(themeColors).secondary,
                       textColor: themeColors.buttonTextSecondary,
                     };
 
@@ -159,10 +165,17 @@ const DeviceDetailScreen = () => {
         )}
 
         {(showPdvOrdersTab || shouldShowOrderVisibility || detailCtx.isDisplayDevice) && (
-          <DeviceDetailOrdersPrintSection {...detailCtx} />
+          <DeviceDetailOrdersPrintSection
+            {...detailCtx}
+            onPreparationPrintingLayout={preparationLink.onPreparationPrintingLayout}
+            preparationPrintingHighlighted={preparationLink.preparationPrintingHighlighted}
+          />
         )}
         {(detailCtx.isDisplayDevice || detailCtx.deviceType === 'MANAGER') && (
-          <DeviceLabelPrintSection {...detailCtx} />
+          <DeviceLabelPrintSection
+            {...detailCtx}
+            onGoToPreparationPrinting={preparationLink.goToPreparationPrinting}
+          />
         )}
         {(shouldShowDeviceBehavior || shouldShowRemotePayment || shouldShowRemoteCommands) && (
           <DeviceDetailAlertsCommandsSection {...detailCtx} />

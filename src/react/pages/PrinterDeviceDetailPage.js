@@ -60,6 +60,7 @@ import {
   DEFAULT_NETWORK_PRINTER_TRANSPORT,
   getDeviceTypeLabel,
   getPrinterManagerDeviceOptions,
+  resolveRuntimeDevice,
   getPrinterMetadataField,
   IP_CAMERA_DEVICE_TYPE,
   NETWORK_PRINTER_CODE_PAGE_CONFIG_KEY,
@@ -77,6 +78,7 @@ import {
   normalizeDeviceId,
 } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import NetworkPrinterPreviewModal from '../components/NetworkPrinterPreviewModal';
+import {getHostMissingMessage} from './printerForm/printerFormPayload';
 import styles from './PrinterDeviceDetailPage.styles';
 
 const resolveErrorMessage = error =>
@@ -761,14 +763,22 @@ const PrinterDeviceDetailPage = () => {
     () => filterDeviceConfigsByCompany(companyDeviceConfigs, currentCompany?.id),
     [companyDeviceConfigs, currentCompany?.id],
   );
+  // "Este aparelho" (ui-common#285): the device running the app, even without a device_config.
+  const {item: runtimeDevice} = deviceStore.getters;
+  const {item: runtimeDeviceConfig} = deviceConfigStore.getters;
+  const currentDevice = useMemo(
+    () => resolveRuntimeDevice({runtimeDeviceConfig, runtimeDevice}),
+    [runtimeDevice, runtimeDeviceConfig],
+  );
   const managerDeviceOptions = useMemo(
     () =>
       getPrinterManagerDeviceOptions({
         deviceConfigs: scopedDeviceConfigs,
         companyId: currentCompany?.id,
         excludeDeviceId: deviceHost || persistedDeviceHost,
+        currentDevice,
       }),
-    [currentCompany?.id, deviceHost, persistedDeviceHost, scopedDeviceConfigs],
+    [currentCompany?.id, currentDevice, deviceHost, persistedDeviceHost, scopedDeviceConfigs],
   );
   const connectionStatusMeta = useMemo(
     () => getConnectionStatusMeta(connectionStatus),
@@ -1029,7 +1039,7 @@ const PrinterDeviceDetailPage = () => {
     if (!normalizedHost) {
       Alert.alert(
         deviceProfile.registrationAlertTitle,
-        deviceProfile.hostMissingMessage,
+        getHostMissingMessage({profile: deviceProfile, transport, isIpCamera}),
       );
       return;
     }
@@ -1174,7 +1184,7 @@ const PrinterDeviceDetailPage = () => {
     if (!normalizedHost) {
       Alert.alert(
         deviceProfile.routingAlertTitle,
-        deviceProfile.hostMissingMessage,
+        getHostMissingMessage({profile: deviceProfile, transport, isIpCamera}),
       );
       return;
     }
@@ -1209,6 +1219,19 @@ const PrinterDeviceDetailPage = () => {
     setSavingConfig(true);
 
     try {
+      // Register "Este aparelho" in the company first when it has no device_config yet (ui-common#285).
+      const managerOption = managerDeviceOptions.find(
+        option => option.deviceId === managerDeviceId,
+      );
+      if (managerOption?.needsDeviceConfig) {
+        await deviceConfigStore.actions.addDeviceConfigs({
+          device: managerOption.deviceId,
+          people: `/people/${currentCompany.id}`,
+          type: managerOption.deviceType,
+          configs: JSON.stringify({}),
+        });
+      }
+
       const savedDeviceConfig = await deviceConfigStore.actions.addDeviceConfigs({
         device: normalizedHost,
         people: `/people/${currentCompany.id}`,
@@ -1245,6 +1268,7 @@ const PrinterDeviceDetailPage = () => {
     deviceConfigId,
     isIpCamera,
     managerDeviceId,
+    managerDeviceOptions,
     navigation,
     password,
     port,
@@ -1835,7 +1859,7 @@ const PrinterDeviceDetailPage = () => {
           )}
 
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Device responsavel</Text>
+            <Text style={styles.fieldLabel}>Aparelho responsável</Text>
             <View style={styles.pickerWrap}>
               <Picker
                 selectedValue={managerDeviceId || ''}
@@ -1846,7 +1870,7 @@ const PrinterDeviceDetailPage = () => {
                   setManagerDeviceId(String(value || '').trim())
                 }>
                 <Picker.Item
-                  label="Selecione um PDV ou DISPLAY"
+                  label="Selecione o aparelho responsável"
                   value=""
                 />
                 {managerDeviceOptions.map(option => (

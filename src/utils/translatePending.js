@@ -91,6 +91,27 @@ export function getQueuedTranslateGroupsForStore(
   ).filter((group) => group.store === store);
 }
 
+// True when `queuedGroups` holds at least one key that was not part of
+// `sentGroups` (the payload of the resolve round that just finished). Keys that
+// were sent but not answered by the backend do not count, so a follow-up round
+// is only scheduled for keys queued while the previous round was in flight.
+export function hasUnsentQueuedTranslates(queuedGroups, sentGroups) {
+  if (!Array.isArray(queuedGroups) || queuedGroups.length === 0) return false;
+
+  const sent = new Set();
+  (Array.isArray(sentGroups) ? sentGroups : []).forEach(({store, type, keys}) => {
+    (Array.isArray(keys) ? keys : []).forEach((key) => {
+      sent.add(`${store}\u0000${type}\u0000${key}`);
+    });
+  });
+
+  return queuedGroups.some(({store, type, keys}) =>
+    (Array.isArray(keys) ? keys : []).some(
+      (key) => !sent.has(`${store}\u0000${type}\u0000${key}`),
+    ),
+  );
+}
+
 const isPlainObject = (value) =>
   value != null && typeof value === "object" && !Array.isArray(value);
 
