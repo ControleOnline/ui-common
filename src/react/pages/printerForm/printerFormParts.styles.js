@@ -11,7 +11,10 @@ export const getPrinterFormTokens = (palette = {}) => ({
   primary: palette.primary,
   text: palette.text,
   muted: palette.textSecondary,
-  border: palette.border,
+  // Not every tenant defines `border` (dev has no --border, so RNW kept its black default): prefer
+  // the semantic tokens of the theme, as in the prototype (cards #E2E8F0, controls #CBD5E1).
+  border: palette.cardBorder || palette.containerBorder || palette.border,
+  controlBorder: palette.inputBorder || palette.cardBorder || palette.border,
   background: palette.background,
   // Card surface: company token when the theme has one, otherwise the palette white.
   surface: palette.cardBg || palette.surface || palette.white,
@@ -41,7 +44,7 @@ export const createPrinterFormPartsStyles = palette => {
       paddingHorizontal: 14,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: t.border,
+      borderColor: t.controlBorder,
       backgroundColor: t.surface,
     },
     chipText: {
@@ -182,7 +185,7 @@ export const createPrinterFormPartsStyles = palette => {
       minHeight: 44,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: t.border,
+      borderColor: t.controlBorder,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 16,
@@ -197,7 +200,7 @@ export const createPrinterFormPartsStyles = palette => {
       height: 40,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: t.border,
+      borderColor: t.controlBorder,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: 8,
