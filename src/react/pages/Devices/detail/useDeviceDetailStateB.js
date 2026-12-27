@@ -31,6 +31,7 @@ import { hex, DISPLAY_DEVICE_TYPE, PDV_DEVICE_TYPE, DISPLAY_DEVICE_LINK_CONFIG_K
 } from './deviceDetailConstants';
 import { paymentIcon, formatApiError, getDisplayLabel, getProductShowcaseLabel, getIsOpen, confirm } from './deviceDetailHelpers';
 import { api } from '@controleonline/ui-common/src/api';
+import { fetchDeviceRecord } from './detailDeviceSelection';
 import { buildDeviceAliasStoreUpdates } from '@controleonline/ui-common/src/react/utils/deviceAliasSync';
 import { createDeviceDetailRenderers } from './DeviceDetailRenderers';
 import { Alert, Platform } from 'react-native';
@@ -77,9 +78,8 @@ export default function useDeviceDetailStateB(deps) {
       };
     }
 
-    const fetchedDevice = await actionsRef.current.deviceActions
-      .get(deviceId)
-      .catch(() => null);
+    // ui-common#334: straight from the API; the store `get` would replace the runtime device item.
+    const fetchedDevice = await fetchDeviceRecord(api, deviceId).catch(() => null);
 
     return {
       deviceData: fetchedDevice,
