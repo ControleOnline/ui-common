@@ -59,6 +59,7 @@ import {
   isPdvPrinterEnabled,
 } from './deviceListHelpers';
 import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
+import {setDetailDeviceSelection} from '../detail/detailDeviceSelection';
 
 const deviceTableColumns = [
   {
@@ -93,7 +94,6 @@ export const createDeviceTypeTab = ({
   const DeviceTypeTab = ({themePalette = null} = {}) => {
     const navigation = useNavigation();
     const peopleStore = useStore('people');
-    const deviceStore = useStore('device');
     const deviceConfigStore = useStore('device_config');
     const themeStore = useStore('theme');
 
@@ -287,17 +287,19 @@ export const createDeviceTypeTab = ({
         const nextDeviceId = normalizeEntityId(nextDevice?.id || nextDevice?.['@id']);
         const nextConfigs = parseConfigsObject(deviceConfig?.configs);
 
-        deviceStore.actions.setItem(nextDevice);
-        deviceConfigStore.actions.setItem({
-          ...deviceConfig,
-          configs: nextConfigs,
+        // ui-common#334: never write the tapped device into the `device`/`device_config` items, they
+        // are the device running the app (print server, background service, kiosk). The detail reads
+        // the tapped device from this hand-over and keeps it in its own state.
+        setDetailDeviceSelection({
+          device: nextDevice,
+          deviceConfig: {...deviceConfig, configs: nextConfigs},
         });
 
         navigation.navigate(getDeviceDetailRoute(deviceType), {
           deviceId: nextDeviceId,
         });
       },
-      [deviceConfigStore.actions, deviceStore.actions, navigation],
+      [navigation],
     );
 
     const currentPdvExists = useMemo(
