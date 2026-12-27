@@ -21,8 +21,6 @@ export const PUBLIC_ROUTES = new Set([
   'ShopCardsPage',
   'ShopLoyaltyPage',
   'ShopDownloadPage',
-  // Service status page (ui-monitor, app-community#2056): opens without login; the API filters by role.
-  'MonitorStatusPage',
 ]);
 
 export const isPublicRoute = routeName =>
