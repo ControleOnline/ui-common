@@ -15,6 +15,8 @@ import {Picker} from '@react-native-picker/picker';
 import Icon from 'react-native-vector-icons/Feather';
 import {useStore} from '@store';
 import {api} from '@controleonline/ui-common/src/api';
+import {fetchDeviceRecord} from './Devices/detail/detailDeviceSelection';
+import {withScreenErrorBoundary} from '../components/ScreenErrorBoundary';
 import StateStore from '@controleonline/ui-common/src/react/components/StateStore';
 import {resolveThemePalette, withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
@@ -888,7 +890,8 @@ const PrinterDeviceDetailPage = () => {
       setLoading(true);
 
       Promise.all([
-        deviceStore.actions.get(deviceId).catch(() => null),
+        // ui-common#334: straight from the API; the store `get` replaced the runtime device item.
+        fetchDeviceRecord(api, deviceId).catch(() => null),
         deviceConfigStore.actions
           .getItems({people: `/people/${currentCompany.id}`})
           .catch(() => []),
@@ -2014,5 +2017,6 @@ const PrinterDeviceDetailPage = () => {
   );
 };
 
-export default PrinterDeviceDetailPage;
+// ui-common#334: an error inside the screen shows a notice with "Voltar" instead of closing the app.
+export default withScreenErrorBoundary(PrinterDeviceDetailPage, 'PrinterDeviceDetail');
 // TODO(store-first): quando este arquivo for mexido, mover a leitura para stores, remover api.fetch e evitar repassar dados em objetos quando o store ja resolver isso.

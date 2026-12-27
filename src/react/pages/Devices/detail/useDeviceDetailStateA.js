@@ -11,6 +11,7 @@ import { normalizeBooleanConfig, SHOP_LOYALTY_COUPONS_ENABLED_CONFIG_KEY } from 
 import { getPrinterOptions } from '@controleonline/ui-common/src/react/utils/printerDevices';
 import { DISPLAY_DEVICE_TYPE, PDV_DEVICE_TYPE, DISPLAY_DEVICE_LINK_CONFIG_KEY, DISPLAY_DEVICE_PRINTER_CONFIG_KEY, PDV_TAB_OPERATION } from './deviceDetailConstants';
 import { formatApiError, getIsOpen } from './deviceDetailHelpers';
+import { getDetailDeviceSelection, isRuntimeDeviceRecord } from './detailDeviceSelection';
 
 import { Platform } from 'react-native';
 
@@ -68,21 +69,37 @@ export default function useDeviceDetailStateA() {
     [runtimeCompanyConfigs],
   );
 
-  const currentDevice =
+  // ui-common#334: the device opened from the list lives in this screen's state, never in the store
+  // items (those are the device running the app). Fallback: the runtime item when it is this device.
+  const [detailDevice, setDetailDeviceState] = useState(
+    () => getDetailDeviceSelection(routeDeviceId)?.device || null,
+  );
+  const [detailDeviceConfig, setDetailDeviceConfigState] = useState(
+    () => getDetailDeviceSelection(routeDeviceId)?.deviceConfig || null,
+  );
+  const runtimeDeviceMatches =
     deviceId &&
-    normalizeEntityId(runtimeDevice?.id || runtimeDevice?.['@id']) === deviceId
-      ? runtimeDevice
-      : {};
-  const currentDeviceConfig =
+    normalizeEntityId(runtimeDevice?.id || runtimeDevice?.['@id']) === deviceId;
+  const runtimeDeviceConfigMatches =
     deviceId &&
     normalizeEntityId(
       runtimeDeviceConfig?.device?.id ||
         runtimeDeviceConfig?.device?.['@id'] ||
         runtimeDeviceConfig?.deviceId ||
         runtimeDeviceConfig?.device?.deviceId,
-    ) === deviceId
-      ? runtimeDeviceConfig
-      : {};
+    ) === deviceId;
+  const currentDevice =
+    deviceId && detailDevice && Object.keys(detailDevice).length > 0
+      ? detailDevice
+      : runtimeDeviceMatches
+        ? runtimeDevice
+        : {};
+  const currentDeviceConfig =
+    deviceId && detailDeviceConfig && Object.keys(detailDeviceConfig).length > 0
+      ? detailDeviceConfig
+      : runtimeDeviceConfigMatches
+        ? runtimeDeviceConfig
+        : {};
   const deviceString = String(
     currentDevice?.device || currentDeviceConfig?.device?.device || '',
   ).trim();
@@ -111,6 +128,22 @@ export default function useDeviceDetailStateA() {
     invoiceActions:      invoiceStore.actions,
     deviceConfigActions: deviceConfigStore.actions,
     deviceActions:       deviceStore.actions,
+    // ui-common#334: what the detail shows changes here; the store item only when it is this device.
+    setDetailDeviceConfig: next => {
+      const value = next && typeof next === 'object' ? next : {};
+      setDetailDeviceConfigState(value);
+      if (isRuntimeDeviceRecord(value, runtimeDevice)) {
+        deviceConfigStore.actions.setItem(value);
+      }
+    },
+    setDetailDevice: next => {
+      const value = next && typeof next === 'object' ? next : {};
+      setDetailDeviceState(value);
+      // The runtime item keeps its own shape (hardware id in `id`): only the new name goes there.
+      if (value.alias && isRuntimeDeviceRecord(value, runtimeDevice)) {
+        deviceStore.actions.setItem?.({...runtimeDevice, alias: value.alias});
+      }
+    },
   };
 
   const brandColors = useMemo(
