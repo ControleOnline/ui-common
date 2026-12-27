@@ -6,6 +6,7 @@ import {useStore} from '@store';
 import {resolveThemePalette} from '@controleonline/ui-layout/src/styles/branding';
 import {colors} from '@controleonline/ui-layout/src/styles/colors';
 import {getOnButtonColor} from '../utils/readableColor';
+import {NOTICE_FALLBACK_HEX, pickNoticeColors} from '../utils/screenErrorPalette';
 
 /**
  * Error barrier of a screen (ui-common#334). On Android a render error that nobody catches closes
@@ -39,27 +40,24 @@ export const screenErrorText = key => {
 };
 
 /**
- * Palette of the notice: same resolution as the device screens (theme store + company colors over
- * the base colors). Any failure falls back to the base colors, so the notice itself never throws.
+ * Palette of the notice: theme store + company colors, then the base colors, then a hex fallback
+ * per role (see `pickNoticeColors`). Any failure keeps the notice renderable.
  */
 export const resolveNoticePalette = (themeColors = {}, companyColors = {}) => {
-  let palette = colors;
+  let palette = {};
   try {
-    palette = resolveThemePalette({...(themeColors || {}), ...(companyColors || {})}, colors) || colors;
+    palette = resolveThemePalette({...(themeColors || {}), ...(companyColors || {})}, colors) || {};
   } catch {
-    palette = colors;
+    palette = {};
   }
-  return {
-    background: palette.background,
-    card: palette.cardBg || palette.surface || palette.background,
-    cardBorder: palette.cardBorder || palette.border,
-    title: palette.text,
-    message: palette.textSecondary || palette.text,
-    icon: palette.warning,
-    primary: palette.primary,
-    onPrimary: getOnButtonColor(palette, undefined, palette.primary),
-    link: palette.primary,
-  };
+  const notice = pickNoticeColors(palette, colors);
+  let onPrimary = NOTICE_FALLBACK_HEX.onPrimary;
+  try {
+    onPrimary = getOnButtonColor({...colors, ...palette}, undefined, notice.primary) || onPrimary;
+  } catch {
+    onPrimary = NOTICE_FALLBACK_HEX.onPrimary;
+  }
+  return {...notice, onPrimary};
 };
 
 const useNoticePalette = () => {
