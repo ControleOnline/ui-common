@@ -14,7 +14,7 @@
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "e8db474"
+    "ControleOnline/ui-common": "e8db4745ff261a48a1d8776134c0f7a99e7908f6"
   },
   "policy": "Bloco 8 Jagun\u00e7os (ordem do Luiz 26/12 18:22): master atual + task #334 (cherry-pick do dev)",
   "force_deploy": true,
