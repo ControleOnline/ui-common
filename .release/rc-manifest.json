@@ -1,26 +1,31 @@
 {
-  "version": "1.2.204",
+  "version": "1.2.205",
   "rc": 1,
-  "branch": "rc/1.2.204-rc.1",
-  "baseMaster": "fae6f7b0db929b56fd4e030e47eb6d0f48dfae75",
-  "baseStaging": "5c9fcdcb75af9f1f5f28017bedbef3c299b39849",
+  "branch": "rc/1.2.205-rc.1",
+  "baseMaster": "ea7ba81da88d039fc632db3c23593048f05f1e25",
+  "baseStaging": "78aad5879424df9a5e6e53455b2719abcdb94c5b",
   "tasks": [
-    342
+    334
   ],
   "coveredIssues": [
+    334
+  ],
+  "preservedTasks": [
     342
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "f5b803b7eb1078d48976758bf5d7da62d715a5a5"
+    "ControleOnline/ui-common": "e857e757f2d9f1801d9fde8660804e78341ee2eb"
   },
   "sources": {
-    "task-342": [
-      "PR #343"
+    "task-334": [
+      "fb43b2f",
+      "820af70",
+      "e0633ef",
+      "e857e75 (master...task-334 delta: ScreenErrorBoundary.js, screenErrorPalette.js + 2 test files)"
     ]
   },
-  "validation": "master 1.2.200 + cherry-pick -x do PR #343 (npm test verde no PR). Versao 1.2.204 (npm latest 1.2.203 do dev). Sem a #334 do board (1.2.201-1.2.202), que segue no fluxo dele.",
-  "policy": "Ordem do Kim 27/12 17:11: camera do display ligada por padrao e configuravel",
+  "validation": "staging 1.2.204 (rc/1.2.204-rc.1, #342 preserved) + task-334 delta blob-identical to e857e75 (QA/Security/Design-UX accepted). Version 1.2.205 (npm latest 1.2.204).",
   "force_deploy": true
 }
