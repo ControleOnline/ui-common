@@ -37,6 +37,18 @@ const getStoredDevice = () => {
   return {};
 };
 
+/**
+ * True when the saved config is of the device running the app (the hardware id kept in the local
+ * `device`). Without a local device the old behaviour stays: the item follows the save.
+ */
+export const isSavedForRuntimeDevice = ({data, updatedParams, storedDevice}) => {
+  const runtimeDevice = String(storedDevice?.id || '').trim();
+  if (!runtimeDevice) return true;
+  const nested = data?.device && typeof data.device === 'object' ? data.device.device : data?.device;
+  const savedDevice = String(updatedParams?.device || nested || '').trim();
+  return savedDevice === runtimeDevice;
+};
+
 const resolveConfigId = config => {
   if (!config) {
     return '';
@@ -181,6 +193,18 @@ export const addDeviceConfigs = ({commit, getters}, params) => {
       }
       const hasParsedConfigs =
         parsedConfigs && Object.keys(parsedConfigs).length > 0;
+      // ui-common#334: `item` is the device running the app. A config saved for another device
+      // (Configurações > Dispositivos) only updates the company list, never that item: the tablet
+      // used to take over the printer/display it was configuring and its native services broke.
+      if (!isSavedForRuntimeDevice({data, updatedParams, storedDevice})) {
+        const saved = {
+          ...data,
+          type: data?.type || updatedParams.type,
+          configs: hasParsedConfigs ? parsedConfigs : configsObj,
+        };
+        mergeSavedConfigIntoCompanyItems(commit, getters, saved);
+        return saved;
+      }
       const d = {
         ...getters.item,
         ...data,

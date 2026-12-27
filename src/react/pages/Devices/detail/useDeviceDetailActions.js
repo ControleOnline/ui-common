@@ -90,17 +90,19 @@ export default function useDeviceDetailActions(deps) {
       });
       const nextAlias = String(savedDevice?.alias || trimmed).trim();
 
+      // ui-common#334: the alias goes to the device shown here; the runtime items only when it is
+      // this device (setDetailDevice/setDetailDeviceConfig decide).
       const { mergedDevice, nextDeviceConfig } = buildDeviceAliasStoreUpdates({
         deviceId,
         nextAlias,
-        runtimeDevice,
-        runtimeDeviceConfig,
+        runtimeDevice: currentDevice,
+        runtimeDeviceConfig: currentDeviceConfig,
         savedDevice,
         normalizeEntityId,
       });
-      actionsRef.current.deviceActions.setItem?.(mergedDevice);
-      if (nextDeviceConfig && actionsRef.current.deviceConfigActions?.setItem) {
-        actionsRef.current.deviceConfigActions.setItem(nextDeviceConfig);
+      actionsRef.current.setDetailDevice?.(mergedDevice);
+      if (nextDeviceConfig) {
+        actionsRef.current.setDetailDeviceConfig?.(nextDeviceConfig);
       }
 
       skipAliasSyncFromStoreRef.current = true;
@@ -113,7 +115,7 @@ export default function useDeviceDetailActions(deps) {
     } finally {
       setSavingAlias(false);
     }
-  }, [aliasInput, alias, deviceId, cancelEditAlias, showSystemError]);
+  }, [aliasInput, alias, deviceId, cancelEditAlias, currentDevice, currentDeviceConfig, showSystemError]);
 
   const confirmRemoveDevice = useCallback(() => {
     if (!deviceId || removingDevice) {
@@ -277,7 +279,7 @@ export default function useDeviceDetailActions(deps) {
           type: deviceType,
         });
 
-        actionsRef.current.deviceConfigActions.setItem({
+        actionsRef.current.setDetailDeviceConfig({
           ...(currentDeviceConfig || {}),
           configs: nextConfigs,
           device:
