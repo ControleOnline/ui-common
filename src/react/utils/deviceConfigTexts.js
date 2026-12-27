@@ -6,6 +6,7 @@
 export const DEVICE_CONFIG_TEXT_DEFAULTS = {
   title: {
     picking: 'Separação',
+    cameraScan: 'Câmera de leitura',
     linkedDisplayAndPrinter: 'Display vinculado e impressora deste aparelho',
     preparationPrinting: 'Impressão de Preparo',
     // ui-common#289: new key, the old `linkedDisplayAndPrinter` row is already revised in the tenants.
@@ -19,6 +20,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
   label: {
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
     scanPicksAll: 'Um bip separa a quantidade toda',
+    cameraScanEnabled: 'Ler códigos com a câmera',
+    whichCamera: 'Qual câmera',
     linkedDisplay: 'Display vinculado',
     printerOfDevice: 'Impressora deste aparelho',
     allowPrinterChange: 'Pode trocar de impressora?',
@@ -101,6 +104,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     no: 'Não',
     active: 'Ativo',
     inactive: 'Inativo',
+    frontCamera: 'Frontal',
+    backCamera: 'Traseira',
   },
   message: {
     // Printer registration form (ui-common#285).
@@ -154,6 +159,9 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
       'A impressora escolhida para este aparelho ({printer}) não foi encontrada. Cadastre uma impressora com este aparelho como responsável.',
     saveLabelPrintError: 'Não foi possível salvar a opção de impressão de etiquetas.',
     savePickingError: 'Não foi possível salvar a opção da Separação.',
+    saveCameraScanError: 'Não foi possível salvar a câmera de leitura.',
+    cameraScanHelp:
+      'No app do display, a câmera lê os códigos de barras junto com o leitor. Vem ligada; desligue se o aparelho não tiver câmera ou se ela atrapalhar.',
     linkedDisplayAndPrinterHelp:
       'A impressora deste aparelho é usada pelo botão de imprimir e pela impressão automática do app DISPLAY. Com "Pode trocar de impressora?" em Não, o botão imprime nela sem perguntar.',
     // Device detail / device list messages (ui-common#293).
