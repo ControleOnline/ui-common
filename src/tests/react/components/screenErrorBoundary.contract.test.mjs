@@ -6,13 +6,18 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../../../react/components/ScreenErrorBoundary.js', import.meta.url), 'utf8');
 
 describe('ScreenErrorBoundary notice', () => {
-  it('paints every surface and text with theme tokens', () => {
+  it('paints every surface and text through the notice palette (theme → base → hex fallback)', () => {
     assert.match(source, /resolveThemePalette\(/);
-    for (const token of ['palette.background', 'palette.cardBg', 'palette.cardBorder', 'palette.text', 'palette.textSecondary', 'palette.warning', 'palette.primary']) {
+    assert.match(source, /pickNoticeColors\(palette, colors\)/);
+    for (const token of ['palette.background', 'palette.card', 'palette.cardBorder', 'palette.title', 'palette.message', 'palette.icon', 'palette.primary', 'palette.onPrimary', 'palette.link']) {
       assert.ok(source.includes(token), `missing ${token}`);
     }
-    assert.match(source, /getOnButtonColor\(palette, undefined, palette\.primary\)/);
-    assert.doesNotMatch(source, /['"]#[0-9a-f]{3,8}['"]/i, 'no hard-coded colors');
+    assert.match(source, /getOnButtonColor\(\{\.\.\.colors, \.\.\.palette\}, undefined, notice\.primary\)/);
+    assert.doesNotMatch(source, /['"]#[0-9a-f]{3,8}['"]/i, 'no hard-coded colors in the component');
+  });
+
+  it('gives the title an explicit color (QA: it rendered without color, black on the dark card)', () => {
+    assert.match(source, /fontWeight: '700', textAlign: 'center', color: palette\.title/);
   });
 
   it('shows the Feather alert icon and a filled primary button of at least 44px', () => {
