@@ -1,27 +1,26 @@
 {
-  "version": "1.2.200",
+  "version": "1.2.204",
   "rc": 1,
-  "branch": "rc/1.2.200-rc.1",
-  "baseMaster": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
-  "baseStaging": "b4bb64816fa49df4860942e3a0b4b915513f0534",
-  "sourceSnapshot": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
+  "branch": "rc/1.2.204-rc.1",
+  "baseMaster": "fae6f7b0db929b56fd4e030e47eb6d0f48dfae75",
+  "baseStaging": "5c9fcdcb75af9f1f5f28017bedbef3c299b39849",
   "tasks": [
-    334
+    342
   ],
   "coveredIssues": [
-    334
+    342
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "e8db4745ff261a48a1d8776134c0f7a99e7908f6"
+    "ControleOnline/ui-common": "f5b803b7eb1078d48976758bf5d7da62d715a5a5"
   },
-  "policy": "Bloco 8 Jagun\u00e7os (ordem do Luiz 26/12 18:22): master atual + task #334 (cherry-pick do dev)",
-  "force_deploy": true,
   "sources": {
-    "task-334": [
-      "e0633ef (PR #336)"
+    "task-342": [
+      "PR #343"
     ]
   },
-  "validation": "master 1.2.198 + cherry-pick -x do commit do PR #336 (npm test verde no PR #336). Versao 1.2.200 (dev publicou 1.2.199)."
+  "validation": "master 1.2.200 + cherry-pick -x do PR #343 (npm test verde no PR). Versao 1.2.204 (npm latest 1.2.203 do dev). Sem a #334 do board (1.2.201-1.2.202), que segue no fluxo dele.",
+  "policy": "Ordem do Kim 27/12 17:11: camera do display ligada por padrao e configuravel",
+  "force_deploy": true
 }
