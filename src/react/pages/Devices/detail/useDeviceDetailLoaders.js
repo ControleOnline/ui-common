@@ -59,7 +59,7 @@ export default function useDeviceDetailLoaders(deps) {
 
     if (dc) {
       const nextConfigs = parseConfigsObject(dc.configs);
-      actionsRef.current.deviceConfigActions.setItem({
+      actionsRef.current.setDetailDeviceConfig({
         ...dc,
         configs: nextConfigs,
       });
@@ -114,7 +114,7 @@ export default function useDeviceDetailLoaders(deps) {
       return;
     }
 
-    actionsRef.current.deviceConfigActions.setItem({});
+    actionsRef.current.setDetailDeviceConfig({});
 
     setConfigs({});
     setDevicePaymentTarget('');
@@ -222,7 +222,7 @@ export default function useDeviceDetailLoaders(deps) {
       });
 
       if (selectedDeviceConfig) {
-        actionsRef.current.deviceConfigActions.setItem({
+        actionsRef.current.setDetailDeviceConfig({
           ...selectedDeviceConfig,
           configs: parseConfigsObject(selectedDeviceConfig.configs),
         });
