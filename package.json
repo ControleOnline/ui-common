@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.204",
+  "version": "1.2.205",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
@@ -32,7 +32,7 @@
     "test:runtime-footer-marquee": "node --test src/tests/react/components/RuntimeFooterMarqueeText.test.js src/tests/react/components/RuntimeFooterMarqueeText.build.test.js",
     "test:device-detail-contrast": "node --test src/tests/react/pages/deviceDetailButtonContrastContract.test.mjs",
     "test:display-camera-scan": "mkdir -p node_modules/@controleonline && rm -rf node_modules/@controleonline/ui-common && ln -s ../.. node_modules/@controleonline/ui-common && node --no-warnings --import ./src/tests/support/registerExtensionless.mjs --test src/tests/react/pages/displayCameraScanSetting.test.mjs",
-    "test:device-detail-identity": "node --test src/tests/react/pages/deviceDetailRuntimeIdentity.test.mjs",
+    "test:device-detail-identity": "node --test src/tests/react/pages/deviceDetailRuntimeIdentity.test.mjs src/tests/react/components/screenErrorBoundary.contract.test.mjs src/tests/react/utils/screenErrorPalette.test.mjs",
     "test:device-picker-field": "node --test src/tests/react/pages/devicePickerField.test.mjs",
     "test:device-detail-dependencies": "node --test src/tests/react/pages/deviceDetailLoaderDependencies.test.mjs",
     "test:device-detail-accents": "node --test src/tests/react/pages/deviceDetailAccents.test.mjs",
