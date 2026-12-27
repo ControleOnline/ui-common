@@ -23,6 +23,21 @@ export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled';
 // of it, without asking the quantity. Off by default ('0').
 export const DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY =
   'display-picking-scan-picks-all';
+// Code-reading camera of the displays (ui-ppc#77, ui-common#342): 'off' | 'front' | 'back', on (front)
+// when the key is missing. Read by ui-ppc resolveDisplayCameraScan with the same rule.
+export const DISPLAY_CAMERA_SCAN_CONFIG_KEY = 'display-camera-scan';
+export const DISPLAY_CAMERA_SCAN_OFF = 'off';
+export const DISPLAY_CAMERA_SCAN_FRONT = 'front';
+export const DISPLAY_CAMERA_SCAN_BACK = 'back';
+const DISPLAY_CAMERA_SCAN_OFF_VALUES = ['off', '0', 'false', 'no', 'none'];
+/** 'off' | 'front' | 'back' from the configs of a display: missing or unknown is 'front' (on). */
+export const resolveDisplayCameraScanSetting = configs => {
+  const value = String(parseConfigsObject(configs)?.[DISPLAY_CAMERA_SCAN_CONFIG_KEY] ?? '')
+    .trim().toLowerCase();
+  if (value === DISPLAY_CAMERA_SCAN_FRONT || value === DISPLAY_CAMERA_SCAN_BACK) return value;
+  return DISPLAY_CAMERA_SCAN_OFF_VALUES.includes(value)
+    ? DISPLAY_CAMERA_SCAN_OFF : DISPLAY_CAMERA_SCAN_FRONT;
+};
 export const DISPLAY_SIZE_CONFIG_KEY = 'display-size';
 export const DISPLAY_SIDE_BREAK_CONFIG_KEY = 'display-side-break';
 export const DISPLAY_SIZE_MIN = 1;

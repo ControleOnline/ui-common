@@ -3,10 +3,15 @@ import {Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import {withOpacity} from '@controleonline/ui-layout/src/styles/branding';
 import {
+  DISPLAY_CAMERA_SCAN_BACK,
+  DISPLAY_CAMERA_SCAN_CONFIG_KEY,
+  DISPLAY_CAMERA_SCAN_FRONT,
+  DISPLAY_CAMERA_SCAN_OFF,
   DISPLAY_LABEL_PRINT_CONFIG_KEY,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
   isTruthyValue,
   parseConfigsObject,
+  resolveDisplayCameraScanSetting,
 } from '../../../config/deviceConfigBootstrap';
 import styles from '../../DeviceDetailPage.styles';
 import {describeLabelPrinter, splitMessageLink} from './labelPrinterStatus';
@@ -20,10 +25,12 @@ import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
  * that no longer exists warns too. On DISPLAY devices "Impressão de Preparo" in the warning is a link
  * that scrolls to that section and highlights it (onGoToPreparationPrinting, DeviceDetailScreen).
  * ui-ppc#115: on DISPLAY devices, "Um bip separa a quantidade toda" for the picking screen.
+ * ui-common#342: on DISPLAY devices, "Câmera de leitura": on by default (front), off, or the back camera.
  */
 export default function DeviceLabelPrintSection({configs, actionsRef, currentCompany,
   deviceString, deviceType, refreshCurrentConfig, showSystemError, renderSwitchRow, renderHelpButton,
-  brandColors, printerOptions, isDisplayDevice, onGoToPreparationPrinting}) {
+  brandColors, printerOptions, isDisplayDevice, onGoToPreparationPrinting, renderOptionButtons,
+  themeColors}) {
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   async function save(key, value, errorMessage) {
@@ -31,9 +38,10 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
     pending.current = true;
     setSaving(true);
     try {
+      const stored = typeof value === 'string' ? value : (value ? '1' : '0');
       await actionsRef.current.deviceConfigActions.addDeviceConfigs({device: deviceString,
         people: `/people/${currentCompany.id}`, type: deviceType,
-        configs: JSON.stringify({[key]: value ? '1' : '0'})});
+        configs: JSON.stringify({[key]: stored})});
       await refreshCurrentConfig();
     } catch (error) {
       showSystemError(error, errorMessage);
@@ -42,6 +50,8 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
   const parsedConfigs = parseConfigsObject(configs);
   const enabled = isTruthyValue(parsedConfigs?.[DISPLAY_LABEL_PRINT_CONFIG_KEY]);
   const scanPicksAll = isTruthyValue(parsedConfigs?.[DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY]);
+  const cameraScan = resolveDisplayCameraScanSetting(parsedConfigs);
+  const cameraOn = cameraScan !== DISPLAY_CAMERA_SCAN_OFF;
   const disabled = saving || !deviceString || !currentCompany?.id;
   const labelPrinter = enabled
     ? describeLabelPrinter({configs: parsedConfigs, printerOptions, deviceString})
@@ -100,6 +110,44 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
           valueLabel: dt('option', scanPicksAll ? 'yes' : 'no'), disabled,
           onValueChange: value => save(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, value,
             dt('message', 'savePickingError'))})}
+      </View>
+    )}
+    {isDisplayDevice && (
+      <View style={styles.configCard} testID="device-camera-scan-card">
+        <View style={styles.sectionTitleRow}>
+          <Text style={styles.configTitle}>{dt('title', 'cameraScan')}</Text>
+          {renderHelpButton?.(dt('label', 'cameraScanEnabled'), dt('message', 'cameraScanHelp'))}
+        </View>
+        {renderSwitchRow({label: dt('label', 'cameraScanEnabled'), value: cameraOn,
+          valueLabel: dt('option', cameraOn ? 'active' : 'inactive'), disabled,
+          onValueChange: value => save(DISPLAY_CAMERA_SCAN_CONFIG_KEY,
+            value ? DISPLAY_CAMERA_SCAN_FRONT : DISPLAY_CAMERA_SCAN_OFF,
+            dt('message', 'saveCameraScanError'))})}
+        {cameraOn && typeof renderOptionButtons === 'function' && <>
+          <Text style={[styles.deviceString, {color: brandColors.textSecondary}]}>
+            {dt('label', 'whichCamera')}
+          </Text>
+          {renderOptionButtons({
+            options: [
+              {label: dt('option', 'frontCamera'), value: DISPLAY_CAMERA_SCAN_FRONT},
+              {label: dt('option', 'backCamera'), value: DISPLAY_CAMERA_SCAN_BACK},
+            ],
+            value: cameraScan,
+            disabled,
+            optionColors: themeColors ? {
+              buttonBackground: themeColors.buttonBackground,
+              buttonBorder: themeColors.buttonBorder,
+              buttonText: themeColors.buttonText,
+              buttonBackgroundSecondary: themeColors.buttonBackgroundSecondary,
+              buttonBorderSecondary: themeColors.buttonBorderSecondary,
+              buttonTextSecondary: themeColors.buttonTextSecondary,
+            } : null,
+            onChange: value => {
+              if (String(value) === cameraScan) return;
+              save(DISPLAY_CAMERA_SCAN_CONFIG_KEY, String(value), dt('message', 'saveCameraScanError'));
+            },
+          })}
+        </>}
       </View>
     )}
   </View>;
