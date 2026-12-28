@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.205",
+  "version": "1.2.206",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
@@ -26,7 +26,7 @@
     "test:coverage": "c8 --reporter=clover --report-dir coverage npm test",
     "test:bottom-navigation-toolbar": "node --test src/tests/react/utils/bottomNavigationToolbar.test.js",
     "test:copy-device-configs": "node --test src/tests/react/utils/copyDeviceConfigs.test.mjs",
-    "test:thermal-printer": "node --test src/tests/react/utils/escpos.test.mjs",
+    "test:thermal-printer": "node --test src/tests/react/utils/escpos.test.mjs src/tests/react/print/rawPayload.test.mjs",
     "test:print-routing": "node --test src/tests/react/utils/printRouting.test.mjs src/tests/react/utils/printSpoolUtils.test.mjs",
     "test:runtime-footer-platform": "node --test src/tests/react/components/RuntimeInfoFooter.platform.contract.test.mjs",
     "test:runtime-footer-marquee": "node --test src/tests/react/components/RuntimeFooterMarqueeText.test.js src/tests/react/components/RuntimeFooterMarqueeText.build.test.js",

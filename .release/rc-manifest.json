@@ -1,31 +1,24 @@
 {
-  "version": "1.2.205",
+  "version": "1.2.206",
   "rc": 1,
-  "branch": "rc/1.2.205-rc.1",
-  "baseMaster": "ea7ba81da88d039fc632db3c23593048f05f1e25",
-  "baseStaging": "78aad5879424df9a5e6e53455b2719abcdb94c5b",
+  "branch": "rc/1.2.206-rc.1",
+  "baseMaster": "5256ec9aede241e28c539663fa9e9154a951a546",
   "tasks": [
-    334
+    349
   ],
   "coveredIssues": [
-    334
-  ],
-  "preservedTasks": [
-    342
+    349
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "e857e757f2d9f1801d9fde8660804e78341ee2eb"
+    "ControleOnline/ui-common": "5256ec9aede241e28c539663fa9e9154a951a546"
   },
   "sources": {
-    "task-334": [
-      "fb43b2f",
-      "820af70",
-      "e0633ef",
-      "e857e75 (master...task-334 delta: ScreenErrorBoundary.js, screenErrorPalette.js + 2 test files)"
+    "task-349": [
+      "PR #350 (rawPayload.js + toPrintBuffer + teste)"
     ]
   },
-  "validation": "staging 1.2.204 (rc/1.2.204-rc.1, #342 preserved) + task-334 delta blob-identical to e857e75 (QA/Security/Design-UX accepted). Version 1.2.205 (npm latest 1.2.204).",
+  "validation": "master 1.2.205 + #349 (job raw em base64 duplo decodificado para ESC/POS). npm test verde no PR #350.",
   "force_deploy": true
 }
