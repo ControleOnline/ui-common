@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef} from 'react';
-import {NativeModules} from 'react-native';
+import {NativeModules, Platform} from 'react-native';
 import {app_type} from '@appType';
 import { env as APP_ENV } from '@env';
 import {useStore} from '@store';
@@ -20,18 +20,26 @@ import {
   resolveManagerOrderNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {syncBackgroundRuntimeRegistration} from '@controleonline/ui-common/src/react/utils/backgroundRuntimeRegistration';
+import {api} from '@controleonline/ui-common/src/api';
+import {registerDevicePushToken} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
 import {
   DEFAULT_NETWORK_PRINTER_PORT,
   DISPLAY_DEVICE_TYPE,
   NETWORK_PRINTER_PORT_CONFIG_KEY,
   PDV_DEVICE_TYPE,
   getManagedPrinterDevices,
-  isDeviceAttachedPrinter,
   getPrinterHost,
+  resolveThermalPrinterTarget,
   normalizeDeviceType,
   normalizePrinterPort,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
-import {resolveSpoolDeviceIdsForRuntime} from '@controleonline/ui-common/src/react/utils/printRouting';
+import {
+  backgroundPrintsAttachedPrinters,
+  resolveSpoolDeviceIdsForRuntime,
+  toBackgroundRuntimePrinter,
+  PRINT_WAKE_APP_KEY,
+  shouldRegisterPrintWake,
+} from '@controleonline/ui-common/src/react/utils/printRouting';
 
 const backgroundRuntimeModule = NativeModules?.BackgroundRuntime;
 
@@ -105,27 +113,23 @@ const BackgroundRuntimeBridge = () => {
         companyId: currentCompanyId,
         managerDeviceId: runtimeDeviceId,
       })
-        // Bluetooth/USB printers are printed by the foreground PrintService (native module); the
-        // Android background service only speaks TCP (app-community#2164).
-        .filter(printer => !isDeviceAttachedPrinter(printer))
-        .map(printer => {
-          const host = safeTrim(getPrinterHost(printer));
-          const port = normalizePrinterPort(
-            printer?.configs?.[NETWORK_PRINTER_PORT_CONFIG_KEY] ||
-              DEFAULT_NETWORK_PRINTER_PORT,
-          );
-          const deviceId = normalizeDeviceId(printer?.device);
-
-          if (!host || !deviceId) {
-            return null;
-          }
-
-          return {
-            deviceId,
-            host,
-            port,
-          };
-        })
+        // Bluetooth/USB printers go to the background service too when this APK can print on them
+        // (app-community#2328): it prints with the app closed. Older builds keep them on the screen.
+        .map(printer =>
+          toBackgroundRuntimePrinter({
+            deviceId: normalizeDeviceId(printer?.device),
+            host: safeTrim(getPrinterHost(printer)),
+            port: normalizePrinterPort(
+              printer?.configs?.[NETWORK_PRINTER_PORT_CONFIG_KEY] ||
+                DEFAULT_NETWORK_PRINTER_PORT,
+            ),
+            thermalTarget: resolveThermalPrinterTarget(printer),
+            attachedSupported: backgroundPrintsAttachedPrinters({
+              platform: Platform.OS,
+              module: backgroundRuntimeModule,
+            }),
+          }),
+        )
         .filter(Boolean),
     [companyDeviceConfigs, currentCompanyId, runtimeDeviceId],
   );
@@ -203,6 +207,39 @@ const BackgroundRuntimeBridge = () => {
     // Keep the registration alive after this component unmounts.
     // Explicit logout/device changes are handled by the branches above.
   }, [registration]);
+
+  // Firebase wake-up (ui-common#361): register this device's FCM token in the "print" slot once per
+  // token, so the API can wake the background service when a job enters its print queue.
+  const printWakeTokenRef = useRef('');
+  const printWakeEnabled = shouldRegisterPrintWake({
+    platform: Platform.OS,
+    module: backgroundRuntimeModule,
+    printEnabled: registration?.printEnabled,
+  });
+  useEffect(() => {
+    if (!printWakeEnabled || !runtimeDeviceId) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const Notifications = require('expo-notifications');
+        const token = safeTrim((await Notifications.getDevicePushTokenAsync())?.data);
+        const key = `${runtimeDeviceId}::${token}`;
+        if (cancelled || !token || printWakeTokenRef.current === key) return;
+        await registerDevicePushToken(api, {
+          app: PRINT_WAKE_APP_KEY,
+          platform: 'android',
+          token,
+          device: {id: runtimeDeviceId},
+        });
+        printWakeTokenRef.current = key;
+      } catch (error) {
+        // No token: the device still gets the print queue by WebSocket and by opening the app.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [printWakeEnabled, runtimeDeviceId]);
 
   return null;
 };
