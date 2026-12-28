@@ -64,3 +64,38 @@ export const resolvePrintRoutingError = ({
   );
   return resolvedTarget ? '' : PRINT_ROUTE_MISSING_DESTINATION;
 };
+
+// ---- Bluetooth/USB printers in the Android background service (app-community#2328) ----
+// The service prints with the app closed. An APK whose BackgroundRuntime module exposes
+// `attachedPrinters` can print on printers plugged into the tablet; older builds cannot, and the
+// screen keeps printing on them.
+export const backgroundPrintsAttachedPrinters = ({platform = '', module = null} = {}) =>
+  platform === 'android' && Boolean(module?.attachedPrinters);
+
+/** Printers the screen (foreground PrintService) still prints on: without the ones the service owns. */
+export const foregroundManagedPrinters = (
+  printers = [],
+  {attachedSupported = false, isAttached = () => false} = {},
+) => {
+  const list = Array.isArray(printers) ? printers : [];
+  return attachedSupported ? list.filter(printer => !isAttached(printer)) : list;
+};
+
+/** Entry of `managedPrinters` in the background service registration, or null when it cannot print there. */
+export const toBackgroundRuntimePrinter = ({
+  deviceId = '',
+  host = '',
+  port = '',
+  thermalTarget = null,
+  attachedSupported = false,
+} = {}) => {
+  const id = normalizeDeviceId(deviceId);
+  if (!id) return null;
+  if (thermalTarget) {
+    return attachedSupported && thermalTarget.address
+      ? {deviceId: id, host: '', port: '', transport: thermalTarget.transport, address: thermalTarget.address}
+      : null;
+  }
+  const normalizedHost = String(host || '').trim();
+  return normalizedHost ? {deviceId: id, host: normalizedHost, port} : null;
+};
