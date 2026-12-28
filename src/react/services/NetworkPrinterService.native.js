@@ -1,4 +1,5 @@
 import TcpSocket from 'react-native-tcp-socket';
+import {decodeBase64PrintPayload} from '@controleonline/ui-common/src/react/print/rawPayload';
 import {Buffer} from 'buffer';
 
 const DEFAULT_CONNECT_TIMEOUT = 5000;
@@ -209,7 +210,7 @@ const toPrintBuffer = (payload, {codePage = DEFAULT_CODE_PAGE} = {}) => {
   }
 
   if (isLikelyBase64(payload)) {
-    return Buffer.from(payload.replace(/\s+/g, ''), 'base64');
+    return decodeBase64PrintPayload(payload);
   }
 
   return encodeTextPayload(payload, codePage);
