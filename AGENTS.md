@@ -28,6 +28,14 @@ Cópia versionada no Git: `docs/technical/Technical-Documenter-Workflow.md`
 | [Device Detail — sync do alias na UI](https://github.com/ControleOnline/ui-common/wiki/Device-Detail-Alias-UI-Sync) | Alias salvo coerente no header/stores sem refresh (#382) |
 | [Device Detail — exclusão de device](https://github.com/ControleOnline/ui-common/wiki/Device-Detail-Exclusao) | Botão lixeira, confirmação web/nativo, DELETE e retorno à listagem (#383) |
 
+### Impressão térmica
+
+| Página | O que documenta |
+| --- | --- |
+| [Impressão térmica — job raw em base64 duplo](https://github.com/ControleOnline/ui-common/wiki/Impressao-Termica-Raw-Base64) | Spool raw codificado 2x (API + endpoint de arquivo) decodificado até ESC/POS no app; `rawPayload.js`, contratos e troubleshooting (#349) |
+
+Cópia versionada no Git: `docs/technical/Impressao-Termica-Raw-Base64.md`
+
 ### Visão deste módulo
 
 `ui-common` é o módulo compartilhado de runtime, API e utilitários de UI usado pelas visões `MANAGER`, `ADMIN`, `CRM`, `POS`, `PPC`, `SHOP`, `DELIVERY` e `SERVICE`. A automação documentada aqui é de governança do repositório e não altera comportamento funcional dessas visões.
