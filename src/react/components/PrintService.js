@@ -1,6 +1,10 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {NativeModules, Platform} from 'react-native';
 import {api} from '@controleonline/ui-common/src/api';
-import {getManagedPrinterDevices} from '@controleonline/ui-common/src/react/utils/printerDevices';
+import {
+  getManagedPrinterDevices,
+  isDeviceAttachedPrinter,
+} from '@controleonline/ui-common/src/react/utils/printerDevices';
 import {isWebRuntimeDevice} from '@controleonline/ui-common/src/react/utils/deviceRuntime';
 import {
   isLocalCieloPrintCapableDeviceConfig,
@@ -15,7 +19,11 @@ import {
 import {PRINT_JOB_TYPE_SPOOL} from '@controleonline/ui-common/src/react/print/jobs';
 import {printOnLocalCielo} from '@controleonline/ui-common/src/react/print/providers/local';
 import {executeRemotePrintRequest} from '@controleonline/ui-common/src/react/print/providers/remote';
-import {resolveSpoolDeviceIdsForRuntime} from '@controleonline/ui-common/src/react/utils/printRouting';
+import {
+  backgroundPrintsAttachedPrinters,
+  foregroundManagedPrinters,
+  resolveSpoolDeviceIdsForRuntime,
+} from '@controleonline/ui-common/src/react/utils/printRouting';
 import {
   SPOOL_ACK_RETRY_DELAY_MS,
   normalizeDeviceType,
@@ -136,13 +144,25 @@ const PrintService = () => {
     () => isLocalCieloPrintCapableDeviceConfig(runtimeDeviceConfig),
     [runtimeDeviceConfig],
   );
+  // Bluetooth/USB printers belong to the Android background service when the APK supports it
+  // (app-community#2328): it prints with the app closed, and the screen skipping them avoids
+  // printing each label twice.
   const managedPrinters = useMemo(
     () =>
-      getManagedPrinterDevices({
-        deviceConfigs: companyDeviceConfigs,
-        companyId: currentCompany?.id,
-        managerDeviceId: storagedDevice?.id,
-      }),
+      foregroundManagedPrinters(
+        getManagedPrinterDevices({
+          deviceConfigs: companyDeviceConfigs,
+          companyId: currentCompany?.id,
+          managerDeviceId: storagedDevice?.id,
+        }),
+        {
+          attachedSupported: backgroundPrintsAttachedPrinters({
+            platform: Platform.OS,
+            module: NativeModules?.BackgroundRuntime,
+          }),
+          isAttached: isDeviceAttachedPrinter,
+        },
+      ),
     [companyDeviceConfigs, currentCompany?.id, storagedDevice?.id],
   );
   const isWebDevice = useMemo(

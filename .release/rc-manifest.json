@@ -1,24 +1,29 @@
 {
-  "version": "1.2.206",
+  "version": "1.2.207",
   "rc": 1,
-  "branch": "rc/1.2.206-rc.1",
-  "baseMaster": "5256ec9aede241e28c539663fa9e9154a951a546",
+  "branch": "rc/1.2.207-rc.1",
+  "baseMaster": "fb609337404672345c5c61e0714c82d73e52e246",
   "tasks": [
-    349
+    355,
+    363
   ],
   "coveredIssues": [
-    349
+    355,
+    363
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "5256ec9aede241e28c539663fa9e9154a951a546"
+    "ControleOnline/ui-common": "fb609337404672345c5c61e0714c82d73e52e246"
   },
   "sources": {
-    "task-349": [
-      "PR #350 (rawPayload.js + toPrintBuffer + teste)"
+    "task-355": [
+      "PR #356 (impressora Bluetooth/USB pelo serviço de background)"
+    ],
+    "task-363": [
+      "PR #364 (token Firebase no slot print)"
     ]
   },
-  "validation": "master 1.2.205 + #349 (job raw em base64 duplo decodificado para ESC/POS). npm test verde no PR #350.",
+  "validation": "master 1.2.206 + #355 + #363. QA/Security aceitos: #355 (CON-1677/1678), #363 (CON-1681/1682). Testes verdes nos PRs.",
   "force_deploy": true
 }
