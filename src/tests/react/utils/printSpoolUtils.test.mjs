@@ -6,6 +6,8 @@ import {
   mergeOpenSpoolCollections,
   resolveRequestedTargetDeviceId,
   resolveRequestedTargetDeviceTypeValue,
+  claimSpoolForPrint,
+  releaseSpoolClaim,
 } from '../../../react/utils/printSpoolUtils.js';
 
 describe('printSpoolUtils (#628 modularization)', () => {
@@ -48,5 +50,60 @@ describe('printSpoolUtils (#628 modularization)', () => {
       resolveRequestedTargetDeviceTypeValue({targetDeviceType: 'pdv'}),
       'PDV',
     );
+  });
+
+  const fakeServer = () => {
+    const owner = {};
+    return {
+      calls: [],
+      async fetch(url, options) {
+        this.calls.push(url);
+        const id = url.split('/')[2];
+        if (url.endsWith('/claim')) {
+          if (owner[id] && owner[id] !== options.body.device) {
+            const e = new Error('conflict');
+            e.status = 409;
+            throw e;
+          }
+          owner[id] = options.body.device;
+          return {success: true};
+        }
+        delete owner[id];
+        return {success: true};
+      },
+    };
+  };
+
+  it('two devices claiming the same spool: only one prints (#371)', async () => {
+    const api = fakeServer();
+    const tablet = await claimSpoolForPrint(api, 5, '440');
+    const phone = await claimSpoolForPrint(api, 5, '450');
+    assert.equal(tablet, 'claimed');
+    assert.equal(phone, 'taken');
+    await releaseSpoolClaim(api, 5, '440');
+    assert.equal(await claimSpoolForPrint(api, 5, '450'), 'claimed');
+  });
+
+  it('old server without the route keeps the legacy behavior (404)', async () => {
+    const api = {
+      fetch: async () => {
+        const e = new Error('not found');
+        e.status = 404;
+        throw e;
+      },
+    };
+    assert.equal(await claimSpoolForPrint(api, 5, '440'), 'legacy');
+  });
+
+  it('other claim failures are rethrown so the spool stays queued', async () => {
+    const api = {
+      fetch: async () => {
+        const e = new Error('boom');
+        e.status = 500;
+        throw e;
+      },
+    };
+    await assert.rejects(() => claimSpoolForPrint(api, 5, '440'));
+    await releaseSpoolClaim(api, 5, '440'); // never throws
   });
 });
