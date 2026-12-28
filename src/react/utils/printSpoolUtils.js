@@ -100,6 +100,43 @@ export const fetchOpenSpoolsForDevices = async (api, deviceIds) => {
   return mergeOpenSpoolCollections(spoolCollections);
 };
 
+export const SPOOL_CLAIM_CLAIMED = 'claimed';
+export const SPOOL_CLAIM_TAKEN = 'taken';
+export const SPOOL_CLAIM_LEGACY = 'legacy';
+
+/**
+ * Reserve a spool on the server before printing it (api-platform-common#200).
+ * 'claimed' = this device must print; 'taken' (409) = another device has it, skip;
+ * 'legacy' (404/405) = old server without the route, keep the previous behavior.
+ * Any other failure is rethrown: the spool stays open and is retried later.
+ */
+export const claimSpoolForPrint = async (api, spoolId, deviceId) => {
+  try {
+    await api.fetch(`/spools/${spoolId}/claim`, {
+      method: 'POST',
+      body: {device: String(deviceId || '')},
+    });
+    return SPOOL_CLAIM_CLAIMED;
+  } catch (error) {
+    const status = Number(error?.status || error?.code || 0);
+    if (status === 409) return SPOOL_CLAIM_TAKEN;
+    if (status === 404 || status === 405) return SPOOL_CLAIM_LEGACY;
+    throw error;
+  }
+};
+
+/** Print failed: give the spool back to the queue right away (best effort, expires on its own in 3 min). */
+export const releaseSpoolClaim = async (api, spoolId, deviceId) => {
+  try {
+    await api.fetch(`/spools/${spoolId}/release`, {
+      method: 'POST',
+      body: {device: String(deviceId || '')},
+    });
+  } catch (error) {
+    // ignore: the server releases it by itself after the timeout.
+  }
+};
+
 export const resolveRequestedTargetDeviceId = (printJob, fallbackDeviceId) => {
   const raw =
     printJob?.targetDeviceId ||
