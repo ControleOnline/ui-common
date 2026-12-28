@@ -20,6 +20,8 @@ import {
   resolveManagerOrderNotificationPreferences,
 } from '@controleonline/ui-common/src/react/utils/managerOrderNotifications';
 import {syncBackgroundRuntimeRegistration} from '@controleonline/ui-common/src/react/utils/backgroundRuntimeRegistration';
+import {api} from '@controleonline/ui-common/src/api';
+import {registerDevicePushToken} from '@controleonline/ui-common/src/react/utils/pushTokenRegistration';
 import {
   DEFAULT_NETWORK_PRINTER_PORT,
   DISPLAY_DEVICE_TYPE,
@@ -35,6 +37,8 @@ import {
   backgroundPrintsAttachedPrinters,
   resolveSpoolDeviceIdsForRuntime,
   toBackgroundRuntimePrinter,
+  PRINT_WAKE_APP_KEY,
+  shouldRegisterPrintWake,
 } from '@controleonline/ui-common/src/react/utils/printRouting';
 
 const backgroundRuntimeModule = NativeModules?.BackgroundRuntime;
@@ -203,6 +207,39 @@ const BackgroundRuntimeBridge = () => {
     // Keep the registration alive after this component unmounts.
     // Explicit logout/device changes are handled by the branches above.
   }, [registration]);
+
+  // Firebase wake-up (ui-common#361): register this device's FCM token in the "print" slot once per
+  // token, so the API can wake the background service when a job enters its print queue.
+  const printWakeTokenRef = useRef('');
+  const printWakeEnabled = shouldRegisterPrintWake({
+    platform: Platform.OS,
+    module: backgroundRuntimeModule,
+    printEnabled: registration?.printEnabled,
+  });
+  useEffect(() => {
+    if (!printWakeEnabled || !runtimeDeviceId) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const Notifications = require('expo-notifications');
+        const token = safeTrim((await Notifications.getDevicePushTokenAsync())?.data);
+        const key = `${runtimeDeviceId}::${token}`;
+        if (cancelled || !token || printWakeTokenRef.current === key) return;
+        await registerDevicePushToken(api, {
+          app: PRINT_WAKE_APP_KEY,
+          platform: 'android',
+          token,
+          device: {id: runtimeDeviceId},
+        });
+        printWakeTokenRef.current = key;
+      } catch (error) {
+        // No token: the device still gets the print queue by WebSocket and by opening the app.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [printWakeEnabled, runtimeDeviceId]);
 
   return null;
 };
