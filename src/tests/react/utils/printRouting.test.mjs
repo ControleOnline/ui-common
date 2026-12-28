@@ -1,6 +1,9 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  backgroundPrintsAttachedPrinters,
+  foregroundManagedPrinters,
+  toBackgroundRuntimePrinter,
   PRINT_ROUTE_MISSING_DESTINATION,
   resolvePrintRoutingError,
   resolveSpoolDeviceIdsForRuntime,
@@ -110,5 +113,33 @@ describe('resolvePrintRoutingError', () => {
       resolvePrintRoutingError({selectedPrinter: {device: 'printer-a'}}),
       '',
     );
+  });
+});
+
+describe('Bluetooth/USB printers in the background service (app-community#2328)', () => {
+  const bt = {device: '66:32:0F:E0:D3:49', attached: true};
+  const ip = {device: 'abc', attached: false};
+  const isAttached = printer => printer.attached;
+
+  it('only an Android APK that exposes attachedPrinters prints them in background', () => {
+    assert.equal(backgroundPrintsAttachedPrinters({platform: 'android', module: {attachedPrinters: true}}), true);
+    assert.equal(backgroundPrintsAttachedPrinters({platform: 'android', module: {}}), false);
+    assert.equal(backgroundPrintsAttachedPrinters({platform: 'web', module: {attachedPrinters: true}}), false);
+  });
+
+  it('the screen skips the printers the service owns, and keeps them on older APKs', () => {
+    assert.deepEqual(foregroundManagedPrinters([bt, ip], {attachedSupported: true, isAttached}), [ip]);
+    assert.deepEqual(foregroundManagedPrinters([bt, ip], {attachedSupported: false, isAttached}), [bt, ip]);
+  });
+
+  it('registers Bluetooth printers with transport and address, TCP ones with host', () => {
+    const thermalTarget = {transport: 'bluetooth', address: '66:32:0F:E0:D3:49'};
+    assert.deepEqual(
+      toBackgroundRuntimePrinter({deviceId: '66:32:0F:E0:D3:49', thermalTarget, attachedSupported: true}),
+      {deviceId: '66:32:0F:E0:D3:49', host: '', port: '', transport: 'bluetooth', address: '66:32:0F:E0:D3:49'},
+    );
+    assert.equal(toBackgroundRuntimePrinter({deviceId: 'x', thermalTarget, attachedSupported: false}), null);
+    assert.deepEqual(toBackgroundRuntimePrinter({deviceId: 'abc', host: '10.0.0.5', port: '9100'}), {deviceId: 'abc', host: '10.0.0.5', port: '9100'});
+    assert.equal(toBackgroundRuntimePrinter({deviceId: 'abc', host: ''}), null);
   });
 });

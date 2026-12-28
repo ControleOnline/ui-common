@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef} from 'react';
-import {NativeModules} from 'react-native';
+import {NativeModules, Platform} from 'react-native';
 import {app_type} from '@appType';
 import { env as APP_ENV } from '@env';
 import {useStore} from '@store';
@@ -26,12 +26,16 @@ import {
   NETWORK_PRINTER_PORT_CONFIG_KEY,
   PDV_DEVICE_TYPE,
   getManagedPrinterDevices,
-  isDeviceAttachedPrinter,
   getPrinterHost,
+  resolveThermalPrinterTarget,
   normalizeDeviceType,
   normalizePrinterPort,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
-import {resolveSpoolDeviceIdsForRuntime} from '@controleonline/ui-common/src/react/utils/printRouting';
+import {
+  backgroundPrintsAttachedPrinters,
+  resolveSpoolDeviceIdsForRuntime,
+  toBackgroundRuntimePrinter,
+} from '@controleonline/ui-common/src/react/utils/printRouting';
 
 const backgroundRuntimeModule = NativeModules?.BackgroundRuntime;
 
@@ -105,27 +109,23 @@ const BackgroundRuntimeBridge = () => {
         companyId: currentCompanyId,
         managerDeviceId: runtimeDeviceId,
       })
-        // Bluetooth/USB printers are printed by the foreground PrintService (native module); the
-        // Android background service only speaks TCP (app-community#2164).
-        .filter(printer => !isDeviceAttachedPrinter(printer))
-        .map(printer => {
-          const host = safeTrim(getPrinterHost(printer));
-          const port = normalizePrinterPort(
-            printer?.configs?.[NETWORK_PRINTER_PORT_CONFIG_KEY] ||
-              DEFAULT_NETWORK_PRINTER_PORT,
-          );
-          const deviceId = normalizeDeviceId(printer?.device);
-
-          if (!host || !deviceId) {
-            return null;
-          }
-
-          return {
-            deviceId,
-            host,
-            port,
-          };
-        })
+        // Bluetooth/USB printers go to the background service too when this APK can print on them
+        // (app-community#2328): it prints with the app closed. Older builds keep them on the screen.
+        .map(printer =>
+          toBackgroundRuntimePrinter({
+            deviceId: normalizeDeviceId(printer?.device),
+            host: safeTrim(getPrinterHost(printer)),
+            port: normalizePrinterPort(
+              printer?.configs?.[NETWORK_PRINTER_PORT_CONFIG_KEY] ||
+                DEFAULT_NETWORK_PRINTER_PORT,
+            ),
+            thermalTarget: resolveThermalPrinterTarget(printer),
+            attachedSupported: backgroundPrintsAttachedPrinters({
+              platform: Platform.OS,
+              module: backgroundRuntimeModule,
+            }),
+          }),
+        )
         .filter(Boolean),
     [companyDeviceConfigs, currentCompanyId, runtimeDeviceId],
   );
