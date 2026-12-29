@@ -1,23 +1,23 @@
 import {normalizeText} from '@controleonline/ui-common/src/react/utils/socketRuntimePipeline';
 import {createMessageDeduper} from '@controleonline/ui-common/src/react/utils/realtimeFirebase';
+import {
+  compareRuntimePriority,
+  createLeaderRecordStore,
+  createLeaderTracker,
+  isHigherPriorityRuntime,
+} from '@controleonline/ui-common/src/react/utils/websocketLeaderStore';
+import {createSocketConnection} from '@controleonline/ui-common/src/react/utils/websocketSocketConnection';
+
+/*
+ * @agents One websocket per browser: the tabs elect a leader over BroadcastChannel + a
+ * localStorage lease, only the leader keeps the socket (websocketSocketConnection.js) and the
+ * Firebase inbox (realtimeFirebase.js) open, and it relays every payload to the other tabs.
+ * Leader bookkeeping lives in websocketLeaderStore.js. Covered by websocketSharedRuntime.test.mjs.
+ */
+
+export {compareRuntimePriority, isHigherPriorityRuntime};
 
 const DEFAULT_CHANNEL_NAME = 'controleonline:websocket-runtime';
-
-export const compareRuntimePriority = (left, right) => {
-  const leftStarted = Number(left?.startedAt || 0);
-  const rightStarted = Number(right?.startedAt || 0);
-
-  if (leftStarted !== rightStarted) {
-    return leftStarted - rightStarted;
-  }
-
-  return String(left?.instanceId || '').localeCompare(
-    String(right?.instanceId || ''),
-  );
-};
-
-export const isHigherPriorityRuntime = (candidate, current) =>
-  compareRuntimePriority(candidate, current) < 0;
 
 export const createWebsocketSharedRuntime = ({
   socketUrl = '',
@@ -42,92 +42,25 @@ export const createWebsocketSharedRuntime = ({
 } = {}) => {
   const startedAt = now();
   const instanceId = `${startedAt}-${Math.random().toString(36).slice(2, 10)}`;
+  const selfCandidate = {instanceId, startedAt};
 
   let channel = null;
-  let socket = null;
   let claimTimer = null;
   let heartbeatTimer = null;
   let monitorTimer = null;
-  let reconnectTimer = null;
-  let reconnectAttempt = 0;
   let manualClose = false;
   let destroyed = false;
-  let leaderDescriptor = null;
-  let socketGeneration = 0;
-  let identifyTimer = null;
   let socketStateSnapshot = pipeline?.getConnectionState?.() || null;
-  const leaderStorageKey = `${channelName}:leader`;
-  const storage =
-    typeof localStorage !== 'undefined' ? localStorage : null;
 
-  const readLeaderRecord = () => {
-    if (!storage) {
-      return null;
-    }
-
-    try {
-      const raw = storage.getItem(leaderStorageKey);
-      if (!raw) {
-        return null;
-      }
-
-      const parsed = JSON.parse(raw);
-      if (!parsed?.instanceId) {
-        return null;
-      }
-
-      return parsed;
-    } catch {
-      return null;
-    }
-  };
-
-  const writeLeaderRecord = record => {
-    if (!storage || !record?.instanceId) {
-      return;
-    }
-
-    try {
-      storage.setItem(leaderStorageKey, JSON.stringify(record));
-    } catch {
-      // localStorage may be unavailable in privacy modes.
-    }
-  };
-
-  const clearLeaderRecord = instanceIdToClear => {
-    if (!storage) {
-      return;
-    }
-
-    try {
-      const currentRecord = readLeaderRecord();
-      if (!currentRecord || currentRecord.instanceId === instanceIdToClear) {
-        storage.removeItem(leaderStorageKey);
-      }
-    } catch {
-      // noop
-    }
-  };
-
-  const buildLeaderRecord = (state = 'claiming', reason = '') => ({
+  const leaderStore = createLeaderRecordStore({
+    storageKey: `${channelName}:leader`,
     instanceId,
     startedAt,
-    state,
-    reason,
-    updatedAt: now(),
     leaseMs: leaderStaleMs + heartbeatMs,
-    deviceId: normalizeText(getDeviceId()),
+    now,
+    getDeviceId,
   });
-
-  const isActiveLeaderRecord = record => {
-    if (!record?.instanceId) {
-      return false;
-    }
-
-    const leaseMs = Number(record.leaseMs || 0) || leaderStaleMs + heartbeatMs;
-    const updatedAt = Number(record.updatedAt || 0);
-    return updatedAt > 0 && now() - updatedAt <= leaseMs;
-  };
+  const leader = createLeaderTracker({now});
 
   const clearTimer = timerId => {
     if (timerId) {
@@ -145,8 +78,17 @@ export const createWebsocketSharedRuntime = ({
     return null;
   };
 
-  const isCurrentSocket = (candidateSocket, generation) =>
-    socket === candidateSocket && socketGeneration === generation;
+  const isLeader = () => {
+    if (manualClose || destroyed) {
+      return false;
+    }
+
+    if (!channel) {
+      return true;
+    }
+
+    return leader.get()?.instanceId === instanceId;
+  };
 
   const broadcast = message => {
     if (channel) {
@@ -172,7 +114,7 @@ export const createWebsocketSharedRuntime = ({
       return;
     }
 
-    writeLeaderRecord(buildLeaderRecord('leader', 'heartbeat'));
+    leaderStore.write(leaderStore.build('leader', 'heartbeat'));
     broadcast({
       type: 'leader-heartbeat',
       instanceId,
@@ -181,86 +123,39 @@ export const createWebsocketSharedRuntime = ({
     });
   };
 
-  const rememberLeader = candidate => {
-    if (!candidate?.instanceId) {
-      return;
-    }
-
-    const nextDescriptor = {
-      instanceId: candidate.instanceId,
-      startedAt: Number(candidate.startedAt || 0),
-      lastSeenAt: Number(candidate.lastSeenAt || now()),
-    };
-
-    if (
-      !leaderDescriptor ||
-      nextDescriptor.instanceId === leaderDescriptor.instanceId ||
-      isHigherPriorityRuntime(nextDescriptor, leaderDescriptor)
-    ) {
-      leaderDescriptor = nextDescriptor;
-    } else {
-      leaderDescriptor = {
-        ...leaderDescriptor,
-        lastSeenAt: Math.max(leaderDescriptor.lastSeenAt || 0, now()),
-      };
-    }
-  };
-
-  const stopSocket = () => {
-    const activeSocket = socket;
-    socket = null;
-    socketGeneration += 1;
-
-    if (!activeSocket) {
-      return;
-    }
-
-    activeSocket.onopen = null;
-    activeSocket.onmessage = null;
-    activeSocket.onerror = null;
-    activeSocket.onclose = null;
-    activeSocket.close?.();
-  };
-
   const updateSocketState = state => {
     socketStateSnapshot = pipeline?.updateConnectionState?.(state) || state;
     return socketStateSnapshot;
   };
 
-  const clearReconnectTimer = () => {
-    reconnectTimer = clearTimer(reconnectTimer);
-    reconnectAttempt = 0;
-  };
+  // Full connection state; the last-event counters carry over unless the caller overrides them.
+  const fullSocketState = ({status, attempts, error = null, code = null, reason = ''}) => ({
+    connected: false,
+    identified: false,
+    status,
+    attempts,
+    updatedAt: new Date().toISOString(),
+    device: normalizeText(getDeviceId()) || null,
+    error,
+    code,
+    reason,
+    lastEventAt: socketStateSnapshot?.lastEventAt || null,
+    lastEventCount: socketStateSnapshot?.lastEventCount || 0,
+    lastStores: socketStateSnapshot?.lastStores || [],
+    lastCompanies: socketStateSnapshot?.lastCompanies || [],
+  });
 
-  const scheduleReconnect = () => {
-    if (manualClose || destroyed || !isLeader() || reconnectTimer) {
-      return;
-    }
-
-    reconnectAttempt = Math.min(reconnectAttempt + 1, 8);
-    updateSocketState({
-      connected: false,
-      identified: false,
-      status: 'reconnecting',
-      attempts: reconnectAttempt,
-      updatedAt: new Date().toISOString(),
-    });
-    broadcastState();
-
-    const delayMs = Math.min(
-      reconnectMaxMs,
-      reconnectBaseMs * (2 ** Math.min(reconnectAttempt, 4)),
+  const reportState = (fields, {partial = false} = {}) => {
+    updateSocketState(
+      partial
+        ? {connected: false, identified: false, ...fields, updatedAt: new Date().toISOString()}
+        : fullSocketState(fields),
     );
-
-    reconnectTimer = setTimeoutImpl(() => {
-      reconnectTimer = null;
-      if (!manualClose && !destroyed && isLeader()) {
-        openSocket();
-      }
-    }, delayMs);
+    broadcastState();
   };
 
   const deduper = createMessageDeduper({now});
+  let realtime = null;
 
   // Websocket and Firebase deliver the same messages here. Repeats are dropped only while Firebase
   // is listening, so a websocket-only runtime behaves as before.
@@ -283,7 +178,23 @@ export const createWebsocketSharedRuntime = ({
     return nextState;
   };
 
-  const realtime =
+  const connection = createSocketConnection({
+    socketUrl,
+    getDeviceId,
+    WebSocketImpl,
+    setTimeoutImpl,
+    clearTimeoutImpl,
+    reconnectBaseMs,
+    reconnectMaxMs,
+    connectTimeoutMs,
+    isLeader,
+    isDestroyed: () => destroyed,
+    isManualClose: () => manualClose,
+    onPayload: handlePayload,
+    reportState,
+  });
+
+  realtime =
     createRealtimeListener?.(rawPayload => {
       if (destroyed || manualClose || !isLeader()) {
         return false;
@@ -298,28 +209,17 @@ export const createWebsocketSharedRuntime = ({
       return;
     }
 
-    clearTimer(heartbeatTimer);
-    heartbeatTimer = null;
-    clearTimer(claimTimer);
-    claimTimer = null;
-    clearTimer(identifyTimer);
-    identifyTimer = null;
-    clearIntervalTimer(monitorTimer);
-    monitorTimer = null;
-    clearReconnectTimer();
+    heartbeatTimer = clearTimer(heartbeatTimer);
+    claimTimer = clearTimer(claimTimer);
+    connection.cancelIdentify();
+    monitorTimer = clearIntervalTimer(monitorTimer);
+    connection.cancelReconnect({resetAttempts: true});
     realtime?.stop();
-    stopSocket();
+    connection.stop();
 
+    // Not broadcast: the release message below tells the other tabs to take over.
     updateSocketState({
-      connected: false,
-      identified: false,
-      status: 'idle',
-      attempts: 0,
-      updatedAt: new Date().toISOString(),
-      device: normalizeText(getDeviceId()) || null,
-      error: null,
-      code: null,
-      reason,
+      ...fullSocketState({status: 'idle', attempts: 0, reason}),
       lastEventAt: null,
       lastEventCount: 0,
       lastStores: [],
@@ -335,8 +235,8 @@ export const createWebsocketSharedRuntime = ({
       });
     }
 
-    clearLeaderRecord(instanceId);
-    leaderDescriptor = null;
+    leaderStore.clear(instanceId);
+    leader.forget();
   };
 
   const becomeLeader = ({reason = 'claim'} = {}) => {
@@ -344,34 +244,13 @@ export const createWebsocketSharedRuntime = ({
       return;
     }
 
-    clearTimer(claimTimer);
-    claimTimer = null;
-    clearTimer(reconnectTimer);
-    reconnectTimer = null;
+    claimTimer = clearTimer(claimTimer);
+    connection.cancelReconnect();
 
-    rememberLeader({
-      instanceId,
-      startedAt,
-      lastSeenAt: now(),
-    });
+    leader.remember({...selfCandidate, lastSeenAt: now()});
 
-    updateSocketState({
-      connected: false,
-      identified: false,
-      status: 'connecting',
-      attempts: reconnectAttempt,
-      updatedAt: new Date().toISOString(),
-      device: normalizeText(getDeviceId()) || null,
-      error: null,
-      code: null,
-      reason,
-      lastEventAt: socketStateSnapshot?.lastEventAt || null,
-      lastEventCount: socketStateSnapshot?.lastEventCount || 0,
-      lastStores: socketStateSnapshot?.lastStores || [],
-      lastCompanies: socketStateSnapshot?.lastCompanies || [],
-    });
-    broadcastState();
-    writeLeaderRecord(buildLeaderRecord('leader', reason));
+    reportState({status: 'connecting', attempts: connection.attempts(), reason});
+    leaderStore.write(leaderStore.build('leader', reason));
 
     sendLeaderHeartbeat();
 
@@ -384,25 +263,18 @@ export const createWebsocketSharedRuntime = ({
       sendLeaderHeartbeat();
     }, heartbeatMs);
 
-    openSocket();
+    connection.open();
     realtime?.start();
   };
 
   const shouldLeadNow = () => {
-    if (!channel) {
+    const current = leader.get();
+
+    if (!channel || !current || current.instanceId === instanceId) {
       return true;
     }
 
-    if (!leaderDescriptor) {
-      return true;
-    }
-
-    if (leaderDescriptor.instanceId === instanceId) {
-      return true;
-    }
-
-    const elapsed = now() - Number(leaderDescriptor.lastSeenAt || 0);
-    return elapsed > leaderStaleMs;
+    return now() - Number(current.lastSeenAt || 0) > leaderStaleMs;
   };
 
   const requestLeadership = reason => {
@@ -415,26 +287,15 @@ export const createWebsocketSharedRuntime = ({
       return;
     }
 
-    const activeRecord = readLeaderRecord();
-    if (
-      activeRecord &&
-      isActiveLeaderRecord(activeRecord) &&
-      activeRecord.instanceId !== instanceId
-    ) {
+    const activeRecord = leaderStore.readActiveForeign();
+    if (activeRecord) {
       const activeCandidate = {
         instanceId: activeRecord.instanceId,
         startedAt: Number(activeRecord.startedAt || 0),
       };
-      const selfCandidate = {
-        instanceId,
-        startedAt,
-      };
 
       if (!isHigherPriorityRuntime(selfCandidate, activeCandidate)) {
-        rememberLeader({
-          ...activeCandidate,
-          lastSeenAt: Number(activeRecord.updatedAt || now()),
-        });
+        leader.rememberRecord(activeRecord);
         return;
       }
     }
@@ -444,9 +305,9 @@ export const createWebsocketSharedRuntime = ({
       return;
     }
 
-    const claimRecord = buildLeaderRecord('claiming', reason);
+    const claimRecord = leaderStore.build('claiming', reason);
 
-    writeLeaderRecord(claimRecord);
+    leaderStore.write(claimRecord);
     broadcast({
       type: 'leader-claim',
       ...claimRecord,
@@ -471,198 +332,32 @@ export const createWebsocketSharedRuntime = ({
     }, claimDelayMs);
   };
 
-  const handleSocketDisconnect = ({
-    code = null,
-    reason = '',
-    errorMessage = '',
-  } = {}) => {
-    if (destroyed || manualClose || !isLeader()) {
-      return;
-    }
-
-    stopSocket();
-
-    updateSocketState({
-      connected: false,
-      identified: false,
-      status: errorMessage ? 'error' : 'disconnected',
-      attempts: reconnectAttempt,
-      updatedAt: new Date().toISOString(),
-      device: normalizeText(getDeviceId()) || null,
-      error: errorMessage || reason || null,
-      code,
-      reason,
-      lastEventAt: socketStateSnapshot?.lastEventAt || null,
-      lastEventCount: socketStateSnapshot?.lastEventCount || 0,
-      lastStores: socketStateSnapshot?.lastStores || [],
-      lastCompanies: socketStateSnapshot?.lastCompanies || [],
-    });
-    broadcastState();
-
-    if (errorMessage) {
-      scheduleReconnect();
-    } else {
-      reconnectAttempt = 0;
-    }
-  };
-
-  const openSocket = () => {
-    if (
-      destroyed ||
-      manualClose ||
-      !isLeader() ||
-      !socketUrl ||
-      !normalizeText(getDeviceId()) ||
-      !WebSocketImpl
-    ) {
-      return;
-    }
+  const handleLeaderAnnouncement = message => {
+    const candidate = {
+      instanceId: message.instanceId,
+      startedAt: Number(message.startedAt || 0),
+    };
+    const bestKnownCandidate = leader.get() || selfCandidate;
 
     if (
-      socket?.readyState === WebSocketImpl.OPEN ||
-      socket?.readyState === WebSocketImpl.CONNECTING
+      message.instanceId === bestKnownCandidate.instanceId ||
+      isHigherPriorityRuntime(candidate, bestKnownCandidate)
     ) {
+      leader.remember(message);
+    }
+
+    if (!isHigherPriorityRuntime(candidate, selfCandidate)) {
       return;
     }
 
-    const generation = socketGeneration + 1;
-    socketGeneration = generation;
-    const nextSocket = new WebSocketImpl(socketUrl);
-    socket = nextSocket;
+    if (isLeader()) {
+      relinquishLeadership({reason: 'better leader detected'});
+      return;
+    }
 
-    // A socket can stay CONNECTING forever (seen in Chrome after the server closed the previous one):
-    // the leader then never reconnects and the screens only update with F5. Give up and retry.
-    setTimeoutImpl(() => {
-      if (
-        !destroyed &&
-        !manualClose &&
-        isCurrentSocket(nextSocket, generation) &&
-        nextSocket.readyState === WebSocketImpl.CONNECTING
-      ) {
-        stopSocket();
-        scheduleReconnect();
-      }
-    }, connectTimeoutMs);
-
-    nextSocket.onopen = () => {
-      if (!isCurrentSocket(nextSocket, generation)) {
-        return;
-      }
-
-      reconnectAttempt = 0;
-      updateSocketState({
-        connected: false,
-        identified: false,
-        status: 'open',
-        attempts: 0,
-        updatedAt: new Date().toISOString(),
-        device: normalizeText(getDeviceId()) || null,
-        error: null,
-        code: null,
-        reason: '',
-        lastEventAt: socketStateSnapshot?.lastEventAt || null,
-        lastEventCount: socketStateSnapshot?.lastEventCount || 0,
-        lastStores: socketStateSnapshot?.lastStores || [],
-        lastCompanies: socketStateSnapshot?.lastCompanies || [],
-      });
-      broadcastState();
-
-      clearTimer(identifyTimer);
-      identifyTimer = setTimeoutImpl(() => {
-        identifyTimer = null;
-
-        if (
-          destroyed ||
-          manualClose ||
-          !isCurrentSocket(nextSocket, generation) ||
-          nextSocket.readyState !== WebSocketImpl.OPEN
-        ) {
-          return;
-        }
-
-        nextSocket.send(
-          JSON.stringify({
-            command: 'identify',
-            device: normalizeText(getDeviceId()),
-          }),
-        );
-      }, 150);
-    };
-
-    nextSocket.onmessage = event => {
-      if (
-        destroyed ||
-        manualClose ||
-        !isCurrentSocket(nextSocket, generation)
-      ) {
-        return;
-      }
-
-      const rawPayload = event?.data;
-      if (rawPayload == null || rawPayload === '') {
-        return;
-      }
-
-      const nextState = handlePayload(rawPayload);
-
-      if (nextState?.status === 'error') {
-        handleSocketDisconnect({
-          errorMessage: nextState?.error || nextState?.reason || 'WebSocket error',
-        });
-      }
-    };
-
-    nextSocket.onerror = () => {
-      if (
-        destroyed ||
-        manualClose ||
-        !isCurrentSocket(nextSocket, generation)
-      ) {
-        return;
-      }
-
-      handleSocketDisconnect({
-        errorMessage: 'WebSocket error',
-      });
-    };
-
-    nextSocket.onclose = event => {
-      if (
-        destroyed ||
-        !isCurrentSocket(nextSocket, generation)
-      ) {
-        return;
-      }
-
-      const wasManualClose = manualClose;
-      stopSocket();
-
-      if (wasManualClose) {
-        updateSocketState({
-          connected: false,
-          identified: false,
-          status: 'closed',
-          attempts: reconnectAttempt,
-          updatedAt: new Date().toISOString(),
-          device: normalizeText(getDeviceId()) || null,
-          error: null,
-          code: event?.code ?? null,
-          reason: event?.reason || '',
-          lastEventAt: socketStateSnapshot?.lastEventAt || null,
-          lastEventCount: socketStateSnapshot?.lastEventCount || 0,
-          lastStores: socketStateSnapshot?.lastStores || [],
-          lastCompanies: socketStateSnapshot?.lastCompanies || [],
-        });
-        broadcastState();
-        return;
-      }
-
-      handleSocketDisconnect({
-        code: event?.code ?? null,
-        reason: event?.reason || '',
-      });
-      scheduleReconnect();
-    };
+    if (claimTimer) {
+      claimTimer = clearTimer(claimTimer);
+    }
   };
 
   const handleChannelMessage = event => {
@@ -679,45 +374,13 @@ export const createWebsocketSharedRuntime = ({
       message.type === 'leader-claim' ||
       message.type === 'leader-heartbeat'
     ) {
-      const candidate = {
-        instanceId: message.instanceId,
-        startedAt: Number(message.startedAt || 0),
-      };
-      const selfCandidate = {
-        instanceId,
-        startedAt,
-      };
-      const bestKnownCandidate = leaderDescriptor || selfCandidate;
-      const shouldRememberLeader =
-        message.instanceId === bestKnownCandidate.instanceId ||
-        isHigherPriorityRuntime(candidate, bestKnownCandidate);
-
-      if (shouldRememberLeader) {
-        rememberLeader(message);
-      }
-
-      if (
-        isLeader() &&
-        isHigherPriorityRuntime(candidate, selfCandidate)
-      ) {
-        relinquishLeadership({reason: 'better leader detected'});
-        return;
-      }
-
-      if (claimTimer && isHigherPriorityRuntime(candidate, selfCandidate)) {
-        clearTimer(claimTimer);
-        claimTimer = null;
-      }
-
+      handleLeaderAnnouncement(message);
       return;
     }
 
     if (message.type === 'leader-release') {
-      if (
-        leaderDescriptor?.instanceId &&
-        leaderDescriptor.instanceId === message.instanceId
-      ) {
-        leaderDescriptor = null;
+      if (leader.get()?.instanceId && leader.get().instanceId === message.instanceId) {
+        leader.forget();
       }
 
       if (!isLeader()) {
@@ -740,46 +403,24 @@ export const createWebsocketSharedRuntime = ({
   const startMonitor = () => {
     clearIntervalTimer(monitorTimer);
     monitorTimer = setInterval(() => {
-      if (destroyed || manualClose) {
+      if (destroyed || manualClose || isLeader()) {
         return;
       }
 
-      if (isLeader()) {
+      // A live lease of another tab wins over the in-memory view.
+      const activeRecord = leaderStore.readActiveForeign();
+      if (activeRecord) {
+        leader.rememberRecord(activeRecord);
         return;
       }
 
-      if (!leaderDescriptor) {
-        const activeRecord = readLeaderRecord();
-        if (
-          activeRecord &&
-          isActiveLeaderRecord(activeRecord) &&
-          activeRecord.instanceId !== instanceId
-        ) {
-          rememberLeader({
-            instanceId: activeRecord.instanceId,
-            startedAt: Number(activeRecord.startedAt || 0),
-            lastSeenAt: Number(activeRecord.updatedAt || now()),
-          });
-          return;
-        }
-
+      const current = leader.get();
+      if (!current) {
         requestLeadership('no-leader');
         return;
       }
 
-      const activeRecord = readLeaderRecord();
-      if (activeRecord && activeRecord.instanceId !== instanceId) {
-        if (isActiveLeaderRecord(activeRecord)) {
-          rememberLeader({
-            instanceId: activeRecord.instanceId,
-            startedAt: Number(activeRecord.startedAt || 0),
-            lastSeenAt: Number(activeRecord.updatedAt || now()),
-          });
-          return;
-        }
-      }
-
-      if (now() - Number(leaderDescriptor.lastSeenAt || 0) > leaderStaleMs) {
+      if (now() - Number(current.lastSeenAt || 0) > leaderStaleMs) {
         requestLeadership('leader-stale');
       }
     }, 1000);
@@ -808,16 +449,11 @@ export const createWebsocketSharedRuntime = ({
     manualClose = true;
     destroyed = true;
 
-    clearTimer(claimTimer);
-    claimTimer = null;
-    clearTimer(heartbeatTimer);
-    heartbeatTimer = null;
-    clearTimer(identifyTimer);
-    identifyTimer = null;
-    clearTimer(reconnectTimer);
-    reconnectTimer = null;
-    clearIntervalTimer(monitorTimer);
-    monitorTimer = null;
+    claimTimer = clearTimer(claimTimer);
+    heartbeatTimer = clearTimer(heartbeatTimer);
+    connection.cancelIdentify();
+    connection.cancelReconnect();
+    monitorTimer = clearIntervalTimer(monitorTimer);
 
     if (channel) {
       broadcast({
@@ -833,22 +469,10 @@ export const createWebsocketSharedRuntime = ({
     }
 
     realtime?.stop();
-    stopSocket();
-    clearLeaderRecord(instanceId);
+    connection.stop();
+    leaderStore.clear(instanceId);
     pipeline?.reset?.();
-    leaderDescriptor = null;
-  };
-
-  const isLeader = () => {
-    if (manualClose || destroyed) {
-      return false;
-    }
-
-    if (!channel) {
-      return true;
-    }
-
-    return leaderDescriptor?.instanceId === instanceId;
+    leader.forget();
   };
 
   const refreshFooter = () => {
@@ -859,9 +483,9 @@ export const createWebsocketSharedRuntime = ({
     becomeLeader,
     broadcastState,
     handleChannelMessage,
-    handleSocketDisconnect,
+    handleSocketDisconnect: connection.handleDisconnect,
     isLeader,
-    openSocket,
+    openSocket: connection.open,
     refreshFooter,
     relinquishLeadership,
     requestLeadership,
