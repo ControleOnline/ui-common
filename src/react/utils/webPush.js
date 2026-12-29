@@ -100,13 +100,15 @@ const requestWebPushToken = async () => {
   const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
   const {initializeApp, getApps} = await importFromUrl(`${base}/firebase-app.js`);
   const {getMessaging, getToken} = await importFromUrl(`${base}/firebase-messaging.js`);
-  const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_WEB_CONFIG);
+  // The realtime inbox (realtimeFirebase.js) keeps a named app of another project: pick the default one.
+  const app = getApps().find(entry => entry.name === '[DEFAULT]') || initializeApp(FIREBASE_WEB_CONFIG);
   return normalizeText(await getToken(getMessaging(app), {serviceWorkerRegistration: registration}));
 };
 
 module.exports = {
   FIREBASE_WEB_CONFIG,
   FIREBASE_SDK_VERSION,
+  importFromUrl,
   SERVICE_WORKER_URL,
   mergeWebPushToken,
   peopleIdOf,

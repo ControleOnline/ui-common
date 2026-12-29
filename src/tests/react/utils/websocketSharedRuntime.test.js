@@ -243,3 +243,64 @@ describe('websocketSharedRuntime', () => {
     ).toBe(true);
   });
 });
+
+describe('websocketSharedRuntime with the Firebase inbox', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(1000);
+    channelRegistry.clear();
+    FakeWebSocket.instances = [];
+    global.localStorage?.clear?.();
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  const start = active => {
+    const pipeline = buildPipeline();
+    const realtime = {start: jest.fn(), stop: jest.fn(), isActive: () => active};
+    let deliver = null;
+    const runtime = createWebsocketSharedRuntime({
+      socketUrl: 'wss://example.test/socket',
+      getDeviceId: () => 'device-1',
+      pipeline,
+      BroadcastChannelImpl: FakeBroadcastChannel,
+      WebSocketImpl: FakeWebSocket,
+      claimDelayMs: 20,
+      channelName: 'websocket-runtime-realtime-test',
+      createRealtimeListener: onPayload => {
+        deliver = onPayload;
+        return realtime;
+      },
+    });
+    runtime.start();
+    jest.advanceTimersByTime(20);
+    return {pipeline, realtime, runtime, deliver, socket: FakeWebSocket.instances[0]};
+  };
+
+  const message = JSON.stringify({store: 'orders', order: 1});
+
+  it('handles each message once, whichever source arrives first', () => {
+    const {pipeline, realtime, runtime, deliver, socket} = start(true);
+    expect(realtime.start).toHaveBeenCalledTimes(1);
+
+    expect(deliver(message)).toBe(true);
+    socket.onmessage({data: message});
+    expect(pipeline.processPayload).toHaveBeenCalledTimes(1);
+    expect(pipeline.processPayload).toHaveBeenCalledWith(message);
+
+    runtime.stop();
+    expect(realtime.stop).toHaveBeenCalled();
+    expect(deliver(message)).toBe(false);
+  });
+
+  it('keeps every websocket message while Firebase is off', () => {
+    const {pipeline, runtime, socket} = start(false);
+    socket.onmessage({data: message});
+    socket.onmessage({data: message});
+    expect(pipeline.processPayload).toHaveBeenCalledTimes(2);
+    runtime.stop();
+  });
+});

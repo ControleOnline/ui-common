@@ -3,6 +3,11 @@ import {useStore, getAllStores} from '@store';
 import {env} from '@env';
 import {createSocketRuntimePipeline} from '@controleonline/ui-common/src/react/utils/socketRuntimePipeline';
 import {createWebsocketSharedRuntime} from '@controleonline/ui-common/src/react/utils/websocketSharedRuntime';
+import {
+  createRealtimeFirebaseListener,
+  resolveFirebaseMessagingConfig,
+} from '@controleonline/ui-common/src/react/utils/realtimeFirebase';
+import {api} from '@controleonline/ui-common/src/api';
 
 export const WebsocketListener = () => {
   const deviceStore = useStore('device');
@@ -80,6 +85,14 @@ export const WebsocketListener = () => {
       socketUrl,
       getDeviceId: () => contextRef.current.deviceId,
       pipeline,
+      createRealtimeListener: onPayload =>
+        createRealtimeFirebaseListener({
+          config: resolveFirebaseMessagingConfig(env),
+          getDeviceId: () => contextRef.current.deviceId,
+          fetchSession: deviceId =>
+            api.fetch('realtime/firebase', {params: {device: deviceId}}),
+          onPayload,
+        }),
     });
 
     runtimeRef.current = runtime;
