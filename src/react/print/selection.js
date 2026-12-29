@@ -2,6 +2,7 @@ import {parseConfigsObject} from '@controleonline/ui-common/src/react/config/dev
 import {
   PDV_DEVICE_TYPE,
   findPrinterOptionByValue,
+  filterPrinterOptionsForGateway,
   getPrinterOptions,
   getPrinterOptionValue,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
@@ -240,12 +241,17 @@ export const resolvePrinterOptions = ({
   printers = [],
   companyDeviceConfigs = [],
   currentCompanyId = null,
+  gatewayModel = false,
+  currentDeviceId = '',
 }) =>
-  getPrinterOptions({
-    printers,
-    deviceConfigs: companyDeviceConfigs,
-    companyId: currentCompanyId,
-  });
+  filterPrinterOptionsForGateway(
+    getPrinterOptions({
+      printers,
+      deviceConfigs: companyDeviceConfigs,
+      companyId: currentCompanyId,
+    }),
+    {enabled: gatewayModel, currentDeviceId},
+  );
 
 export const resolveSelectedPrinter = ({
   currentDeviceConfig = null,
