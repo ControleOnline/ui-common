@@ -22,6 +22,7 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     bluetoothChunkDelay: 'Pausa entre pedaços (ms)',
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
     scanPicksAll: 'Um bip separa a quantidade toda',
+    allowRecheck: 'Permitir reconferir',
     cameraScanEnabled: 'Ler códigos com a câmera',
     whichCamera: 'Qual câmera',
     linkedDisplay: 'Display vinculado',
@@ -149,6 +150,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
       'Não foi possível cadastrar este aparelho na empresa. A impressora não foi salva.',
     labelPrintHint:
       'No display de conferência, mostra a impressão das etiquetas do Mercado Livre. Desligado, o display fica só com a conferência (TV com leitor).',
+    allowRecheckHelp:
+      'Na Separação, o botão Reconferir devolve um pedido separado ou embalado para "A separar".',
     scanPicksAllHelp:
       'Na Separação, bipar um produto marca como separado tudo o que falta dele, sem perguntar a quantidade.',
     labelsGoTo: 'As etiquetas vão para',
