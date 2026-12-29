@@ -16,6 +16,7 @@
  * - display-id, printer, display-auto-print-product, display-allow-printer-change
  * - display-size, display-side-break, print-mode
  * - display-label-print-enabled, display-picking-scan-picks-all
+ * - display-picking-allow-recheck
  * - print-network-port, print-network-columns, print-network-code-page
  * - camera-network-*, notification-sound-*, pos-order-visibility
  * - device-runtime-debug-info-enabled, device-runtime-footer-text

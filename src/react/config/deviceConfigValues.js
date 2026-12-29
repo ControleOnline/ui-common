@@ -23,6 +23,10 @@ export const DISPLAY_LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled';
 // of it, without asking the quantity. Off by default ('0').
 export const DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY =
   'display-picking-scan-picks-all';
+// Picking display "Permitir reconferir": sends a picked/packed order back to "A separar". On by
+// default ('1'); read by ui-ppc and enforced by POST /marketplace/picking/recheck.
+export const DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY =
+  'display-picking-allow-recheck';
 // Code-reading camera of the displays (ui-ppc#77, ui-common#342): 'off' | 'front' | 'back', on (front)
 // when the key is missing. Read by ui-ppc resolveDisplayCameraScan with the same rule.
 export const DISPLAY_CAMERA_SCAN_CONFIG_KEY = 'display-camera-scan';
@@ -129,6 +133,7 @@ export const DEFAULT_DEVICE_CONFIGS = {
   [DISPLAY_ALLOW_PRINTER_CHANGE_CONFIG_KEY]: '0',
   [DISPLAY_LABEL_PRINT_CONFIG_KEY]: '0',
   [DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY]: '0',
+  [DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY]: '1',
   [DISPLAY_SIZE_CONFIG_KEY]: String(DISPLAY_SIZE_DEFAULT),
   [DISPLAY_SIDE_BREAK_CONFIG_KEY]: '0',
   [POS_CHECK_ORDER_TYPE_CONFIG_KEY]: POS_CHECK_ORDER_TYPE_NONE,
