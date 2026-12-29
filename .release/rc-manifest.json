@@ -1,24 +1,24 @@
 {
-  "version": "1.2.210",
+  "version": "1.2.211",
   "rc": 1,
-  "branch": "rc/1.2.210-rc.1",
-  "baseMaster": "bf45a76fbdb97afa59ab782502aadd00895def40",
+  "branch": "rc/1.2.211-rc.1",
+  "baseMaster": "3c4d128ed67caf238b7da0c979c4247b65ce6f01",
   "tasks": [
-    385
+    383
   ],
   "coveredIssues": [
-    385
+    "ControleOnline/ui-common#383"
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "bf45a76fbdb97afa59ab782502aadd00895def40"
+    "ControleOnline/ui-common": "3c4d128ed67caf238b7da0c979c4247b65ce6f01"
   },
   "sources": {
-    "task-385": [
-      "08146d6 (PR #386)"
+    "pr-384": [
+      "94d9f74"
     ]
   },
-  "validation": "master 1.2.209 + PR #386: config de display 'Permitir reconferir' (display-picking-allow-recheck, padrão sim) no card Separação. Testes deviceDetailPrinting/copyDeviceConfigs ok. Pedido do Kim 29/12 15:13Z.",
+  "validation": "master 1.2.210 + cherry-pick -x de #384: ouvinte do Realtime Database (Firebase) ao lado do websocket; só liga quando a API responde enabled. Firebase ligado em todas as empresas na API 1.10.380. Aprovado pelo Luiz 29/12 15:28.",
   "force_deploy": true
 }
