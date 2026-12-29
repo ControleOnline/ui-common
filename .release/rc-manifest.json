@@ -1,14 +1,24 @@
 {
-  "version": "1.2.208",
+  "version": "1.2.209",
   "rc": 1,
-  "branch": "rc/1.2.208-rc.1",
-  "baseMaster": "d2180a6e944d3b24751131be7c7cbbc76103fc60",
-  "tasks": [371],
-  "coveredIssues": [371],
+  "branch": "rc/1.2.209-rc.1",
+  "baseMaster": "1f526ee9875e4de776b1e94dcb5f0623cdf2d682",
+  "tasks": [
+    376
+  ],
+  "coveredIssues": [
+    376
+  ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
-  "repositories": {"ControleOnline/ui-common": "d2180a6e944d3b24751131be7c7cbbc76103fc60"},
-  "sources": {"task-371": ["PR #372 (claim do spool antes de imprimir; 409 pula; 404 mantém o antigo)"]},
-  "validation": "master 1.2.207 + cherry-pick -x do PR #372; printSpoolUtils.test.mjs verde no CI. Urgente: etiqueta dupla (Kim, 28/12).",
+  "repositories": {
+    "ControleOnline/ui-common": "1f526ee9875e4de776b1e94dcb5f0623cdf2d682"
+  },
+  "sources": {
+    "task-376": [
+      "PR #377 (URL do webhook na tela do WhatsApp: env.WEBHOOK_BASE_URL, padrão webhook.controleonline.com)"
+    ]
+  },
+  "validation": "master 1.2.208 + cherry-pick -x -m 1 do PR #377. CI verde no PR.",
   "force_deploy": true
 }
