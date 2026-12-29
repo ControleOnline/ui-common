@@ -1,29 +1,14 @@
 {
-  "version": "1.2.207",
+  "version": "1.2.208",
   "rc": 1,
-  "branch": "rc/1.2.207-rc.1",
-  "baseMaster": "fb609337404672345c5c61e0714c82d73e52e246",
-  "tasks": [
-    355,
-    363
-  ],
-  "coveredIssues": [
-    355,
-    363
-  ],
+  "branch": "rc/1.2.208-rc.1",
+  "baseMaster": "d2180a6e944d3b24751131be7c7cbbc76103fc60",
+  "tasks": [371],
+  "coveredIssues": [371],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
-  "repositories": {
-    "ControleOnline/ui-common": "fb609337404672345c5c61e0714c82d73e52e246"
-  },
-  "sources": {
-    "task-355": [
-      "PR #356 (impressora Bluetooth/USB pelo serviço de background)"
-    ],
-    "task-363": [
-      "PR #364 (token Firebase no slot print)"
-    ]
-  },
-  "validation": "master 1.2.206 + #355 + #363. QA/Security aceitos: #355 (CON-1677/1678), #363 (CON-1681/1682). Testes verdes nos PRs.",
+  "repositories": {"ControleOnline/ui-common": "d2180a6e944d3b24751131be7c7cbbc76103fc60"},
+  "sources": {"task-371": ["PR #372 (claim do spool antes de imprimir; 409 pula; 404 mantém o antigo)"]},
+  "validation": "master 1.2.207 + cherry-pick -x do PR #372; printSpoolUtils.test.mjs verde no CI. Urgente: etiqueta dupla (Kim, 28/12).",
   "force_deploy": true
 }
