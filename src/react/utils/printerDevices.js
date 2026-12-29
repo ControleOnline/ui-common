@@ -180,6 +180,33 @@ export const buildNetworkPrinterMetadata = ({
   };
 };
 
+const GATEWAY_KEY = 'print-gateway-device';
+
+/**
+ * Gateway model (api-platform-integration#637): a device that is not the gateway of a printer never picks the
+ * printer directly, it picks gateways. With the model on, only printers with a gateway set stay in the list
+ * (each one is "gateway → printer", the job goes to the gateway) plus the printers the current device is
+ * itself the gateway of. Off (default): the list is untouched.
+ */
+export const filterPrinterOptionsForGateway = (
+  options = [],
+  {enabled = false, currentDeviceId = ''} = {},
+) => {
+  if (!enabled) {
+    return options;
+  }
+  const current = normalizeDeviceId(currentDeviceId);
+
+  return (Array.isArray(options) ? options : []).filter(option => {
+    const gateway = normalizeDeviceId(parseConfigsObject(option?.configs)[GATEWAY_KEY]);
+    if (!gateway) {
+      return normalizeDeviceId(option?.device) === current;
+    }
+
+    return true;
+  });
+};
+
 export const getPrinterOptions = ({
   printers = [],
   deviceConfigs = [],

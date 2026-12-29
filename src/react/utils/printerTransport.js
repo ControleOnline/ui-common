@@ -54,6 +54,27 @@ export const getPrinterWidthDots = printer =>
     ),
   );
 
+// Bluetooth send pacing of a printer (app-community#2382). Absent keys mean the app default, which is fast.
+export const PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY = 'print-bluetooth-chunk-bytes';
+export const PRINTER_BLUETOOTH_DELAY_CONFIG_KEY = 'print-bluetooth-chunk-delay-ms';
+export const DEFAULT_PRINTER_BLUETOOTH_CHUNK_BYTES = '1024';
+export const DEFAULT_PRINTER_BLUETOOTH_DELAY_MS = '4';
+
+const boundedInteger = (value, min, max, fallback) => {
+  const text = String(value ?? '').trim();
+  const number = Math.round(Number(text));
+  if (!text || !Number.isFinite(number)) {
+    return fallback;
+  }
+  return String(Math.min(max, Math.max(min, number)));
+};
+
+export const normalizePrinterBluetoothChunkBytes = value =>
+  boundedInteger(value, 64, 4096, DEFAULT_PRINTER_BLUETOOTH_CHUNK_BYTES);
+
+export const normalizePrinterBluetoothDelayMs = value =>
+  boundedInteger(value, 0, 200, DEFAULT_PRINTER_BLUETOOTH_DELAY_MS);
+
 /** Target the native module understands: Bluetooth MAC or USB `vendorId:productId`. */
 export const resolveThermalPrinterTarget = printer => {
   const transport = getPrinterTransport(printer);
@@ -62,13 +83,23 @@ export const resolveThermalPrinterTarget = printer => {
   }
 
   const address = getPrinterHost(printer);
-  return address
-    ? {
-        transport:
-          transport === PRINTER_TRANSPORT_USB ? 'usb' : 'bluetooth',
-        address,
-      }
-    : null;
+  if (!address) {
+    return null;
+  }
+  if (transport === PRINTER_TRANSPORT_USB) {
+    return {transport: 'usb', address};
+  }
+  const configs = parseConfigsObject(printer?.configs);
+  return {
+    transport: 'bluetooth',
+    address,
+    chunkBytes: Number(
+      normalizePrinterBluetoothChunkBytes(configs?.[PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY]),
+    ),
+    delayMs: Number(
+      normalizePrinterBluetoothDelayMs(configs?.[PRINTER_BLUETOOTH_DELAY_CONFIG_KEY]),
+    ),
+  };
 };
 
 /**

@@ -18,6 +18,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
     cameraAccess: 'Acesso da câmera',
   },
   label: {
+    bluetoothChunkBytes: 'Bytes por pedaço (Bluetooth)',
+    bluetoothChunkDelay: 'Pausa entre pedaços (ms)',
     showLabelPrintOptions: 'Mostrar opções de impressão de etiquetas',
     scanPicksAll: 'Um bip separa a quantidade toda',
     allowRecheck: 'Permitir reconferir',
@@ -111,6 +113,8 @@ export const DEVICE_CONFIG_TEXT_DEFAULTS = {
   message: {
     // Printer registration form (ui-common#285).
     searchFailed: 'Falha na busca.',
+    bluetoothPacingHelp:
+      'Padrão rápido: 1024 bytes e 4 ms. Se a etiqueta sair com caracteres soltos, diminua o pedaço (ex.: 512) ou aumente a pausa (ex.: 30).',
     noPairedPrinters:
       'Nenhuma impressora pareada. Pareie a impressora nas configurações de Bluetooth do Android e busque de novo.',
     noUsbPrinters:

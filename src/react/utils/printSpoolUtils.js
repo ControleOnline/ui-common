@@ -119,7 +119,8 @@ export const claimSpoolForPrint = async (api, spoolId, deviceId) => {
     return SPOOL_CLAIM_CLAIMED;
   } catch (error) {
     const status = Number(error?.status || error?.code || 0);
-    if (status === 409) return SPOOL_CLAIM_TAKEN;
+    // 403 = the printer names another device as its gateway (api-platform-common#206): not ours to print.
+    if (status === 409 || status === 403) return SPOOL_CLAIM_TAKEN;
     if (status === 404 || status === 405) return SPOOL_CLAIM_LEGACY;
     throw error;
   }
