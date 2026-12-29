@@ -37,7 +37,17 @@ describe('printers attached to a device (app-community#2164)', () => {
     expect(resolveThermalPrinterTarget(printer(PRINTER_TRANSPORT_BLUETOOTH))).toEqual({
       transport: 'bluetooth',
       address: 'AA:BB:CC:DD:EE:FF',
+      chunkBytes: 1024,
+      delayMs: 4,
     });
+    expect(
+      resolveThermalPrinterTarget(
+        printer(PRINTER_TRANSPORT_BLUETOOTH, {
+          'print-bluetooth-chunk-bytes': '512',
+          'print-bluetooth-chunk-delay-ms': '0',
+        }),
+      ),
+    ).toMatchObject({chunkBytes: 512, delayMs: 0});
     expect(
       resolveThermalPrinterTarget({...printer(PRINTER_TRANSPORT_USB), device: '1fc9:2016'}),
     ).toEqual({transport: 'usb', address: '1fc9:2016'});

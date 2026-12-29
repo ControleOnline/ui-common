@@ -36,6 +36,7 @@ import {
   resolveSpoolDeviceIdsForRuntime,
   toBackgroundRuntimePrinter,
 } from '@controleonline/ui-common/src/react/utils/printRouting';
+import {applyThermalPrinterPacing} from '@controleonline/ui-common/src/react/services/ThermalPrinterService';
 
 const backgroundRuntimeModule = NativeModules?.BackgroundRuntime;
 
@@ -129,6 +130,18 @@ const BackgroundRuntimeBridge = () => {
         .filter(Boolean),
     [companyDeviceConfigs, currentCompanyId, runtimeDeviceId],
   );
+
+  // Bluetooth pacing of the printers this device manages: stored natively so the background service
+  // (which gets no printer config for it) sends at the same pace (app-community#2382).
+  useEffect(() => {
+    getManagedPrinterDevices({
+      deviceConfigs: companyDeviceConfigs,
+      companyId: currentCompanyId,
+      managerDeviceId: runtimeDeviceId,
+    }).forEach(printer => {
+      applyThermalPrinterPacing(resolveThermalPrinterTarget(printer) || {}).catch(() => {});
+    });
+  }, [companyDeviceConfigs, currentCompanyId, runtimeDeviceId]);
 
   const spoolDeviceIds = useMemo(
     () =>
