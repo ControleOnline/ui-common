@@ -158,7 +158,8 @@ const activateDevicePush = async ({readPermission, requestPermission, register, 
   let saved = false;
   try {
     saved = !!(await register?.());
-  } catch {
+  } catch (error) {
+    console.error('Push: falha ao registrar o token deste aparelho', error?.message || error);
     saved = false;
   }
   return saved ? 'registered' : 'unregistered';
@@ -180,7 +181,8 @@ const registerPushNow = async () => {
   if (!registrar) return false;
   try {
     return !!(await registrar());
-  } catch {
+  } catch (error) {
+    console.error('Push: falha ao registrar o token deste aparelho', error?.message || error);
     return false;
   }
 };
