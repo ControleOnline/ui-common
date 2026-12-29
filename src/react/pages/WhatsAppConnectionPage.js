@@ -7,6 +7,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import useToastMessage from '@controleonline/ui-crm/src/react/hooks/useToastMessage';
 import { useStore } from '@store';
+import { env } from '@env';
 import { colors } from '@controleonline/../../src/styles/colors';
 import styles from './WhatsAppConnectionPage.styles';
 import {
@@ -38,6 +39,8 @@ const shadowStyle = Platform.select({
   web: { boxShadow: '0 10px 24px rgba(15,23,42,0.08)' },
 });
 
+
+const WEBHOOK_BASE_URL = String(env?.WEBHOOK_BASE_URL || 'https://webhook.controleonline.com').replace(/\/$/, '');
 
 const sanitizeDdi = value => extractDigits(value).slice(0, 3);
 const sanitizeDdd = value => extractDigits(value).slice(0, 2);
@@ -426,7 +429,7 @@ export default function WhatsAppConnectionPage() {
           />
           {providerMode === PROVIDER_OFFICIAL ? (
             <Text style={styles.helperText}>
-              Webhook no app Meta: https://api.controleonline.com/webhook/whatsapp-cloud (campo messages).
+              Webhook no app Meta: {WEBHOOK_BASE_URL}/webhook/whatsapp-cloud (campo messages).
             </Text>
           ) : null}
           <Text style={styles.helperText}>
