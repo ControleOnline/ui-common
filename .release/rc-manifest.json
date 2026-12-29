@@ -1,13 +1,14 @@
 {
-  "version": "1.2.214",
+  "version": "1.2.215",
   "rc": 1,
-  "branch": "rc/1.2.214-rc.1",
+  "branch": "rc/1.2.215-rc.1",
   "baseMaster": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0",
+  "baseStaging": "2e2726d9ce3f0cc130cb47e710e22ec6d7498e5c",
   "tasks": [
-    383
+    385
   ],
   "coveredIssues": [
-    "ControleOnline/ui-common#383"
+    "ControleOnline/ui-common#385"
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
@@ -15,11 +16,13 @@
     "ControleOnline/ui-common": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0"
   },
   "sources": {
-    "pr-391": [
-      "6d97b3798598f8767707f44cd54abf4a38e18488"
+    "pr-392": [
+      "3430667e17d58c7eb3f942832fa3236b16cddd79"
     ]
   },
-  "validation": "master 1.2.211 (RC 1.2.211-rc.1, #384 ja em master/staging) + cherry-pick -x de 6d97b379 (PR #391, correcao da recusa do QA): websocketSharedRuntime < 500 linhas e teste dual-receive no CI. Arquivos websocket*/realtime* blob-identicos ao merge d5e96d86 aceito por QA/Security/Design-UX. Versao 1.2.214 (1.2.212/1.2.213 ja publicadas do dev).",
+  "validation": "origin/staging 2e2726d (RC 1.2.214-rc.1 #383, preservado) + cherry-pick -x de 3430667 (PR #392, correcao da recusa do QA: texto de ajuda do Permitir reconferir abaixo do proprio switch). Recurso #385 ja em master/staging pela RC 1.2.210. DeviceLabelPrintSection.js blob-identico ao npm 1.2.213 aceito por QA/Security/Design-UX. Versao 1.2.215 (1.2.212-1.2.214 ja publicadas). App staging fixa 1.2.213 (dev-published, = 1.2.212 + so este fix).",
   "force_deploy": true,
-  "preservedTasks": []
+  "preservedTasks": [
+    383
+  ]
 }

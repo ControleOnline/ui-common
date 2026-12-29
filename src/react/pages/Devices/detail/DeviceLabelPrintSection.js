@@ -114,13 +114,14 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
           valueLabel: dt('option', scanPicksAll ? 'yes' : 'no'), disabled,
           onValueChange: value => save(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, value,
             dt('message', 'savePickingError'))})}
-        <Text style={[styles.deviceString, {color: brandColors.textSecondary}]}>
-          {dt('message', 'allowRecheckHelp')}
-        </Text>
         {renderSwitchRow({label: dt('label', 'allowRecheck'), value: allowRecheck,
           valueLabel: dt('option', allowRecheck ? 'yes' : 'no'), disabled,
           onValueChange: value => save(DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY, value,
             dt('message', 'savePickingError'))})}
+        {/* Help text sits under the switch it explains, like the rest of this screen. */}
+        <Text style={[styles.deviceString, {color: brandColors.textSecondary}]}>
+          {dt('message', 'allowRecheckHelp')}
+        </Text>
       </View>
     )}
     {isDisplayDevice && (
