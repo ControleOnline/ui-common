@@ -29,6 +29,9 @@ import {
   normalizeDeviceType,
   resolveSpoolId as resolveSpoolIdPure,
   fetchOpenSpoolsForDevices,
+  claimSpoolForPrint,
+  releaseSpoolClaim,
+  SPOOL_CLAIM_TAKEN,
   resolveRequestedTargetDeviceId,
   resolveRequestedTargetDeviceTypeValue,
 } from '@controleonline/ui-common/src/react/utils/printSpoolUtils';
@@ -303,17 +306,30 @@ const PrintService = () => {
         }
         return {spoolId, printed: false};
       }
-      const managedPrinterPrinted = await printManagedSpool(printJob, spoolData);
-
-      if (!managedPrinterPrinted) {
-        if (!canUseLocalCieloPrint) {
-          throw new Error(
-            global.t?.t('orders', 'message', 'localPrintUnavailable') ||
-              'Este equipamento nao pode imprimir localmente. Configure uma impressora de rede.',
-          );
+      // Server-side reservation: only one device prints a spool (api-platform-common#200).
+      if (spoolId) {
+        const claim = await claimSpoolForPrint(api, spoolId, storagedDevice?.id);
+        if (claim === SPOOL_CLAIM_TAKEN) {
+          if (removeFromQueue) removeSpoolFromQueue(spoolId);
+          return {spoolId, printed: false, claimedByOther: true};
         }
+      }
+      try {
+        const managedPrinterPrinted = await printManagedSpool(printJob, spoolData);
 
-        await printOnLocalCielo(spoolData.file.content);
+        if (!managedPrinterPrinted) {
+          if (!canUseLocalCieloPrint) {
+            throw new Error(
+              global.t?.t('orders', 'message', 'localPrintUnavailable') ||
+                'Este equipamento nao pode imprimir localmente. Configure uma impressora de rede.',
+            );
+          }
+
+          await printOnLocalCielo(spoolData.file.content);
+        }
+      } catch (printError) {
+        if (spoolId) await releaseSpoolClaim(api, spoolId, storagedDevice?.id);
+        throw printError;
       }
 
       if (spoolId) {
@@ -345,6 +361,7 @@ const PrintService = () => {
       rememberPendingSpoolAck,
       resolveSpoolId,
       scheduleAckRetry,
+      storagedDevice?.id,
     ],
   );
   const resolveRequestedTargetDevice = useCallback(
