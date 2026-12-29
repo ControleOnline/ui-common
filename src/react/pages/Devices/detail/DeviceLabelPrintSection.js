@@ -9,6 +9,7 @@ import {
   DISPLAY_CAMERA_SCAN_OFF,
   DISPLAY_LABEL_PRINT_CONFIG_KEY,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
+  DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY,
   isTruthyValue,
   parseConfigsObject,
   resolveDisplayCameraScanSetting,
@@ -25,6 +26,7 @@ import {deviceConfigText as dt} from '../../../utils/deviceConfigTexts';
  * that no longer exists warns too. On DISPLAY devices "Impressão de Preparo" in the warning is a link
  * that scrolls to that section and highlights it (onGoToPreparationPrinting, DeviceDetailScreen).
  * ui-ppc#115: on DISPLAY devices, "Um bip separa a quantidade toda" for the picking screen.
+ * On DISPLAY devices, "Permitir reconferir" (picking screen): on unless stored off.
  * ui-common#342: on DISPLAY devices, "Câmera de leitura": on by default (front), off, or the back camera.
  */
 export default function DeviceLabelPrintSection({configs, actionsRef, currentCompany,
@@ -50,6 +52,8 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
   const parsedConfigs = parseConfigsObject(configs);
   const enabled = isTruthyValue(parsedConfigs?.[DISPLAY_LABEL_PRINT_CONFIG_KEY]);
   const scanPicksAll = isTruthyValue(parsedConfigs?.[DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY]);
+  const allowRecheck = !['0', 'false', 'no', 'off'].includes(
+    String(parsedConfigs?.[DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY] ?? '').trim().toLowerCase());
   const cameraScan = resolveDisplayCameraScanSetting(parsedConfigs);
   const cameraOn = cameraScan !== DISPLAY_CAMERA_SCAN_OFF;
   const disabled = saving || !deviceString || !currentCompany?.id;
@@ -109,6 +113,13 @@ export default function DeviceLabelPrintSection({configs, actionsRef, currentCom
         {renderSwitchRow({label: dt('label', 'scanPicksAll'), value: scanPicksAll,
           valueLabel: dt('option', scanPicksAll ? 'yes' : 'no'), disabled,
           onValueChange: value => save(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, value,
+            dt('message', 'savePickingError'))})}
+        <Text style={[styles.deviceString, {color: brandColors.textSecondary}]}>
+          {dt('message', 'allowRecheckHelp')}
+        </Text>
+        {renderSwitchRow({label: dt('label', 'allowRecheck'), value: allowRecheck,
+          valueLabel: dt('option', allowRecheck ? 'yes' : 'no'), disabled,
+          onValueChange: value => save(DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY, value,
             dt('message', 'savePickingError'))})}
       </View>
     )}
