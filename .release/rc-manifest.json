@@ -1,8 +1,8 @@
 {
-  "version": "1.2.211",
+  "version": "1.2.214",
   "rc": 1,
-  "branch": "rc/1.2.211-rc.1",
-  "baseMaster": "3c4d128ed67caf238b7da0c979c4247b65ce6f01",
+  "branch": "rc/1.2.214-rc.1",
+  "baseMaster": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0",
   "tasks": [
     383
   ],
@@ -12,13 +12,14 @@
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "3c4d128ed67caf238b7da0c979c4247b65ce6f01"
+    "ControleOnline/ui-common": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0"
   },
   "sources": {
-    "pr-384": [
-      "94d9f74"
+    "pr-391": [
+      "6d97b3798598f8767707f44cd54abf4a38e18488"
     ]
   },
-  "validation": "master 1.2.210 + cherry-pick -x de #384: ouvinte do Realtime Database (Firebase) ao lado do websocket; só liga quando a API responde enabled. Firebase ligado em todas as empresas na API 1.10.380. Aprovado pelo Luiz 29/12 15:28.",
-  "force_deploy": true
+  "validation": "master 1.2.211 (RC 1.2.211-rc.1, #384 ja em master/staging) + cherry-pick -x de 6d97b379 (PR #391, correcao da recusa do QA): websocketSharedRuntime < 500 linhas e teste dual-receive no CI. Arquivos websocket*/realtime* blob-identicos ao merge d5e96d86 aceito por QA/Security/Design-UX. Versao 1.2.214 (1.2.212/1.2.213 ja publicadas do dev).",
+  "force_deploy": true,
+  "preservedTasks": []
 }
