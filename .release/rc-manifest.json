@@ -1,24 +1,24 @@
 {
-  "version": "1.2.209",
+  "version": "1.2.210",
   "rc": 1,
-  "branch": "rc/1.2.209-rc.1",
-  "baseMaster": "1f526ee9875e4de776b1e94dcb5f0623cdf2d682",
+  "branch": "rc/1.2.210-rc.1",
+  "baseMaster": "bf45a76fbdb97afa59ab782502aadd00895def40",
   "tasks": [
-    376
+    385
   ],
   "coveredIssues": [
-    376
+    385
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "1f526ee9875e4de776b1e94dcb5f0623cdf2d682"
+    "ControleOnline/ui-common": "bf45a76fbdb97afa59ab782502aadd00895def40"
   },
   "sources": {
-    "task-376": [
-      "PR #377 (URL do webhook na tela do WhatsApp: env.WEBHOOK_BASE_URL, padrão webhook.controleonline.com)"
+    "task-385": [
+      "08146d6 (PR #386)"
     ]
   },
-  "validation": "master 1.2.208 + cherry-pick -x -m 1 do PR #377. CI verde no PR.",
+  "validation": "master 1.2.209 + PR #386: config de display 'Permitir reconferir' (display-picking-allow-recheck, padrão sim) no card Separação. Testes deviceDetailPrinting/copyDeviceConfigs ok. Pedido do Kim 29/12 15:13Z.",
   "force_deploy": true
 }
