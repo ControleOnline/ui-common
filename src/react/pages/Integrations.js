@@ -148,7 +148,17 @@ export default function IntegrationsPage({navigation}) {
         params: {provider_id: providerId},
       });
 
-      setIntegrationItems(parseIntegrationCollection(response));
+      // Shopee and Amazon report their own status (one app of the platform, token per company).
+      const channelStatuses = await Promise.all(
+        ['shopee', 'amazon'].map(key =>
+          api
+            .fetch(`/integrations/${key}/status`, {method: 'POST', body: {provider_id: providerId}})
+            .then(item => ({key, connected: item?.connected}))
+            .catch(() => ({key, connected: false})),
+        ),
+      );
+
+      setIntegrationItems([...parseIntegrationCollection(response), ...channelStatuses]);
     } catch (error) {
       showError(formatApiError(error));
       setIntegrationItems([]);

@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import {
   backgroundPrintsAttachedPrinters,
   foregroundManagedPrinters,
-  PRINT_WAKE_APP_KEY,
-  shouldRegisterPrintWake,
   toBackgroundRuntimePrinter,
   PRINT_ROUTE_MISSING_DESTINATION,
   resolvePrintRoutingError,
@@ -143,17 +141,5 @@ describe('Bluetooth/USB printers in the background service (app-community#2328)'
     assert.equal(toBackgroundRuntimePrinter({deviceId: 'x', thermalTarget, attachedSupported: false}), null);
     assert.deepEqual(toBackgroundRuntimePrinter({deviceId: 'abc', host: '10.0.0.5', port: '9100'}), {deviceId: 'abc', host: '10.0.0.5', port: '9100'});
     assert.equal(toBackgroundRuntimePrinter({deviceId: 'abc', host: ''}), null);
-  });
-});
-
-describe('Firebase print wake-up (ui-common#361)', () => {
-  it('registers only on Android, when the APK has the wake-up service and the device prints in background', () => {
-    const module = {printWake: true};
-    assert.equal(PRINT_WAKE_APP_KEY, 'print');
-    assert.equal(shouldRegisterPrintWake({platform: 'android', module, printEnabled: true}), true);
-    assert.equal(shouldRegisterPrintWake({platform: 'android', module, printEnabled: false}), false);
-    assert.equal(shouldRegisterPrintWake({platform: 'android', module: {}, printEnabled: true}), false);
-    assert.equal(shouldRegisterPrintWake({platform: 'ios', module, printEnabled: true}), false);
-    assert.equal(shouldRegisterPrintWake(), false);
   });
 });

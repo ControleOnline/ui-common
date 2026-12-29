@@ -76,6 +76,18 @@ const prepareTarget = async target => {
   return normalized;
 };
 
+/**
+ * Stores the Bluetooth pacing of one printer in the app, where the screen and the background service
+ * read it. Older builds have no `setPacing` and keep their fixed pace.
+ */
+export const applyThermalPrinterPacing = async ({transport, address, chunkBytes, delayMs} = {}) => {
+  const nativeModule = getNativeModule();
+  if (!nativeModule?.setPacing || transport !== 'bluetooth' || !address) {
+    return false;
+  }
+  return nativeModule.setPacing(transport, address, chunkBytes ?? 0, delayMs ?? -1);
+};
+
 /** Sends an ESC/POS job (Buffer/Uint8Array) wrapped with reset, code page and cut. */
 export const printOnThermalPrinter = async ({
   transport,
@@ -84,6 +96,8 @@ export const printOnThermalPrinter = async ({
   codePage = 'cp850',
   feed = 3,
   cut = true,
+  chunkBytes,
+  delayMs,
 }) => {
   const nativeModule = requireModule();
   const target = await prepareTarget({transport, address});
@@ -91,6 +105,8 @@ export const printOnThermalPrinter = async ({
   if (!data.length) {
     throw new Error('Spool vazio para impressao.');
   }
+
+  await applyThermalPrinterPacing({...target, chunkBytes, delayMs});
 
   return nativeModule.write(
     target.transport,
