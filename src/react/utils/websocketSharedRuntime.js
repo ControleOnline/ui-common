@@ -1,4 +1,5 @@
 import {normalizeText} from '@controleonline/ui-common/src/react/utils/socketRuntimePipeline';
+import {createMessageDeduper} from '@controleonline/ui-common/src/react/utils/realtimeFirebase';
 
 const DEFAULT_CHANNEL_NAME = 'controleonline:websocket-runtime';
 
@@ -36,6 +37,8 @@ export const createWebsocketSharedRuntime = ({
   reconnectMaxMs = 12000,
   connectTimeoutMs = 10000,
   channelName = DEFAULT_CHANNEL_NAME,
+  // Second source of the same messages (realtimeFirebase.js); only the leader tab listens.
+  createRealtimeListener = null,
 } = {}) => {
   const startedAt = now();
   const instanceId = `${startedAt}-${Math.random().toString(36).slice(2, 10)}`;
@@ -257,6 +260,39 @@ export const createWebsocketSharedRuntime = ({
     }, delayMs);
   };
 
+  const deduper = createMessageDeduper({now});
+
+  // Websocket and Firebase deliver the same messages here. Repeats are dropped only while Firebase
+  // is listening, so a websocket-only runtime behaves as before.
+  const handlePayload = rawPayload => {
+    if (deduper.seen(rawPayload) && realtime?.isActive()) {
+      return null;
+    }
+
+    const nextState = pipeline?.processPayload?.(rawPayload);
+
+    if (channel) {
+      broadcast({
+        type: 'socket-payload',
+        payload: rawPayload,
+        instanceId,
+        startedAt,
+      });
+    }
+
+    return nextState;
+  };
+
+  const realtime =
+    createRealtimeListener?.(rawPayload => {
+      if (destroyed || manualClose || !isLeader()) {
+        return false;
+      }
+
+      handlePayload(rawPayload);
+      return true;
+    }) || null;
+
   const relinquishLeadership = ({reason = 'step-down', broadcastRelease = true} = {}) => {
     if (!isLeader()) {
       return;
@@ -271,6 +307,7 @@ export const createWebsocketSharedRuntime = ({
     clearIntervalTimer(monitorTimer);
     monitorTimer = null;
     clearReconnectTimer();
+    realtime?.stop();
     stopSocket();
 
     updateSocketState({
@@ -348,6 +385,7 @@ export const createWebsocketSharedRuntime = ({
     }, heartbeatMs);
 
     openSocket();
+    realtime?.start();
   };
 
   const shouldLeadNow = () => {
@@ -565,16 +603,7 @@ export const createWebsocketSharedRuntime = ({
         return;
       }
 
-      const nextState = pipeline?.processPayload?.(rawPayload);
-
-      if (channel) {
-        broadcast({
-          type: 'socket-payload',
-          payload: rawPayload,
-          instanceId,
-          startedAt,
-        });
-      }
+      const nextState = handlePayload(rawPayload);
 
       if (nextState?.status === 'error') {
         handleSocketDisconnect({
@@ -803,6 +832,7 @@ export const createWebsocketSharedRuntime = ({
       channel = null;
     }
 
+    realtime?.stop();
     stopSocket();
     clearLeaderRecord(instanceId);
     pipeline?.reset?.();
