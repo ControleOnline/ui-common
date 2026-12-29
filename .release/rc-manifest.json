@@ -1,24 +1,27 @@
 {
-  "version": "1.2.211",
+  "version": "1.2.200",
   "rc": 1,
-  "branch": "rc/1.2.211-rc.1",
-  "baseMaster": "3c4d128ed67caf238b7da0c979c4247b65ce6f01",
+  "branch": "rc/1.2.200-rc.1",
+  "baseMaster": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
+  "baseStaging": "b4bb64816fa49df4860942e3a0b4b915513f0534",
+  "sourceSnapshot": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
   "tasks": [
-    383
+    334
   ],
   "coveredIssues": [
-    "ControleOnline/ui-common#383"
+    334
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "3c4d128ed67caf238b7da0c979c4247b65ce6f01"
+    "ControleOnline/ui-common": "e8db4745ff261a48a1d8776134c0f7a99e7908f6"
   },
+  "policy": "Bloco 8 Jagun\u00e7os (ordem do Luiz 26/12 18:22): master atual + task #334 (cherry-pick do dev)",
+  "force_deploy": true,
   "sources": {
-    "pr-384": [
-      "94d9f74"
+    "task-334": [
+      "e0633ef (PR #336)"
     ]
   },
-  "validation": "master 1.2.210 + cherry-pick -x de #384: ouvinte do Realtime Database (Firebase) ao lado do websocket; só liga quando a API responde enabled. Firebase ligado em todas as empresas na API 1.10.380. Aprovado pelo Luiz 29/12 15:28.",
-  "force_deploy": true
+  "validation": "master 1.2.198 + cherry-pick -x do commit do PR #336 (npm test verde no PR #336). Versao 1.2.200 (dev publicou 1.2.199)."
 }

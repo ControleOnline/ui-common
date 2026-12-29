@@ -40,6 +40,26 @@ export const INTEGRATION_LIST = [
     icon: 'shopping-bag',
   },
   {
+    key: 'shopee',
+    label: 'Shopee',
+    route: 'MarketplaceIntegrationPage',
+    routeParams: {
+      providerKey: 'shopee',
+    },
+    accent: '#EE4D2D',
+    icon: 'shopping-bag',
+  },
+  {
+    key: 'amazon',
+    label: 'Amazon',
+    route: 'MarketplaceIntegrationPage',
+    routeParams: {
+      providerKey: 'amazon',
+    },
+    accent: '#FF9900',
+    icon: 'package',
+  },
+  {
     key: 'linkedin',
     label: 'LinkedIn',
     route: 'MarketplaceIntegrationPage',

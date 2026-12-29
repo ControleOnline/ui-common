@@ -4,6 +4,7 @@ import Food99IntegrationPage from '@controleonline/ui-common/src/react/pages/Foo
 import IFoodIntegrationPage from '@controleonline/ui-common/src/react/pages/IFoodIntegrationPage';
 import MercadoLivreIntegrationPage from '@controleonline/ui-common/src/react/pages/MercadoLivreIntegrationPage';
 import LinkedInIntegrationPage from '@controleonline/ui-common/src/react/pages/LinkedInIntegrationPage';
+import ChannelOAuthIntegrationPage from '@controleonline/ui-common/src/react/pages/ChannelOAuthIntegrationPage';
 
 const ROUTE_PROVIDER_MAP = {
   Food99IntegrationPage: '99food',
@@ -12,11 +13,15 @@ const ROUTE_PROVIDER_MAP = {
   LinkedInIntegrationPage: 'linkedin',
 };
 
+const CHANNEL_OAUTH_KEYS = ['shopee', 'amazon'];
+
 const PROVIDER_LABEL_MAP = {
   '99food': '99Food',
   ifood: 'iFood',
   mercadolivre: 'Mercado Livre',
   linkedin: 'LinkedIn',
+  shopee: 'Shopee',
+  amazon: 'Amazon',
 };
 
 const normalizeProviderKey = value =>
@@ -57,6 +62,10 @@ export default function MarketplaceIntegrationPage(props) {
 
   if (providerKey === 'mercadolivre') {
     return <MercadoLivreIntegrationPage {...props} />;
+  }
+
+  if (CHANNEL_OAUTH_KEYS.includes(providerKey)) {
+    return <ChannelOAuthIntegrationPage providerKey={providerKey} />;
   }
 
   if (providerKey === 'linkedin') {

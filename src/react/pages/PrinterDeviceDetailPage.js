@@ -70,6 +70,11 @@ import {
   NETWORK_PRINTER_MANAGER_DEVICE_CONFIG_KEY,
   NETWORK_PRINTER_PORT_CONFIG_KEY,
   NETWORK_PRINTER_TRANSPORT_CONFIG_KEY,
+  PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY,
+  PRINTER_TRANSPORT_BLUETOOTH,
+  PRINTER_BLUETOOTH_DELAY_CONFIG_KEY,
+  normalizePrinterBluetoothChunkBytes,
+  normalizePrinterBluetoothDelayMs,
   normalizePrinterColumns,
   normalizePrinterHost,
   normalizePrinterPort,
@@ -81,6 +86,7 @@ import {
 } from '@controleonline/ui-common/src/react/utils/paymentDevices';
 import NetworkPrinterPreviewModal from '../components/NetworkPrinterPreviewModal';
 import {getHostMissingMessage} from './printerForm/printerFormPayload';
+import BluetoothPacingFields from './printerForm/BluetoothPacingFields';
 import styles from './PrinterDeviceDetailPage.styles';
 
 const resolveErrorMessage = error =>
@@ -747,6 +753,12 @@ const PrinterDeviceDetailPage = () => {
         DEFAULT_NETWORK_PRINTER_CODE_PAGE,
     ),
   );
+  const [chunkBytes, setChunkBytes] = useState(
+    normalizePrinterBluetoothChunkBytes(initialParsedConfigs[PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY]),
+  );
+  const [chunkDelayMs, setChunkDelayMs] = useState(
+    normalizePrinterBluetoothDelayMs(initialParsedConfigs[PRINTER_BLUETOOTH_DELAY_CONFIG_KEY]),
+  );
   const [protocol, setProtocol] = useState(initialCameraConfigValues.protocol);
   const [streamPath, setStreamPath] = useState(
     initialCameraConfigValues.streamPath,
@@ -998,6 +1010,12 @@ const PrinterDeviceDetailPage = () => {
                 DEFAULT_NETWORK_PRINTER_CODE_PAGE,
             ),
           );
+          setChunkBytes(
+            normalizePrinterBluetoothChunkBytes(nextConfigs[PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY]),
+          );
+          setChunkDelayMs(
+            normalizePrinterBluetoothDelayMs(nextConfigs[PRINTER_BLUETOOTH_DELAY_CONFIG_KEY]),
+          );
           setProtocol(nextCameraConfigValues.protocol);
           setStreamPath(nextCameraConfigValues.streamPath);
           setUsername(nextCameraConfigValues.username);
@@ -1217,6 +1235,8 @@ const PrinterDeviceDetailPage = () => {
             String(transport || '').trim() || DEFAULT_NETWORK_PRINTER_TRANSPORT,
           [NETWORK_PRINTER_CODE_PAGE_CONFIG_KEY]:
             String(codePage || '').trim() || DEFAULT_NETWORK_PRINTER_CODE_PAGE,
+          [PRINTER_BLUETOOTH_CHUNK_CONFIG_KEY]: normalizePrinterBluetoothChunkBytes(chunkBytes),
+          [PRINTER_BLUETOOTH_DELAY_CONFIG_KEY]: normalizePrinterBluetoothDelayMs(chunkDelayMs),
         };
 
     setSavingConfig(true);
@@ -1263,6 +1283,8 @@ const PrinterDeviceDetailPage = () => {
       setSavingConfig(false);
     }
   }, [
+    chunkBytes,
+    chunkDelayMs,
     columns,
     codePage,
     currentCompany?.id,
@@ -1858,6 +1880,16 @@ const PrinterDeviceDetailPage = () => {
                   </Picker>
                 </View>
               </View>
+
+              {normalizePrinterTransport(transport) === PRINTER_TRANSPORT_BLUETOOTH ? (
+                <BluetoothPacingFields
+                  styles={styles}
+                  chunkBytes={chunkBytes}
+                  delayMs={chunkDelayMs}
+                  onChangeChunkBytes={setChunkBytes}
+                  onChangeDelayMs={setChunkDelayMs}
+                />
+              ) : null}
             </>
           )}
 
