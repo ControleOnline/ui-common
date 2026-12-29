@@ -1,6 +1,7 @@
 import {env as APP_ENV} from '@env';
 import {resolveSystemErrorMessage} from '@controleonline/ui-common/src/react/utils/systemErrorMessage';
 import {resolveApiEntryPoint} from '@controleonline/ui-common/src/utils/apiEntryPoint';
+import {ssoTenantOverride} from '@controleonline/ui-common/src/utils/ssoSession';
 
 const buildHttpError = (response, body) => {
   const message =
@@ -33,7 +34,8 @@ const readResponseBody = async (response, responseType) => {
 };
 
 export default function (resourceEndpoint, options = {}) {
-  const apiEntryPoint = resolveApiEntryPoint(APP_ENV.API_ENTRYPOINT);
+  // currentCompany in another tenant (SSO switch, app-community#2331): that tenant's API
+  const apiEntryPoint = resolveApiEntryPoint(ssoTenantOverride()?.apiBaseUrl || APP_ENV.API_ENTRYPOINT);
   const entryPoint =
     apiEntryPoint + (apiEntryPoint.endsWith("/") ? "" : "/");
 
