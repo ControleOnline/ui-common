@@ -242,6 +242,14 @@ describe('picking: "Permitir reconferir"', () => {
     assert.equal(deviceConfigText('label', 'allowRecheck'), 'Permitir reconferir');
     assert.ok(deviceConfigText('message', 'allowRecheckHelp').length <= 255);
   });
+
+  it('help text sits under its own switch, not under "Um bip separa" (QA ui-common#385)', () => {
+    const section = readFileSync(new URL('../../../react/pages/Devices/detail/DeviceLabelPrintSection.js', import.meta.url), 'utf8');
+    const scanPicksAll = section.indexOf("dt('label', 'scanPicksAll'), value");
+    const allowRecheck = section.indexOf("dt('label', 'allowRecheck'), value");
+    const help = section.indexOf("dt('message', 'allowRecheckHelp')");
+    assert.ok(scanPicksAll > -1 && allowRecheck > scanPicksAll && help > allowRecheck);
+  });
 });
 
 describe('device texts go through the translator (ui-ppc#116)', () => {
