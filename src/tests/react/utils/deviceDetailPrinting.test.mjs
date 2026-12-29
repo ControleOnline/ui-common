@@ -27,6 +27,7 @@ import {readFileSync} from 'node:fs';
 import {
   DEFAULT_DEVICE_CONFIGS,
   DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY,
+  DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY,
 } from '../../../react/config/deviceConfigValues.js';
 import {
   DEVICE_CONFIG_TEXT_DEFAULTS,
@@ -231,6 +232,15 @@ describe('picking: one scan picks everything (ui-ppc#115)', () => {
   it('key exists and is off by default', () => {
     assert.equal(DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY, 'display-picking-scan-picks-all');
     assert.equal(DEFAULT_DEVICE_CONFIGS[DISPLAY_PICKING_SCAN_PICKS_ALL_CONFIG_KEY], '0');
+  });
+});
+
+describe('picking: "Permitir reconferir"', () => {
+  it('key exists and is on by default', () => {
+    assert.equal(DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY, 'display-picking-allow-recheck');
+    assert.equal(DEFAULT_DEVICE_CONFIGS[DISPLAY_PICKING_ALLOW_RECHECK_CONFIG_KEY], '1');
+    assert.equal(deviceConfigText('label', 'allowRecheck'), 'Permitir reconferir');
+    assert.ok(deviceConfigText('message', 'allowRecheckHelp').length <= 255);
   });
 });
 
