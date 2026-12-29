@@ -44,6 +44,7 @@ import {colors} from '@controleonline/ui-layout/src/styles/colors';
 import styles, {notificationColors} from './NotificationsPage.styles';
 import PwaAppSettingsSection from '@controleonline/ui-common/src/react/components/PwaAppSettingsSection';
 import DevicePushSection from '@controleonline/ui-common/src/react/components/DevicePushSection';
+import CompanyOrderPushSection from '@controleonline/ui-common/src/react/components/CompanyOrderPushSection';
 
 export default function NotificationsPage({navigation}) {
   const authStore = useStore('auth');
@@ -248,6 +249,8 @@ export default function NotificationsPage({navigation}) {
             </TouchableOpacity>
           )}
         </DevicePushSection>
+
+        {canConfigureOrderAlerts && <CompanyOrderPushSection styles={styles} />}
 
         {NOTIFICATION_TYPES.map(type => {
           const typePreferences = preferences[type.key];
