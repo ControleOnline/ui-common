@@ -7,6 +7,7 @@ import {
   createWebsocketSharedRuntime,
   isHigherPriorityRuntime,
 } from '../../../react/utils/websocketSharedRuntime.js';
+import {createSocketRuntimePipeline} from '../../../react/utils/socketRuntimePipeline.js';
 
 const spy = (impl = () => undefined) => {
   const fn = (...args) => {
@@ -250,6 +251,171 @@ describe('websocketSharedRuntime with the Firebase inbox', () => {
     socket.onmessage({data: message});
     socket.onmessage({data: message});
     assert.equal(pipeline.processPayload.calls.length, 2);
+    runtime.stop();
+  });
+});
+
+// WebSocket shutdown: Firebase must run (and report online) with no socket configured.
+describe('websocketSharedRuntime in Firebase-only mode', () => {
+  beforeEach(setup);
+  afterEach(teardown);
+
+  const startFirebaseOnly = ({channel = true} = {}) => {
+    const summaries = [];
+    const pipeline = createSocketRuntimePipeline({
+      getDeviceId: () => 'device-1',
+      getCurrentCompanyId: () => 'company-1',
+      websocketActions: {setSummary: summary => summaries.push(summary)},
+    });
+    const realtime = {start: spy(), stop: spy(), isActive: () => true};
+    const hooks = {};
+    const runtime = createWebsocketSharedRuntime({
+      ...baseOptions,
+      socketUrl: '',
+      BroadcastChannelImpl: channel ? FakeBroadcastChannel : null,
+      heartbeatMs: 2000,
+      leaderStaleMs: 6000,
+      channelName: 'websocket-runtime-firebase-only',
+      pipeline,
+      createRealtimeListener: (onPayload, {onStateChange} = {}) => {
+        hooks.deliver = onPayload;
+        hooks.onStateChange = onStateChange;
+        return realtime;
+      },
+    });
+    runtime.start();
+    mock.timers.tick(20);
+    return {pipeline, realtime, runtime, hooks, summaries};
+  };
+
+  for (const channel of [true, false]) {
+    it(`starts Firebase without a socket (${channel ? 'shared tabs' : 'single tab'})`, () => {
+      const {pipeline, realtime, runtime, hooks} = startFirebaseOnly({channel});
+
+      assert.equal(runtime.isLeader(), true);
+      assert.equal(realtime.start.calls.length, 1);
+      assert.equal(FakeWebSocket.instances.length, 0);
+      assert.equal(pipeline.getConnectionState().connected, false);
+      assert.notEqual(pipeline.getConnectionState().status, 'connecting');
+
+      hooks.onStateChange(true);
+      const online = pipeline.getConnectionState();
+      assert.equal(online.connected, true);
+      assert.equal(online.firebaseConnected, true);
+      assert.equal(online.socketConnected, false);
+      assert.equal(online.transport, 'firebase');
+
+      // Nothing tries to reach a socket afterwards.
+      mock.timers.tick(60000);
+      assert.equal(FakeWebSocket.instances.length, 0);
+
+      hooks.onStateChange(false);
+      assert.equal(pipeline.getConnectionState().connected, false);
+      assert.equal(pipeline.getConnectionState().transport, 'none');
+      runtime.stop();
+    });
+  }
+
+  it('dispatches Firebase events to the stores and keeps the Firebase state', async () => {
+    const delivered = [];
+    const summaries = [];
+    const pipeline = createSocketRuntimePipeline({
+      getDeviceId: () => 'device-1',
+      getStoreByName: name =>
+        name === 'orders'
+          ? {getters: {messages: []}, actions: {setMessages: messages => delivered.push(...messages)}}
+          : null,
+      websocketActions: {setSummary: summary => summaries.push(summary)},
+    });
+    const hooks = {};
+    const runtime = createWebsocketSharedRuntime({
+      ...baseOptions,
+      socketUrl: '',
+      BroadcastChannelImpl: null,
+      pipeline,
+      createRealtimeListener: (onPayload, {onStateChange} = {}) => {
+        hooks.deliver = onPayload;
+        hooks.onStateChange = onStateChange;
+        return {start: spy(), stop: spy(), isActive: () => true};
+      },
+    });
+    runtime.start();
+    hooks.onStateChange(true);
+
+    assert.equal(hooks.deliver(JSON.stringify({store: 'orders', order: 7})), true);
+    await Promise.resolve();
+    assert.deepEqual(delivered.map(message => message.order), [7]);
+    const last = summaries.at(-1);
+    assert.equal(last.connected, true);
+    assert.equal(last.socketConnected, false);
+    assert.equal(last.lastEventCount, 1);
+
+    runtime.stop();
+    assert.equal(pipeline.getConnectionState().connected, false);
+    assert.equal(pipeline.getConnectionState().firebaseConnected, false);
+  });
+
+  it('shares the Firebase state with follower tabs', () => {
+    const leaderPipeline = createSocketRuntimePipeline({getDeviceId: () => 'device-1'});
+    const followerPipeline = createSocketRuntimePipeline({getDeviceId: () => 'device-1'});
+    const hooks = {};
+    const options = {
+      ...baseOptions,
+      socketUrl: '',
+      channelName: 'websocket-runtime-firebase-follower',
+      heartbeatMs: 2000,
+      leaderStaleMs: 6000,
+    };
+    const leader = createWebsocketSharedRuntime({
+      ...options,
+      pipeline: leaderPipeline,
+      createRealtimeListener: (onPayload, {onStateChange} = {}) => {
+        hooks.onStateChange = onStateChange;
+        return {start: spy(), stop: spy(), isActive: () => true};
+      },
+    });
+    leader.start();
+    mock.timers.tick(25);
+    hooks.onStateChange(true);
+
+    // A tab opened later learns the state when it claims.
+    const follower = createWebsocketSharedRuntime({
+      ...options,
+      pipeline: followerPipeline,
+      createRealtimeListener: () => ({start: spy(), stop: spy(), isActive: () => false}),
+    });
+    follower.start();
+    mock.timers.tick(25);
+
+    assert.equal(follower.isLeader(), false);
+    assert.equal(followerPipeline.getConnectionState().connected, true);
+    assert.equal(followerPipeline.getConnectionState().transport, 'firebase');
+
+    leader.stop();
+    follower.stop();
+  });
+
+  it('with a socket configured, Firebase keeps the summary online when the socket drops', () => {
+    const pipeline = createSocketRuntimePipeline({getDeviceId: () => 'device-1'});
+    const hooks = {};
+    const runtime = createWebsocketSharedRuntime({
+      ...baseOptions,
+      BroadcastChannelImpl: null,
+      pipeline,
+      createRealtimeListener: (onPayload, {onStateChange} = {}) => {
+        hooks.onStateChange = onStateChange;
+        return {start: spy(), stop: spy(), isActive: () => true};
+      },
+    });
+    runtime.start();
+    hooks.onStateChange(true);
+    FakeWebSocket.instances[0].onerror();
+
+    const state = pipeline.getConnectionState();
+    assert.equal(state.status, 'reconnecting');
+    assert.equal(state.socketConnected, false);
+    assert.equal(state.connected, true);
+    assert.equal(state.transport, 'firebase');
     runtime.stop();
   });
 });

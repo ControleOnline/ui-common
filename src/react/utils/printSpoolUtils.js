@@ -3,7 +3,11 @@
  * Kept small so PrintService stays under the 500-line absolute limit.
  */
 
-export const SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED = 10000;
+// Print commands arrive over realtime (Firebase inbox and/or websocket). Polling is never the
+// primary path: only a slow safety recheck runs, online or offline (websocket shutdown).
+export const PRINT_SPOOL_SAFETY_RECHECK_MS = 5 * 60 * 1000;
+/** @deprecated kept for old imports; same slow safety recheck, no 10 s polling. */
+export const SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED = PRINT_SPOOL_SAFETY_RECHECK_MS;
 export const SOCKET_PRINT_POLL_DELAY_CONNECTED = 60000;
 export const SPOOL_ACK_RETRY_DELAY_MS = 10000;
 
