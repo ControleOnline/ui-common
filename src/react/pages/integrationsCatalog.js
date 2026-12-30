@@ -1,4 +1,5 @@
 import {getOrderChannelLogo} from '@assets/ppc/channels';
+import {SUPPLIER_INTEGRATION_LIST} from './supplierIntegrations';
 
 const buildLogo = app => {
   try {
@@ -233,6 +234,8 @@ export const INTEGRATION_LIST = [
     accent: '#1DB954',
     icon: 'music',
   },
+  // Price sources of a supplier (ui-providers#14): only listed with category=supplier.
+  ...SUPPLIER_INTEGRATION_LIST,
 ];
 
 export const INTEGRATION_CONFIGS = {
