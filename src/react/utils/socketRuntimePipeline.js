@@ -1,9 +1,16 @@
 /*
  * Regra transversal dos displays de pedidos
  * - `orders`, `tv` e `products` precisam refletir novos pedidos em tempo real.
- * - O websocket compartilhado e a fonte canonica: ele distribui as mensagens
- *   para os stores e alimenta o fluxo de alerta operacional.
+ * - O runtime compartilhado (websocket e/ou inbox Firebase) e a fonte canonica:
+ *   ele distribui as mensagens para os stores e alimenta o fluxo de alerta operacional.
  * - Nao criar websocket paralelo, refresh manual ou audio fora desse contrato.
+ *
+ * Summary (store `websocket`, getter `summary`):
+ * - `socketConnected`: websocket aberto; `firebaseConnected`: inbox Firebase assinado e conectado.
+ * - `connected`: realtime online por qualquer um dos dois (o que as telas usam para Online/Offline).
+ * - `transport`: 'socket+firebase' | 'socket' | 'firebase' | 'none'.
+ * Quem chama updateConnectionState passa `connected` = estado do websocket; o estado do Firebase
+ * e mantido aqui (setFirebaseConnected) e so muda quando `firebaseConnected` vem explicito.
  */
 
 const normalizeText = value => String(value ?? '').trim();
@@ -71,8 +78,12 @@ const createSocketRuntimePipeline = ({
 } = {}) => {
   let pendingMessages = {};
   let flushMessagesPromise = null;
+  let firebaseConnected = false;
   let currentState = {
     connected: false,
+    socketConnected: false,
+    firebaseConnected: false,
+    transport: 'none',
     identified: false,
     status: 'idle',
     attempts: 0,
@@ -95,17 +106,19 @@ const createSocketRuntimePipeline = ({
       return;
     }
 
-    const socketConnected = Boolean(state?.connected);
+    const socketConnected = Boolean(state?.socketConnected ?? state?.connected);
     const socketIdentified = Boolean(state?.identified);
+    const firebaseOn = Boolean(state?.firebaseConnected);
     const normalizedStatus = normalizeText(state?.status).toLowerCase();
-    const stateLabel = socketConnected
+    const socketLabel = socketConnected
       ? socketIdentified
         ? 'socket:on'
         : 'socket:open'
       : `socket:${normalizedStatus || 'off'}`;
+    const stateLabel = `${socketLabel} firebase:${firebaseOn ? 'on' : 'off'}`;
 
     const indicatorTone =
-      socketConnected && socketIdentified
+      firebaseOn || (socketConnected && socketIdentified)
         ? 'success'
         : (socketConnected ||
             ['connecting', 'identifying', 'open', 'reconnecting'].includes(
@@ -186,6 +199,22 @@ const createSocketRuntimePipeline = ({
     nextState.lastCompanies = Array.isArray(nextState.lastCompanies)
       ? nextState.lastCompanies.filter(Boolean)
       : [];
+
+    if (typeof state?.firebaseConnected === 'boolean') {
+      firebaseConnected = state.firebaseConnected;
+    }
+    const socketConnected = Boolean(nextState.connected);
+    nextState.socketConnected = socketConnected;
+    nextState.firebaseConnected = firebaseConnected;
+    nextState.connected = socketConnected || firebaseConnected;
+    nextState.transport =
+      socketConnected && firebaseConnected
+        ? 'socket+firebase'
+        : socketConnected
+          ? 'socket'
+          : firebaseConnected
+            ? 'firebase'
+            : 'none';
 
     currentState = nextState;
 
@@ -282,7 +311,10 @@ const createSocketRuntimePipeline = ({
 
     if (payload.type === 'socket-state') {
       return updateConnectionState({
-        connected: Boolean(payload.connected),
+        connected: Boolean(payload.socketConnected ?? payload.connected),
+        ...(typeof payload.firebaseConnected === 'boolean'
+          ? {firebaseConnected: payload.firebaseConnected}
+          : {}),
         identified: Boolean(payload.identified),
         status: normalizeText(payload.status) || 'connected',
         attempts: Number(payload.attempts || 0),
@@ -386,9 +418,11 @@ const createSocketRuntimePipeline = ({
 
     if (deliveredMessages > 0) {
       return updateConnectionState({
-        connected: true,
-        identified: true,
-        status: 'connected',
+        connected: currentState.socketConnected || !firebaseConnected,
+        identified: currentState.identified || !firebaseConnected,
+        status: firebaseConnected && !currentState.socketConnected
+          ? currentState.status
+          : 'connected',
         attempts: 0,
         updatedAt: new Date().toISOString(),
         device: normalizeText(getDeviceId()) || currentState.device || null,
@@ -414,10 +448,20 @@ const createSocketRuntimePipeline = ({
     return currentState;
   };
 
+  /** Firebase inbox state; keeps the websocket fields as they are. */
+  const setFirebaseConnected = connected =>
+    updateConnectionState({
+      ...currentState,
+      connected: currentState.socketConnected,
+      firebaseConnected: Boolean(connected),
+      updatedAt: new Date().toISOString(),
+    });
+
   const reset = () => {
     pendingMessages = {};
     flushMessagesPromise = null;
     return updateConnectionState({
+      firebaseConnected: false,
       connected: false,
       identified: false,
       status: normalizeText(getDeviceId()) ? 'closed' : 'idle',
@@ -446,6 +490,7 @@ const createSocketRuntimePipeline = ({
     publishSocketFooterEntry,
     refreshFooter,
     reset,
+    setFirebaseConnected,
     truncateText,
     updateConnectionState,
   };
