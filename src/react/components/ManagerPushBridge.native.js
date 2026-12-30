@@ -264,8 +264,22 @@ const ManagerPushBridge = ({device, setDevice}) => {
         return false;
       }
 
-      const devicePushToken = await Notifications.getDevicePushTokenAsync();
+      let devicePushToken = null;
+      try {
+        devicePushToken = await Notifications.getDevicePushTokenAsync();
+      } catch (error) {
+        // A build without google-services.json for this package has no FCM: the token can't be
+        // read and nothing reaches PUT /notifications/push-token (app-community#2420, ui-common#399).
+        console.error(
+          'Push do Gestor: não foi possível obter o token FCM (google-services.json do pacote ausente no build?)',
+          error?.message || error,
+        );
+        return false;
+      }
       const nextToken = normalizeText(devicePushToken?.data);
+      if (!nextToken) {
+        console.error('Push do Gestor: token FCM vazio, nada a registrar');
+      }
       const saved = await applyManagerPushToken(nextToken, {
         persistImmediately: true,
       });
