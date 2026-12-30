@@ -35,6 +35,7 @@ export const runGetnetCheckoutPayment = async ({
   order = null,
   payment = null,
   total = 0,
+  split = null,
 }) => {
   const resolvedTotal = Number(total || 0);
 
@@ -49,12 +50,19 @@ export const runGetnetCheckoutPayment = async ({
       .pop() ||
     '';
 
-  const callerId = `getnet-${orderId || 'order'}-${Date.now()}`;
+  const callerId = split == null
+    ? `getnet-${orderId || 'order'}-${Date.now()}`
+    : `getnet-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   const paymentType = resolveGetnetPaymentType(payment);
   const resolvedInstallments =
     Number(installments || payment?.installments || 1) || 1;
 
+  if (split != null && !/^(credit|cr[eé]dito|debit|d[eé]bito)$/i.test(String(payment?.paymentCode).trim())) {
+    throw new Error('Código de pagamento incompatível com split Getnet.');
+  }
+
   const response = await new GetnetService().payment({
+    split,
     amount: resolvedTotal,
     paymentType,
     callerId,

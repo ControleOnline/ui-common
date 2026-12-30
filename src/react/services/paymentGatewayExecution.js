@@ -43,8 +43,12 @@ export const runConfiguredGatewayPayment = async ({
   orderProducts = [],
   payment = null,
   total = 0,
+  split = null,
 }) => {
   const resolvedTotal = Number(total || 0);
+  if (payment?.split != null) {
+    throw new Error("Passe a instrução de split validada separadamente do meio de pagamento.");
+  }
 
   if (!payment?.paymentCode) {
     throw new Error('Meio de pagamento sem codigo de gateway.');
@@ -52,6 +56,10 @@ export const runConfiguredGatewayPayment = async ({
 
   if (resolvedTotal <= 0) {
     throw new Error('Informe um valor de pagamento valido.');
+  }
+
+  if (split != null && gateway !== PAYMENT_GATEWAY_GETNET) {
+    throw new Error('Split indisponível nesta adquirente. Pagamento não iniciado.');
   }
 
   if (gateway === PAYMENT_GATEWAY_CIELO) {
@@ -91,6 +99,7 @@ export const runConfiguredGatewayPayment = async ({
 
   if (gateway === PAYMENT_GATEWAY_GETNET) {
     const {response, paidAmount} = await runGetnetCheckoutPayment({
+      split,
       installments,
       order,
       payment,
