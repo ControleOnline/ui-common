@@ -9,9 +9,12 @@ import {
 import {createSocketConnection} from '@controleonline/ui-common/src/react/utils/websocketSocketConnection';
 
 /*
- * @agents One websocket per browser: the tabs elect a leader over BroadcastChannel + a
+ * @agents One realtime runtime per browser: the tabs elect a leader over BroadcastChannel + a
  * localStorage lease, only the leader keeps the socket (websocketSocketConnection.js) and the
  * Firebase inbox (realtimeFirebase.js) open, and it relays every payload to the other tabs.
+ * Firebase-only mode: with an empty socketUrl the runtime still elects a leader and runs the
+ * Firebase inbox; no socket is opened and nothing reconnects. The Firebase state goes to the
+ * summary through pipeline.setFirebaseConnected (summary.connected = socket || Firebase).
  * Leader bookkeeping lives in websocketLeaderStore.js. Covered by websocketSharedRuntime.test.mjs.
  */
 
@@ -37,7 +40,8 @@ export const createWebsocketSharedRuntime = ({
   reconnectMaxMs = 12000,
   connectTimeoutMs = 10000,
   channelName = DEFAULT_CHANNEL_NAME,
-  // Second source of the same messages (realtimeFirebase.js); only the leader tab listens.
+  // (onPayload, {onStateChange}) => listener; Firebase inbox (realtimeFirebase.js), only the
+  // leader tab listens. Works with or without socketUrl.
   createRealtimeListener = null,
 } = {}) => {
   const startedAt = now();
@@ -194,15 +198,31 @@ export const createWebsocketSharedRuntime = ({
     reportState,
   });
 
-  realtime =
-    createRealtimeListener?.(rawPayload => {
-      if (destroyed || manualClose || !isLeader()) {
-        return false;
-      }
+  const handleRealtimeState = connected => {
+    if (destroyed || manualClose) {
+      return;
+    }
 
-      handlePayload(rawPayload);
-      return true;
-    }) || null;
+    if (typeof pipeline?.setFirebaseConnected === 'function') {
+      socketStateSnapshot = pipeline.setFirebaseConnected(connected);
+    } else {
+      socketStateSnapshot = {...(socketStateSnapshot || {}), firebaseConnected: Boolean(connected)};
+    }
+    broadcastState();
+  };
+
+  realtime =
+    createRealtimeListener?.(
+      rawPayload => {
+        if (destroyed || manualClose || !isLeader()) {
+          return false;
+        }
+
+        handlePayload(rawPayload);
+        return true;
+      },
+      {onStateChange: handleRealtimeState},
+    ) || null;
 
   const relinquishLeadership = ({reason = 'step-down', broadcastRelease = true} = {}) => {
     if (!isLeader()) {
@@ -240,7 +260,8 @@ export const createWebsocketSharedRuntime = ({
   };
 
   const becomeLeader = ({reason = 'claim'} = {}) => {
-    if (destroyed || manualClose || isLeader()) {
+    // Not isLeader(): without BroadcastChannel it is always true and nothing would ever start.
+    if (destroyed || manualClose || leader.get()?.instanceId === instanceId) {
       return;
     }
 
@@ -249,7 +270,11 @@ export const createWebsocketSharedRuntime = ({
 
     leader.remember({...selfCandidate, lastSeenAt: now()});
 
-    reportState({status: 'connecting', attempts: connection.attempts(), reason});
+    reportState(
+      socketUrl
+        ? {status: 'connecting', attempts: connection.attempts(), reason}
+        : {status: 'idle', attempts: 0, reason: 'socket disabled'},
+    );
     leaderStore.write(leaderStore.build('leader', reason));
 
     sendLeaderHeartbeat();
@@ -283,7 +308,7 @@ export const createWebsocketSharedRuntime = ({
     }
 
     const deviceId = normalizeText(getDeviceId());
-    if (!deviceId || !socketUrl) {
+    if (!deviceId || (!socketUrl && !realtime)) {
       return;
     }
 
@@ -347,6 +372,11 @@ export const createWebsocketSharedRuntime = ({
     }
 
     if (!isHigherPriorityRuntime(candidate, selfCandidate)) {
+      // A tab that just opened learns the current socket/Firebase state from the leader.
+      if (message.type === 'leader-claim' && isLeader()) {
+        sendLeaderHeartbeat();
+        broadcastState();
+      }
       return;
     }
 
@@ -391,7 +421,10 @@ export const createWebsocketSharedRuntime = ({
     }
 
     if (message.type === 'socket-state') {
-      socketStateSnapshot = pipeline?.processPayload?.(message.state || message);
+      // The leader sends its pipeline state, which has no `type` of its own.
+      socketStateSnapshot = pipeline?.processPayload?.(
+        message.state ? {...message.state, type: 'socket-state'} : message,
+      );
       return;
     }
 

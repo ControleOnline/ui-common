@@ -1,11 +1,14 @@
 import {useEffect} from 'react';
 import {
-  SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED,
+  PRINT_SPOOL_SAFETY_RECHECK_MS,
   SOCKET_PRINT_POLL_DELAY_CONNECTED,
 } from '@controleonline/ui-common/src/react/utils/printSpoolUtils';
 
 /**
- * Side-effects for PrintService: dependency bootstrap, polling, queue drain, messages.
+ * Side-effects for PrintService: dependency bootstrap, safety recheck, queue drain, messages.
+ * `websocketConnected` is summary.connected: realtime online over the websocket OR Firebase.
+ * Print commands come from realtime only; a 5 min safety recheck runs either way and the spool
+ * is reloaded once when realtime comes back online (no 10 s polling while offline).
  * Keeps PrintService.js under the absolute 500-line limit.
  */
 export function usePrintSpoolEffects({
@@ -59,18 +62,24 @@ export function usePrintSpoolEffects({
   }, [loadOpenSpools, reload]);
 
   useEffect(() => {
-    if (!shouldHandleSpool || websocketConnected === true) {
+    if (!shouldHandleSpool) {
       return;
     }
 
-    printActions.setReload(true);
     const intervalId = setInterval(() => {
       printActions.setReload(true);
-    }, SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED);
+    }, PRINT_SPOOL_SAFETY_RECHECK_MS);
 
     return () => {
       clearInterval(intervalId);
     };
+  }, [printActions, shouldHandleSpool]);
+
+  useEffect(() => {
+    // Back online: catch up on anything missed while realtime was down.
+    if (shouldHandleSpool && websocketConnected === true) {
+      printActions.setReload(true);
+    }
   }, [printActions, shouldHandleSpool, websocketConnected]);
 
   useEffect(() => {
