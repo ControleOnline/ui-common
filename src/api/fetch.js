@@ -4,9 +4,14 @@ import {resolveApiEntryPoint} from '@controleonline/ui-common/src/utils/apiEntry
 import {ssoTenantOverride} from '@controleonline/ui-common/src/utils/ssoSession';
 
 const buildHttpError = (response, body) => {
-  const message =
-    resolveSystemErrorMessage(body) ||
-    String(response.statusText || 'Request failed');
+  // A string body is not JSON (proxy/deploy HTML page) and a 5xx is a server failure: the raw text stays
+  // only in `body`, the user gets the friendly message (ui-common#223).
+  const unreadable =
+    response.status >= 500 || (typeof body === 'string' && body !== '');
+  const message = unreadable
+    ? resolveSystemErrorMessage({status: 503})
+    : resolveSystemErrorMessage(body) ||
+      String(response.statusText || 'Request failed');
 
   return {
     message: message || 'Request failed',
