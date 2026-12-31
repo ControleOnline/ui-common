@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.219",
+  "version": "1.2.220",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
@@ -18,7 +18,7 @@
     "test:conversation-alert": "node --test src/tests/react/utils/conversationAlert.test.js",
     "test:web-push": "node --test src/tests/react/utils/webPush.test.js",
     "test:push-token": "node --test src/tests/react/utils/pushTokenRegistration.test.js src/tests/react/utils/nativePushSlot.test.js",
-    "test:receita-federal": "node --test src/tests/react/pages/receitaFederalIntegrationContract.test.mjs",
+    "test:receita-federal": "node --test src/tests/react/pages/receitaFederalIntegrationContract.test.mjs src/tests/react/pages/fiscalDfeSettings.test.mjs",
     "test:imports-status": "mkdir -p node_modules/@controleonline && rm -rf node_modules/@controleonline/ui-common && ln -s ../.. node_modules/@controleonline/ui-common && node --test src/tests/react/utils/importStatus.test.js",
     "test:cash-register-summary": "node --test src/tests/react/utils/cashRegisterSummary.test.js",
     "test:linked-order-payload": "node --test src/tests/react/utils/linkedOrderPayload.test.js",
