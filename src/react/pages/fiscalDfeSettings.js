@@ -30,5 +30,6 @@ export const resolveDfeDownload = values => {
 export const resolveDfeAcknowledge = values => {
   const explicit = flag(values?.['fiscal-dfe-auto-acknowledge']);
   if (explicit !== null) return explicit ? '1' : '0';
-  return resolveDfeDownload(values) === '1' && legacyMode(values) !== 'sync' ? '1' : '0';
+  // Ciência is a SEFAZ event: off until the company asks for it.
+  return legacyMode(values) === 'manifest' ? '1' : '0';
 };

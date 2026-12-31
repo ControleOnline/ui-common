@@ -12,9 +12,9 @@ const certificate = {
   'receita-federal-certificate-password': '••••••••',
 };
 
-test('download and Ciência are on by default only with a certificate', () => {
+test('download is on by default only with a certificate; Ciência is off', () => {
   assert.equal(resolveDfeDownload(certificate), '1');
-  assert.equal(resolveDfeAcknowledge(certificate), '1');
+  assert.equal(resolveDfeAcknowledge(certificate), '0');
   assert.equal(resolveDfeDownload({}), '0');
   assert.equal(resolveDfeAcknowledge({}), '0');
 });
@@ -23,7 +23,11 @@ test('saved settings win over the default', () => {
   const off = { ...certificate, 'fiscal-dfe-auto-download': '0' };
   assert.equal(resolveDfeDownload(off), '0');
   assert.equal(resolveDfeAcknowledge(off), '0');
-  assert.equal(resolveDfeAcknowledge({ ...certificate, 'fiscal-dfe-auto-acknowledge': '0' }), '0');
+  assert.equal(resolveDfeAcknowledge({ ...certificate, 'fiscal-dfe-auto-acknowledge': '1' }), '1');
+  assert.equal(
+    resolveDfeAcknowledge({ 'fiscal-dfe-auto-sync': 'manifest', 'fiscal-dfe-auto-acknowledge': '0' }),
+    '0',
+  );
 });
 
 test('older single setting is still shown', () => {
