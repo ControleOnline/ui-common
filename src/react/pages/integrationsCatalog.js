@@ -78,6 +78,13 @@ export const INTEGRATION_LIST = [
     icon: 'truck',
   },
   {
+    key: 'price-intelligence',
+    label: 'Inteligência de preços',
+    route: 'PriceIntelligencePage',
+    accent: '#16A34A',
+    icon: 'trending-up',
+  },
+  {
     key: 'asaas',
     label: 'Asaas',
     route: 'AsaasIntegrationPage',
