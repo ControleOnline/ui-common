@@ -27,6 +27,7 @@ import {
   resolveProviderId,
   routeNameToPath,
   toConfigRequestValue,
+  withReadKeys,
 } from './IntegrationConfigPage.utils';
 import styles from './IntegrationConfigPage.styles';
 
@@ -105,7 +106,7 @@ export default function IntegrationConfigPage({ route, embedded = false, fiscalT
     [embedded, route?.params?.companyId, route?.params?.clientId, currentCompany?.id],
   );
   const providerIri = useMemo(() => (providerId ? `/people/${providerId}` : ''), [providerId]);
-  const allConfigFields = useMemo(() => getConfigFields(providerConfig), [providerConfig]);
+  const allConfigFields = useMemo(() => withReadKeys(getConfigFields(providerConfig)), [providerConfig]);
   const allFieldKeys = useMemo(
     () => allConfigFields.map(field => field.key).filter(Boolean),
     [allConfigFields],

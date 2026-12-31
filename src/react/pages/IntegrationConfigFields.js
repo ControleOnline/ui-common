@@ -88,7 +88,9 @@ export default function IntegrationConfigFields({
   updateField,
 }) {
   return fields.map(field => {
-    const value = configValues[field.key] || '';
+    const value = field.resolveValue
+      ? field.resolveValue(configValues)
+      : configValues[field.key] || '';
     return (
       <View key={field.key} style={styles.fieldGroup}>
         <Text style={styles.fieldLabel}>{field.label}</Text>

@@ -1,5 +1,10 @@
 import {getOrderChannelLogo} from '@assets/ppc/channels';
 import {SUPPLIER_INTEGRATION_LIST} from './supplierIntegrations';
+import {
+  LEGACY_DFE_SYNC_KEY,
+  resolveDfeAcknowledge,
+  resolveDfeDownload,
+} from './fiscalDfeSettings';
 
 const buildLogo = app => {
   try {
@@ -397,6 +402,27 @@ export const INTEGRATION_CONFIGS = {
             key: 'receita-federal-nfe-next-number',
             label: 'Próximo número da NF-e',
             placeholder: 'Ex.: 1501',
+          },
+          {
+            key: 'fiscal-dfe-auto-download',
+            label: 'Baixar NF-e de compra automaticamente',
+            type: 'select',
+            options: [
+              { value: '1', label: 'Ligado' },
+              { value: '0', label: 'Desligado' },
+            ],
+            resolveValue: resolveDfeDownload,
+            readKeys: [LEGACY_DFE_SYNC_KEY],
+          },
+          {
+            key: 'fiscal-dfe-auto-acknowledge',
+            label: 'Ciência da operação automática',
+            type: 'select',
+            options: [
+              { value: '1', label: 'Sim' },
+              { value: '0', label: 'Não' },
+            ],
+            resolveValue: resolveDfeAcknowledge,
           },
         ],
       },
