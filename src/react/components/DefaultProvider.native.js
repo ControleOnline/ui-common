@@ -21,6 +21,7 @@ import LauncherModeBridge from '@controleonline/ui-common/src/react/components/L
 import DeliveryPushBridge from '@controleonline/ui-common/src/react/components/DeliveryPushBridge';
 import ManagerPushBridge from '@controleonline/ui-common/src/react/components/ManagerPushBridge';
 import PrintService from '@controleonline/ui-common/src/react/components/PrintService';
+import RuntimeDiagnosticsService from '@controleonline/ui-common/src/react/components/RuntimeDiagnosticsService';
 import RemoteCheckoutService from '@controleonline/ui-common/src/react/components/RemoteCheckoutService';
 import ProductCatalogCacheService from '@controleonline/ui-common/src/react/components/ProductCatalogCacheService';
 import RuntimeInfoFooter from '@controleonline/ui-common/src/react/components/RuntimeInfoFooter';
@@ -403,6 +404,9 @@ export const DefaultProvider = ({
                 />
               )}
             </View>
+            {appType === 'PPC' && (
+              <RuntimeDiagnosticsService device={device} appVersion={appVersion} />
+            )}
             {!isShopClientApp && (
               <>
                 {shouldRunForegroundRealtimeServices && (
