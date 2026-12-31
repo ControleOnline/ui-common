@@ -429,7 +429,7 @@ export default function WhatsAppConnectionPage() {
           />
           {providerMode === PROVIDER_OFFICIAL ? (
             <Text style={styles.helperText}>
-              Webhook no app Meta: {WEBHOOK_BASE_URL}/webhook/whatsapp-cloud (campo messages).
+              Webhook no app Meta: {WEBHOOK_BASE_URL}/whatsapp-cloud (campo messages).
             </Text>
           ) : null}
           <Text style={styles.helperText}>
