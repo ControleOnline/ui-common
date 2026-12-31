@@ -55,7 +55,7 @@ const detail = {
     client_configured: true,
   },
   webhook: {
-    url: 'https://webhook.controleonline.com/oauth/mercadolivre/notifications',
+    url: 'https://webhook.controleonline.com/mercadolivre',
   },
   showcases: [
     {
