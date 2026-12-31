@@ -268,6 +268,9 @@ export const createWebsocketSharedRuntime = ({
     claimTimer = clearTimer(claimTimer);
     connection.cancelReconnect();
 
+    // remember() keeps the oldest tab: a dead one (this page before a reload) would stay the leader
+    // forever, and every realtime message would be refused.
+    leader.forget();
     leader.remember({...selfCandidate, lastSeenAt: now()});
 
     reportState(
