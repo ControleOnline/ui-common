@@ -1,6 +1,7 @@
 import React, {useEffect, useRef} from 'react';
 import TcpSocket from 'react-native-tcp-socket';
 import {useStore, getAllStores} from '@store';
+import {appendStoreMessages} from '@controleonline/ui-common/src/react/utils/realtimeMessages';
 
 const LOCAL_RUNTIME_HOST = '127.0.0.1';
 const LOCAL_RUNTIME_PORT = 41572;
@@ -151,7 +152,7 @@ export const WebsocketListener = () => {
         ? messageGetters.messages
         : [];
 
-      messageActions.setMessages([...currentMessages, ...messages]);
+      messageActions.setMessages(appendStoreMessages(currentMessages, messages));
       deliveredMessages += messages.length;
       deliveredStores.push(storeName);
       messages.forEach(message => {

@@ -13,6 +13,8 @@
  * e mantido aqui (setFirebaseConnected) e so muda quando `firebaseConnected` vem explicito.
  */
 
+import {appendStoreMessages} from '@controleonline/ui-common/src/react/utils/realtimeMessages';
+
 const normalizeText = value => String(value ?? '').trim();
 
 const formatClock = value => {
@@ -250,7 +252,7 @@ const createSocketRuntimePipeline = ({
         ? messageGetters.messages
         : [];
 
-      messageActions.setMessages([...currentMessages, ...messages]);
+      messageActions.setMessages(appendStoreMessages(currentMessages, messages));
       deliveredMessages += messages.length;
       deliveredStores.add(storeName);
 
