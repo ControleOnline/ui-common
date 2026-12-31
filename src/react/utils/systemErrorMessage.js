@@ -92,7 +92,38 @@ const resolveRaw = (error, depth = 0) => {
   )
 }
 
-const resolveSystemErrorMessage = error => mapPasswordErrorMessage(resolveRaw(error))
+const SERVER_UNAVAILABLE_KEY = 'serviceUnavailable'
+const SERVER_UNAVAILABLE_TEXT = 'Servidor indisponível no momento. Tente de novo em instantes.'
+
+// A web server or proxy error page (deploy window, ui-common#223): never shown to the user.
+const HTML_DOCUMENT = /^\s*(<!--[\s\S]*?-->\s*)*<(!doctype\s|html[\s>]|head[\s>]|body[\s>]|\?xml[\s?])|<\/(html|head|body)>/i
+
+const serverUnavailableMessage = () => {
+  const translator = global.t
+  const value = translator?.t?.('configs', 'message', SERVER_UNAVAILABLE_KEY)
+  if (!value) return SERVER_UNAVAILABLE_TEXT
+  const untranslated =
+    typeof translator?.formatMessage === 'function'
+      ? translator.formatMessage(SERVER_UNAVAILABLE_KEY)
+      : null
+  return value === untranslated || value === SERVER_UNAVAILABLE_KEY
+    ? SERVER_UNAVAILABLE_TEXT
+    : value
+}
+
+const isServerFailure = error =>
+  Number(error?.status ?? error?.response?.status) >= 500
+
+const resolveSystemErrorMessage = error => {
+  if (isServerFailure(error)) {
+    return serverUnavailableMessage()
+  }
+
+  const message = resolveRaw(error)
+  return HTML_DOCUMENT.test(message)
+    ? serverUnavailableMessage()
+    : mapPasswordErrorMessage(message)
+}
 
 export { resolveSystemErrorMessage }
 export default resolveSystemErrorMessage
