@@ -121,6 +121,42 @@ describe('websocketSharedRuntime', () => {
   beforeEach(setup);
   afterEach(teardown);
 
+  it('takes over from the lease this page left before a reload and keeps the realtime messages', () => {
+    const key = `${baseOptions.channelName}:leader`;
+    const saved = new Map();
+    globalThis.localStorage = {
+      getItem: name => saved.get(name) ?? null,
+      setItem: (name, value) => saved.set(name, String(value)),
+      removeItem: name => saved.delete(name),
+    };
+    try {
+      saved.set(key, JSON.stringify({instanceId: 'before-reload', startedAt: 1, state: 'leader', updatedAt: 1000, leaseMs: 80}));
+      const listener = {start: spy(), stop: spy(), isActive: () => true};
+      let deliver = null;
+      const pipeline = buildPipeline();
+      const runtime = createWebsocketSharedRuntime({
+        ...baseOptions,
+        socketUrl: '',
+        pipeline,
+        createRealtimeListener: onPayload => {
+          deliver = onPayload;
+          return listener;
+        },
+      });
+
+      runtime.start();
+      assert.equal(runtime.isLeader(), false, 'a live lease is respected');
+      for (let step = 0; step < 100; step += 1) mock.timers.tick(20);
+      assert.equal(runtime.isLeader(), true);
+      assert.equal(deliver('[]'), true, 'refused messages would stay in the inbox forever');
+      for (let step = 0; step < 300; step += 1) mock.timers.tick(20);
+      assert.equal(listener.start.calls.length, 1, 'signs in once, not on every lease');
+      runtime.stop();
+    } finally {
+      delete globalThis.localStorage;
+    }
+  });
+
   it('prefers the oldest runtime and routes payloads through the shared channel', () => {
     const leaderPipeline = buildPipeline();
     const followerPipeline = buildPipeline();
