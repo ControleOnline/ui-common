@@ -1,28 +1,37 @@
 {
-  "version": "1.2.215",
+  "version": "1.2.226",
   "rc": 1,
-  "branch": "rc/1.2.215-rc.1",
-  "baseMaster": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0",
-  "baseStaging": "2e2726d9ce3f0cc130cb47e710e22ec6d7498e5c",
+  "branch": "rc/1.2.226-rc.1",
+  "baseMaster": "083c1313285f5a18c90eea8adea4652cdc6ed53e",
+  "baseStaging": "86353255cc617c5ef9c97a51e1a35ce26ff63323",
   "tasks": [
-    385
+    402
   ],
   "coveredIssues": [
-    "ControleOnline/ui-common#385"
+    "ControleOnline/ui-common#402"
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0"
+    "ControleOnline/ui-common": "083c1313285f5a18c90eea8adea4652cdc6ed53e"
   },
   "sources": {
-    "pr-392": [
-      "3430667e17d58c7eb3f942832fa3236b16cddd79"
+    "pr-403": [
+      "f1791c0d9e87c448f0fdc47930c2657c2676dbcf"
+    ],
+    "pr-417": [
+      "fdac1c3736fbf2619ee2b5d4ec6546a4a64cbf50"
+    ],
+    "pr-418": [
+      "68adc6172f3ba852133cd53ea963bfe8ab351da9"
+    ],
+    "pr-419": [
+      "8f51d7ce58fb687fa7a194a6c687673671e3f95d"
     ]
   },
-  "validation": "origin/staging 2e2726d (RC 1.2.214-rc.1 #383, preservado) + cherry-pick -x de 3430667 (PR #392, correcao da recusa do QA: texto de ajuda do Permitir reconferir abaixo do proprio switch). Recurso #385 ja em master/staging pela RC 1.2.210. DeviceLabelPrintSection.js blob-identico ao npm 1.2.213 aceito por QA/Security/Design-UX. Versao 1.2.215 (1.2.212-1.2.214 ja publicadas). App staging fixa 1.2.213 (dev-published, = 1.2.212 + so este fix).",
+  "validation": "origin/master 083c131 (arvore = staging 8635325, RC 1.2.215-rc.1 #385 preservada) + cherry-pick -x dos commits da #402 (f1791c0 PR #403, fdac1c3 PR #417, 68adc61 PR #418, 8f51d7c PR #419, aceitos por QA/Security/Design-UX/DBA). Conflitos resolvidos: package.json (versao do master) e socketRuntimePipeline.js sem o import de realtimeMessages/appendStoreMessages (codigo de ui-ppc#196, ainda em QA; a #402 nao usa). Demais arquivos da #402 blob-identicos a 8f51d7c; diferencas restantes sao de tasks fora do master (#415, #383, #2382, #637, #196). Chore 1776067 (bump 1.2.217) fora. Versao 1.2.226 (1.2.216-1.2.225 ja publicadas do dev).",
   "force_deploy": true,
   "preservedTasks": [
-    383
+    385
   ]
 }
