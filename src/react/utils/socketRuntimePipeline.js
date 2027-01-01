@@ -15,60 +15,14 @@
 
 import {appendStoreMessages} from '@controleonline/ui-common/src/react/utils/realtimeMessages';
 
-const normalizeText = value => String(value ?? '').trim();
-
-const formatClock = value => {
-  const normalized = normalizeText(value);
-  if (!normalized) {
-    return '--';
-  }
-
-  try {
-    const date = new Date(normalized);
-    if (Number.isNaN(date.getTime())) {
-      return '--';
-    }
-
-    const pad = entry => String(entry).padStart(2, '0');
-    return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
-      date.getSeconds(),
-    )}`;
-  } catch {
-    return '--';
-  }
-};
-
-const truncateText = (value, max = 44) => {
-  const normalized = normalizeText(value);
-  if (!normalized || normalized.length <= max) {
-    return normalized || '--';
-  }
-
-  return `${normalized.slice(0, max - 3)}...`;
-};
-
-const isFilledObject = value =>
-  !!value &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  Object.keys(value).length > 0;
-
-const parsePayload = rawPayload => {
-  if (typeof rawPayload !== 'string') {
-    return rawPayload;
-  }
-
-  const normalized = rawPayload.trim();
-  if (!normalized) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(normalized);
-  } catch {
-    return null;
-  }
-};
+import {
+  buildSocketFooterEntry,
+  formatClock,
+  isFilledObject,
+  normalizeText,
+  parsePayload,
+  truncateText,
+} from '@controleonline/ui-common/src/react/utils/socketRuntimeFooter';
 
 const createSocketRuntimePipeline = ({
   getDeviceId = () => '',
@@ -108,54 +62,12 @@ const createSocketRuntimePipeline = ({
       return;
     }
 
-    const socketConnected = Boolean(state?.socketConnected ?? state?.connected);
-    const socketIdentified = Boolean(state?.identified);
-    const firebaseOn = Boolean(state?.firebaseConnected);
-    const normalizedStatus = normalizeText(state?.status).toLowerCase();
-    const socketLabel = socketConnected
-      ? socketIdentified
-        ? 'socket:on'
-        : 'socket:open'
-      : `socket:${normalizedStatus || 'off'}`;
-    const stateLabel = `${socketLabel} firebase:${firebaseOn ? 'on' : 'off'}`;
-
-    const indicatorTone =
-      firebaseOn || (socketConnected && socketIdentified)
-        ? 'success'
-        : (socketConnected ||
-            ['connecting', 'identifying', 'open', 'reconnecting'].includes(
-              normalizedStatus,
-            ))
-          ? 'warning'
-          : 'error';
-
-    const lastSocketStores = Array.isArray(state?.lastStores)
-      ? state.lastStores.filter(Boolean).join(', ')
-      : '';
-    const lastSocketCompanies = Array.isArray(state?.lastCompanies)
-      ? state.lastCompanies.filter(Boolean).join(', ')
-      : '';
-
-    runtimeDebugActions.setFooterEntry({
-      key: 'socket',
-      order: 10,
-      indicatorTone,
-      updatedAt: state?.updatedAt || new Date().toISOString(),
-      lines: [
-        `Realtime ${stateLabel} | empresa: ${normalizeText(
-          getCurrentCompanyId(),
-        ) || '--'} | device: ${truncateText(
-          state?.device || getDeviceId() || '--',
-          34,
-        )}`,
-        `ultimo socket: ${formatClock(state?.lastEventAt)} | eventos: ${Number(
-          state?.lastEventCount || 0,
-        )} | stores: ${truncateText(
-          lastSocketStores || '--',
-          28,
-        )} | empresas: ${truncateText(lastSocketCompanies || '--', 18)}`,
-      ],
-    });
+    runtimeDebugActions.setFooterEntry(
+      buildSocketFooterEntry(state, {
+        companyId: getCurrentCompanyId(),
+        deviceId: getDeviceId(),
+      }),
+    );
   };
 
   const updateConnectionState = (state = {}) => {

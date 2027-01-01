@@ -29,6 +29,7 @@ export const describePrinterStatus = status => {
   return {connected: true, label: 'Conectada e pronta.'};
 };
 
+// Fallback names; describeRealtimeText translates them (configs/print_server transport* keys).
 const TRANSPORT_NAMES = {
   'socket+firebase': 'Firebase e WebSocket',
   firebase: 'Firebase',
@@ -56,6 +57,31 @@ export const describeRealtimeStatus = (summary = {}) => {
   return {online, transport, transportLabel: TRANSPORT_NAMES[transport] || ''};
 };
 
+const TRANSPORT_TEXT_KEYS = {
+  'socket+firebase': 'transportFirebaseAndSocket',
+  firebase: 'transportFirebase',
+  socket: 'transportSocket',
+};
+
+/**
+ * Online/Offline line of the print server screen. `translate(key)` reads store configs, type
+ * print_server (global.t); an empty answer falls back to the accented pt-BR text below.
+ */
+export const describeRealtimeText = (snapshot = {}, translate = () => '') => {
+  const tr = (key, fallback) => translate(key) || fallback;
+  if (!snapshot?.online) {
+    return tr(
+      'realtimeOffline',
+      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.',
+    );
+  }
+  const transportKey = TRANSPORT_TEXT_KEYS[snapshot.realtimeTransport];
+  const transport =
+    (transportKey && tr(transportKey, snapshot.realtimeLabel)) ||
+    tr('realtimeGeneric', 'tempo real');
+  return `${tr('realtimeOnline', 'Online: recebendo trabalhos pelo')} ${transport}.`;
+};
+
 /** Everything the print server screen shows, as plain data (testable without React). */
 export const buildPrintServerSnapshot = ({
   printers = [],
@@ -72,6 +98,7 @@ export const buildPrintServerSnapshot = ({
   return {
     online: realtime.online,
     realtimeLabel: realtime.transportLabel,
+    realtimeTransport: realtime.transport,
     queueLength: Array.isArray(spool) ? spool.length : 0,
     lastError:
       lastCompletedRequest?.status === 'error'
