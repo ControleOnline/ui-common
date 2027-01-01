@@ -23,16 +23,21 @@ import {
   resolveThermalPrinterTarget,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
 import {normalizeDeviceId} from '@controleonline/ui-common/src/react/utils/paymentDevices';
-import {buildPrintServerSnapshot} from '@controleonline/ui-common/src/react/print/printServerStatus';
+import {
+  buildPrintServerSnapshot,
+  describeRealtimeText,
+  printServerText,
+} from '@controleonline/ui-common/src/react/print/printServerStatus';
 
 const STATUS_POLL_MS = 20000;
+const translatePrintServer = key => global.t?.t('configs', 'print_server', key);
 const TEST_TEXT =
   'TESTE DE IMPRESSAO\nAcentuacao: acao, coracao, pao, cafe, ate\nCorte automatico no final.\n';
 
 /**
  * Screen of the tablet that works as print server (app-community#2164): shows the printers plugged
  * into this device, their connection/paper status, the spool queue waiting for them and the
- * WebSocket state. The jobs themselves are printed by PrintService, always mounted in the app.
+ * realtime state (Firebase inbox and/or WebSocket). The jobs themselves are printed by PrintService, always mounted in the app.
  */
 const PrintServerPage = () => {
   const peopleStore = useStore('people');
@@ -81,7 +86,7 @@ const PrintServerPage = () => {
         try {
           return [key, await checkThermalPrinterConnection(target)];
         } catch (e) {
-          return [key, {connected: false, error: e?.message || 'Sem conexao.'}];
+          return [key, {connected: false, error: e?.message || 'Sem conexão.'}];
         }
       }),
     );
@@ -121,26 +126,24 @@ const PrintServerPage = () => {
         printers,
         statusByDevice,
         spool,
-        websocketConnected: websocketSummary?.connected === true,
+        realtimeSummary: websocketSummary,
         lastCompletedRequest,
         error,
       }),
-    [error, lastCompletedRequest, printers, spool, statusByDevice, websocketSummary?.connected],
+    [error, lastCompletedRequest, printers, spool, statusByDevice, websocketSummary],
   );
 
   return (
     <SafeAreaView style={styles.container}>
       <StateStore stores={['device', 'device_config', 'people', 'print']} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Servidor de impressao</Text>
+        <Text style={styles.title}>{printServerText('title', translatePrintServer)}</Text>
         <Text style={styles.line}>
-          {snapshot.online
-            ? 'Online: recebendo trabalhos pelo WebSocket.'
-            : 'Offline: o WebSocket caiu, consultando a fila de tempos em tempos.'}
+          {describeRealtimeText(snapshot, translatePrintServer)}
         </Text>
         {!isThermalPrinterRuntimeSupported ? (
           <Text style={styles.warn}>
-            Este aparelho nao tem o modulo de impressao Bluetooth/USB (use o app Android).
+            {printServerText('noThermalModule', translatePrintServer)}
           </Text>
         ) : null}
         <Text style={styles.line}>{`Fila: ${snapshot.queueLength} trabalho(s) aguardando`}</Text>
@@ -148,7 +151,7 @@ const PrintServerPage = () => {
 
         {snapshot.printers.length === 0 ? (
           <Text style={styles.line}>
-            Nenhuma impressora Bluetooth/USB cadastrada com este aparelho como responsavel.
+            {printServerText('noPrinters', translatePrintServer)}
           </Text>
         ) : null}
 
