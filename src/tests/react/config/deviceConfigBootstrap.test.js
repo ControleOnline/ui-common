@@ -341,6 +341,25 @@ describe('deviceConfigBootstrap POS operation helpers', () => {
     ).toBe(false)
   })
 
+  it('enables Android kiosk and launcher on the PPC tablet with the explicit flags', () => {
+    const configs = {
+      [DEVICE_ANDROID_KIOSK_ENABLED_CONFIG_KEY]: '1',
+      [DEVICE_ANDROID_LAUNCHER_ENABLED_CONFIG_KEY]: '1',
+    }
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs, platform: 'android'}),
+    ).toBe(true)
+    expect(
+      shouldEnableAndroidLauncherMode({appType: 'ppc', configs, platform: 'android'}),
+    ).toBe(true)
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs: {}, platform: 'android'}),
+    ).toBe(false)
+    expect(
+      shouldEnableAndroidKioskMode({appType: 'PPC', configs, platform: 'web'}),
+    ).toBe(false)
+  })
+
   it('does not enable Android launcher without the explicit device flag', () => {
     expect(
       isAndroidLauncherEnabled({

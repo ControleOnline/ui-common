@@ -208,12 +208,22 @@ export const isAndroidLauncherEnabled = configs => {
 export const isPosSingleItemMode = configs =>
   resolvePosOperationMode(configs) === POS_OPERATION_MODE_SINGLE_ITEM;
 
+// Dedicated-screen apps (POS terminal, PPC production/separation tablet) may
+// lock the device when the explicit device flag is on. Manager and other
+// personal apps never do.
+export const ANDROID_DEDICATED_SCREEN_APP_TYPES = Object.freeze(['POS', 'PPC']);
+
+const isAndroidDedicatedScreenAppType = appType =>
+  ANDROID_DEDICATED_SCREEN_APP_TYPES.includes(
+    String(appType || '').trim().toUpperCase(),
+  );
+
 export const shouldEnableAndroidKioskMode = ({
   appType,
   configs,
   platform,
 }) =>
-  String(appType || '').trim().toUpperCase() === 'POS' &&
+  isAndroidDedicatedScreenAppType(appType) &&
   platform === 'android' &&
   isAndroidKioskEnabled(configs);
 
@@ -222,7 +232,7 @@ export const shouldEnableAndroidLauncherMode = ({
   configs,
   platform,
 }) =>
-  String(appType || '').trim().toUpperCase() === 'POS' &&
+  isAndroidDedicatedScreenAppType(appType) &&
   platform === 'android' &&
   isAndroidLauncherEnabled(configs);
 
