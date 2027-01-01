@@ -4,6 +4,7 @@ import {
   getPrinterHost,
   getPrinterTransport,
 } from '@controleonline/ui-common/src/react/utils/printerDevices.js';
+import {formatMessage} from '@controleonline/ui-common/src/utils/translateNormalize.js';
 
 const normalizeId = value => String(value || '').trim();
 
@@ -63,12 +64,31 @@ const TRANSPORT_TEXT_KEYS = {
   socket: 'transportSocket',
 };
 
+const normalizeKeyText = value =>
+  String(value || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+/**
+ * global.t.t never answers empty: a missing row comes back as formatMessage(key) and is persisted
+ * that way (the backend may Title-Case it). Such an answer is the untranslated key, not a text, so
+ * it counts as missing (same rule as systemErrorMessage.serverUnavailableMessage).
+ */
+const isUntranslated = (value, key) => {
+  const text = normalizeKeyText(value);
+  return !text || text === normalizeKeyText(key) || text === normalizeKeyText(formatMessage(key));
+};
+
 /**
  * Online/Offline line of the print server screen. `translate(key)` reads store configs, type
- * print_server (global.t); an empty answer falls back to the accented pt-BR text below.
+ * print_server (global.t); an empty or untranslated answer falls back to the accented pt-BR text.
  */
 export const describeRealtimeText = (snapshot = {}, translate = () => '') => {
-  const tr = (key, fallback) => translate(key) || fallback;
+  const tr = (key, fallback) => {
+    const value = translate(key);
+    return isUntranslated(value, key) ? fallback : value;
+  };
   if (!snapshot?.online) {
     return tr(
       'realtimeOffline',

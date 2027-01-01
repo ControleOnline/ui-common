@@ -11,6 +11,7 @@ import {
   PRINT_SPOOL_SAFETY_RECHECK_MS,
   SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED,
 } from '../../../react/utils/printSpoolUtils.js';
+import {formatMessage} from '../../../utils/translateNormalize.js';
 
 describe('print server realtime status', () => {
   it('is online over Firebase, the websocket or both, offline only when neither', () => {
@@ -62,6 +63,34 @@ describe('print server realtime status', () => {
     assert.equal(describeRealtimeText(firebase, translate), 'Online via Firebase RTDB.');
     assert.equal(describeRealtimeText(buildPrintServerSnapshot({}), translate), 'Sem tempo real');
     assert.deepEqual(asked, ['transportFirebase', 'realtimeOnline', 'realtimeOffline']);
+  });
+
+  it('treats the untranslated key that global.t.t returns for a missing row as missing', () => {
+    // Mirrors Translate.t: a missing row answers formatMessage(key), never ''.
+    const realLike = rows => key => rows[key] ?? formatMessage(key);
+    const offline = buildPrintServerSnapshot({});
+    const firebase = buildPrintServerSnapshot({
+      realtimeSummary: {connected: true, firebaseConnected: true, transport: 'firebase'},
+    });
+    const offlineText =
+      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.';
+
+    assert.equal(realLike({})('realtimeOffline'), 'Realtime Offline');
+    assert.equal(describeRealtimeText(offline, realLike({})), offlineText);
+    assert.equal(describeRealtimeText(firebase, realLike({})), 'Online: recebendo trabalhos pelo Firebase.');
+
+    // Rows persisted from the missing key (backend Title Case) or holding the raw key.
+    const persisted = realLike({
+      realtimeOffline: 'Realtime Offline',
+      realtimeOnline: 'Realtime Online',
+      transportFirebase: 'transportFirebase',
+    });
+    assert.equal(describeRealtimeText(offline, persisted), offlineText);
+    assert.equal(describeRealtimeText(firebase, persisted), 'Online: recebendo trabalhos pelo Firebase.');
+
+    // A real translation row still wins.
+    const translated = realLike({realtimeOffline: 'Sem conexão em tempo real.'});
+    assert.equal(describeRealtimeText(offline, translated), 'Sem conexão em tempo real.');
   });
 
   it('the print server page reads the realtime line from describeRealtimeText (configs/print_server)', () => {
