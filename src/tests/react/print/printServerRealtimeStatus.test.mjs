@@ -5,6 +5,7 @@ import {describe, it} from 'node:test';
 import {
   buildPrintServerSnapshot,
   describeRealtimeStatus,
+  describeRealtimeText,
 } from '../../../react/print/printServerStatus.js';
 import {
   PRINT_SPOOL_SAFETY_RECHECK_MS,
@@ -37,6 +38,39 @@ describe('print server realtime status', () => {
     assert.equal(buildPrintServerSnapshot({}).online, false);
   });
 
+  it('writes the Online/Offline line through translation, with accented pt-BR fallbacks', () => {
+    const firebase = buildPrintServerSnapshot({
+      realtimeSummary: {connected: true, firebaseConnected: true, transport: 'firebase'},
+    });
+    assert.equal(firebase.realtimeTransport, 'firebase');
+    assert.equal(describeRealtimeText(firebase), 'Online: recebendo trabalhos pelo Firebase.');
+    assert.equal(
+      describeRealtimeText(buildPrintServerSnapshot({realtimeSummary: {socketConnected: true, firebaseConnected: true}})),
+      'Online: recebendo trabalhos pelo Firebase e WebSocket.',
+    );
+    assert.equal(
+      describeRealtimeText(buildPrintServerSnapshot({})),
+      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.',
+    );
+
+    const rows = {realtimeOnline: 'Online via', transportFirebase: 'Firebase RTDB', realtimeOffline: 'Sem tempo real'};
+    const asked = [];
+    const translate = key => {
+      asked.push(key);
+      return rows[key];
+    };
+    assert.equal(describeRealtimeText(firebase, translate), 'Online via Firebase RTDB.');
+    assert.equal(describeRealtimeText(buildPrintServerSnapshot({}), translate), 'Sem tempo real');
+    assert.deepEqual(asked, ['transportFirebase', 'realtimeOnline', 'realtimeOffline']);
+  });
+
+  it('the print server page reads the realtime line from describeRealtimeText (configs/print_server)', () => {
+    const page = source('pages/PrintServerPage.js');
+    assert.match(page, /global\.t\?\.t\('configs', 'print_server', key\)/);
+    assert.match(page, /describeRealtimeText\(snapshot, translateRealtime\)/);
+    assert.equal(page.includes('sem conexao'), false);
+  });
+
   it('only rechecks the spool every 5 minutes, connected or not', () => {
     assert.equal(PRINT_SPOOL_SAFETY_RECHECK_MS, 5 * 60 * 1000);
     assert.equal(SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED, PRINT_SPOOL_SAFETY_RECHECK_MS);
@@ -56,5 +90,21 @@ describe('realtime wiring contracts', () => {
     const listener = source('components/WebsocketListener.web.js');
     assert.match(listener, /if \(!device\?\.id \|\| \(!socketUrl && !firebaseConfig\)\)/);
     assert.match(listener, /onStateChange,/);
+  });
+});
+
+describe('realtime module size (500-line limit)', () => {
+  it('keeps every realtime runtime module under 500 lines', () => {
+    [
+      'utils/websocketSharedRuntime.js',
+      'utils/websocketRuntimeState.js',
+      'utils/socketRuntimePipeline.js',
+      'utils/socketRuntimeFooter.js',
+      'utils/realtimeFirebase.js',
+      'print/printServerStatus.js',
+    ].forEach(path => {
+      const lines = source(path).split('\n').length;
+      assert.ok(lines <= 500, `${path} has ${lines} lines`);
+    });
   });
 });

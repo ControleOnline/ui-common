@@ -23,9 +23,13 @@ import {
   resolveThermalPrinterTarget,
 } from '@controleonline/ui-common/src/react/utils/printerDevices';
 import {normalizeDeviceId} from '@controleonline/ui-common/src/react/utils/paymentDevices';
-import {buildPrintServerSnapshot} from '@controleonline/ui-common/src/react/print/printServerStatus';
+import {
+  buildPrintServerSnapshot,
+  describeRealtimeText,
+} from '@controleonline/ui-common/src/react/print/printServerStatus';
 
 const STATUS_POLL_MS = 20000;
+const translateRealtime = key => global.t?.t('configs', 'print_server', key);
 const TEST_TEXT =
   'TESTE DE IMPRESSAO\nAcentuacao: acao, coracao, pao, cafe, ate\nCorte automatico no final.\n';
 
@@ -134,9 +138,7 @@ const PrintServerPage = () => {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>Servidor de impressao</Text>
         <Text style={styles.line}>
-          {snapshot.online
-            ? `Online: recebendo trabalhos pelo ${snapshot.realtimeLabel || 'tempo real'}.`
-            : 'Offline: sem conexao de tempo real (Firebase/WebSocket); a fila e conferida a cada 5 minutos.'}
+          {describeRealtimeText(snapshot, translateRealtime)}
         </Text>
         {!isThermalPrinterRuntimeSupported ? (
           <Text style={styles.warn}>
