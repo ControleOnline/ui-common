@@ -1,3 +1,4 @@
+import {getnetSplitRequest, getnetSplitResult} from './Split';
 import Getnet from '@controleonline/react-native-getnet-payment';
 
 /**
@@ -6,6 +7,7 @@ import Getnet from '@controleonline/react-native-getnet-payment';
  */
 class GetnetService {
   async payment({
+    split,
     amount,
     paymentType = 'credit',
     callerId,
@@ -39,12 +41,19 @@ class GetnetService {
       params.orderId = String(orderId);
     }
 
-    const response = await Getnet.payment(params);
+    const request = split == null ? null : getnetSplitRequest(split, resolvedAmount, params.paymentType);
+    if (request && typeof Getnet?.paymentWithSplit !== 'function') {
+      throw new Error('Atualize o módulo Getnet para utilizar split.');
+    }
+    const response = request
+      ? await Getnet.paymentWithSplit({...params, splitPayloadRequest: JSON.stringify(request)})
+      : await Getnet.payment(params);
 
     return {
       success: Boolean(response?.success),
       code: response?.result ?? response?.code ?? '',
       result: response,
+      ...(request ? {split: getnetSplitResult(request, response, params.callerId, resolvedAmount)} : {}),
       authorizationCode: response?.authorizationCode,
       nsu: response?.nsu,
       cvNumber: response?.cvNumber,

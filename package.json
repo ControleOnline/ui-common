@@ -1,12 +1,12 @@
 {
   "name": "@controleonline/ui-common",
-  "version": "1.2.221",
+  "version": "1.2.222",
   "author": "ControleOnline",
   "description": "ControleOnline Common Quasar UI Component",
   "license": "MIT",
   "main": "src/react/index.js",
   "scripts": {
-    "test": "npm run test:receita-federal && npm run test:supplier-integrations && npm run test:price-intelligence &&npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:thermal-printer && npm run test:device-detail-dependencies && npm run test:device-detail-accents && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push && npm run test:push-token && npm run test:ticket-manager && npm run test:ml-fees && npm run test:notification-preferences && npm run test:pwa-install && npm run test:push-permission && npm run test:device-detail-printing && npm run test:device-detail-contrast && npm run test:device-switch-colors && npm run test:device-picker-field && npm run test:device-detail-identity && npm run test:translate && npm run test:display-camera-scan && npm run test:channel-oauth && npm run test:realtime-firebase && npm run test:websocket-runtime && npm run test:sso-session && npm run test:runtime-diagnostics",
+    "test": "npm run test:receita-federal && npm run test:supplier-integrations && npm run test:price-intelligence &&npm run test:imports-status && npm run test:runtime-language && npm run test:runtime-footer && npm run test:runtime-footer-marquee && npm run test:runtime-footer-platform && npm run test:invoice-presentation && npm run test:system-error-message && npm run test:bottom-navigation-toolbar && npm run test:copy-device-configs && npm run test:print-routing && npm run test:thermal-printer && npm run test:device-detail-dependencies && npm run test:device-detail-accents && npm run test:runtime-zoom && npm run test:cash-register-summary && npm run test:linked-order-payload && npm run test:document-file-content && npm run test:order-products-summary && npm run test:client-portfolio && npm run test:conversation-alert && npm run test:web-push && npm run test:push-token && npm run test:ticket-manager && npm run test:ml-fees && npm run test:notification-preferences && npm run test:pwa-install && npm run test:push-permission && npm run test:device-detail-printing && npm run test:device-detail-contrast && npm run test:device-switch-colors && npm run test:device-picker-field && npm run test:device-detail-identity && npm run test:translate && npm run test:display-camera-scan && npm run test:channel-oauth && npm run test:realtime-firebase && npm run test:websocket-runtime && npm run test:sso-session && npm run test:runtime-diagnostics && npm run test:payment-split",
     "test:supplier-integrations": "node --test src/tests/react/pages/supplierIntegrations.test.mjs",
     "test:price-intelligence": "node --test src/tests/react/pages/priceIntelligenceHelpers.test.mjs",
     "test:runtime-diagnostics": "node --test src/tests/react/utils/runtimeDiagnostics.test.js src/tests/react/utils/retryQueue.test.js",
@@ -49,7 +49,8 @@
     "test:notification-preferences": "node --test src/tests/react/utils/notificationPreferences.test.js src/tests/react/pages/notificationsPageContract.test.mjs",
     "test:pwa-install": "node --test src/tests/react/utils/pwaInstall.test.js src/tests/react/utils/pwaRuntime.test.js",
     "test:device-switch-colors": "node --test src/tests/react/pages/deviceDetailSwitchColors.test.mjs",
-    "test:push-permission": "node --test src/tests/react/utils/pushPermissionFlow.test.js src/tests/react/utils/nativePermissionPrompt.test.js src/tests/react/utils/pwaTexts.test.js src/tests/react/components/devicePushActivation.contract.test.mjs src/tests/react/components/devicePushActivation.build.test.js src/tests/react/components/DevicePushSection.render.test.js"
+    "test:push-permission": "node --test src/tests/react/utils/pushPermissionFlow.test.js src/tests/react/utils/nativePermissionPrompt.test.js src/tests/react/utils/pwaTexts.test.js src/tests/react/components/devicePushActivation.contract.test.mjs src/tests/react/components/devicePushActivation.build.test.js src/tests/react/components/DevicePushSection.render.test.js",
+    "test:payment-split": "node --no-warnings --test src/tests/react/services/paymentSplit.test.mjs"
   },
   "devDependencies": {
     "c8": "^10.1.3",
