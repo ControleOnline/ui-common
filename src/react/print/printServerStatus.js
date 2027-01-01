@@ -30,7 +30,7 @@ export const describePrinterStatus = status => {
   return {connected: true, label: 'Conectada e pronta.'};
 };
 
-// Fallback names; describeRealtimeText translates them (configs/print_server transport* keys).
+// Channel names for diagnostics only; the screen never shows them (see PRINT_SERVER_TEXTS).
 const TRANSPORT_NAMES = {
   'socket+firebase': 'Firebase e WebSocket',
   firebase: 'Firebase',
@@ -58,10 +58,18 @@ export const describeRealtimeStatus = (summary = {}) => {
   return {online, transport, transportLabel: TRANSPORT_NAMES[transport] || ''};
 };
 
-const TRANSPORT_TEXT_KEYS = {
-  'socket+firebase': 'transportFirebaseAndSocket',
-  firebase: 'transportFirebase',
-  socket: 'transportSocket',
+/**
+ * Customer-facing texts of the print server screen (store configs, type print_server). Keys are new
+ * on purpose: the first realtime rows (realtimeOnline/realtimeOffline/transport*) carried the
+ * Firebase/WebSocket wording and may already be persisted as revised, so they are no longer read.
+ * The realtime channel stays out of the screen body (Design/UX, ui-common#402).
+ */
+export const PRINT_SERVER_TEXTS = {
+  title: 'Servidor de impressão',
+  realtimeConnected: 'Conectado: recebendo trabalhos em tempo real.',
+  realtimeDisconnected: 'Sem conexão em tempo real. A fila de impressão é conferida a cada 5 minutos.',
+  noThermalModule: 'Este aparelho não tem o módulo de impressão Bluetooth/USB. Use o app Android.',
+  noPrinters: 'Nenhuma impressora Bluetooth/USB cadastrada com este aparelho como responsável.',
 };
 
 const normalizeKeyText = value =>
@@ -81,26 +89,17 @@ const isUntranslated = (value, key) => {
 };
 
 /**
- * Online/Offline line of the print server screen. `translate(key)` reads store configs, type
- * print_server (global.t); an empty or untranslated answer falls back to the accented pt-BR text.
+ * One text of the print server screen. `translate(key)` reads store configs, type print_server
+ * (global.t); an empty or untranslated answer falls back to the accented pt-BR text above.
  */
-export const describeRealtimeText = (snapshot = {}, translate = () => '') => {
-  const tr = (key, fallback) => {
-    const value = translate(key);
-    return isUntranslated(value, key) ? fallback : value;
-  };
-  if (!snapshot?.online) {
-    return tr(
-      'realtimeOffline',
-      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.',
-    );
-  }
-  const transportKey = TRANSPORT_TEXT_KEYS[snapshot.realtimeTransport];
-  const transport =
-    (transportKey && tr(transportKey, snapshot.realtimeLabel)) ||
-    tr('realtimeGeneric', 'tempo real');
-  return `${tr('realtimeOnline', 'Online: recebendo trabalhos pelo')} ${transport}.`;
+export const printServerText = (key, translate = () => '') => {
+  const value = translate(key);
+  return isUntranslated(value, key) ? PRINT_SERVER_TEXTS[key] || '' : value;
 };
+
+/** Connected/disconnected line of the print server screen, without the technical channel name. */
+export const describeRealtimeText = (snapshot = {}, translate = () => '') =>
+  printServerText(snapshot?.online ? 'realtimeConnected' : 'realtimeDisconnected', translate);
 
 /** Everything the print server screen shows, as plain data (testable without React). */
 export const buildPrintServerSnapshot = ({

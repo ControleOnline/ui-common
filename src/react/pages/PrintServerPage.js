@@ -26,10 +26,11 @@ import {normalizeDeviceId} from '@controleonline/ui-common/src/react/utils/payme
 import {
   buildPrintServerSnapshot,
   describeRealtimeText,
+  printServerText,
 } from '@controleonline/ui-common/src/react/print/printServerStatus';
 
 const STATUS_POLL_MS = 20000;
-const translateRealtime = key => global.t?.t('configs', 'print_server', key);
+const translatePrintServer = key => global.t?.t('configs', 'print_server', key);
 const TEST_TEXT =
   'TESTE DE IMPRESSAO\nAcentuacao: acao, coracao, pao, cafe, ate\nCorte automatico no final.\n';
 
@@ -85,7 +86,7 @@ const PrintServerPage = () => {
         try {
           return [key, await checkThermalPrinterConnection(target)];
         } catch (e) {
-          return [key, {connected: false, error: e?.message || 'Sem conexao.'}];
+          return [key, {connected: false, error: e?.message || 'Sem conexão.'}];
         }
       }),
     );
@@ -136,13 +137,13 @@ const PrintServerPage = () => {
     <SafeAreaView style={styles.container}>
       <StateStore stores={['device', 'device_config', 'people', 'print']} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Servidor de impressao</Text>
+        <Text style={styles.title}>{printServerText('title', translatePrintServer)}</Text>
         <Text style={styles.line}>
-          {describeRealtimeText(snapshot, translateRealtime)}
+          {describeRealtimeText(snapshot, translatePrintServer)}
         </Text>
         {!isThermalPrinterRuntimeSupported ? (
           <Text style={styles.warn}>
-            Este aparelho nao tem o modulo de impressao Bluetooth/USB (use o app Android).
+            {printServerText('noThermalModule', translatePrintServer)}
           </Text>
         ) : null}
         <Text style={styles.line}>{`Fila: ${snapshot.queueLength} trabalho(s) aguardando`}</Text>
@@ -150,7 +151,7 @@ const PrintServerPage = () => {
 
         {snapshot.printers.length === 0 ? (
           <Text style={styles.line}>
-            Nenhuma impressora Bluetooth/USB cadastrada com este aparelho como responsavel.
+            {printServerText('noPrinters', translatePrintServer)}
           </Text>
         ) : null}
 

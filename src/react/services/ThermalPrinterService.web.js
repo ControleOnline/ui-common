@@ -2,7 +2,7 @@ export const isThermalPrinterRuntimeSupported = false;
 
 const unsupported = async () => {
   throw new Error(
-    'Impressora Bluetooth/USB disponivel apenas no app Android. No navegador, envie para a impressora do tablet.',
+    'Impressora Bluetooth/USB disponível apenas no app Android. No navegador, envie para a impressora do tablet.',
   );
 };
 
