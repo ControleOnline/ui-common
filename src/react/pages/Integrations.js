@@ -2,10 +2,12 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Platform,
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -27,6 +29,13 @@ import {
   parseIntegrationCollection,
 } from './integrationsCatalog';
 import { createStyles } from './Integrations.styles';
+import {
+  buildSupplierRequest,
+  filterIntegrationsByCategory,
+  isValidWhatsappNumber,
+  mergeSupplierStatus,
+  parseSupplierRouteParams,
+} from './supplierIntegrations';
 
 const tt = (type, key) => global.t?.t('configs', type, key);
 
@@ -89,7 +98,14 @@ const renderIntegrationIcon = (integration, resolvedStyles, iconColor) => {
   );
 };
 
-export default function IntegrationsPage({navigation}) {
+export default function IntegrationsPage({navigation, route}) {
+  // Supplier mode (ui-providers#14): same hub, only category=supplier items, scoped to one supplier people id.
+  const supplierContext = useMemo(
+    () => parseSupplierRouteParams(route?.params),
+    [route?.params?.category, route?.params?.peopleId, route?.params?.peopleName],
+  );
+  const {isSupplierMode, peopleId: supplierId} = supplierContext;
+
   const peopleStore = useStore('people');
   const themeStore = useStore('theme');
   const {currentCompany} = peopleStore.getters;
@@ -119,6 +135,10 @@ export default function IntegrationsPage({navigation}) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [integrationItems, setIntegrationItems] = useState([]);
+  const [supplierStatus, setSupplierStatus] = useState(null);
+  const [numberModalItem, setNumberModalItem] = useState(null);
+  const [numberDraft, setNumberDraft] = useState('');
+  const [savingSupplier, setSavingSupplier] = useState(false);
 
   const providerId = currentCompany?.id;
 
@@ -127,7 +147,14 @@ export default function IntegrationsPage({navigation}) {
       (integrationItems || []).map(item => [item?.key, item]),
     );
 
-    return INTEGRATION_LIST.map(item => {
+    if (isSupplierMode) {
+      return mergeSupplierStatus(
+        filterIntegrationsByCategory(INTEGRATION_LIST, supplierContext.category),
+        supplierStatus,
+      );
+    }
+
+    return filterIntegrationsByCategory(INTEGRATION_LIST).map(item => {
       const responseItem = responseMap.get(item.key);
 
       return {
@@ -135,11 +162,27 @@ export default function IntegrationsPage({navigation}) {
         connected: isConnectedValue(responseItem?.connected),
       };
     });
-  }, [integrationItems]);
+  }, [integrationItems, isSupplierMode, supplierContext.category, supplierStatus]);
 
   const loadIntegrations = useCallback(async () => {
     if (!providerId) {
       setLoading(false);
+      return;
+    }
+
+    if (isSupplierMode) {
+      try {
+        setSupplierStatus(
+          await api.fetch('/integrations/supplier-automation/status', {
+            params: {provider_id: providerId, supplier_id: supplierId},
+          }),
+        );
+      } catch (error) {
+        showError(formatApiError(error));
+        setSupplierStatus(null);
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -148,14 +191,24 @@ export default function IntegrationsPage({navigation}) {
         params: {provider_id: providerId},
       });
 
-      setIntegrationItems(parseIntegrationCollection(response));
+      // Shopee and Amazon report their own status (one app of the platform, token per company).
+      const channelStatuses = await Promise.all(
+        ['shopee', 'amazon'].map(key =>
+          api
+            .fetch(`/integrations/${key}/status`, {method: 'POST', body: {provider_id: providerId}})
+            .then(item => ({key, connected: item?.connected}))
+            .catch(() => ({key, connected: false})),
+        ),
+      );
+
+      setIntegrationItems([...parseIntegrationCollection(response), ...channelStatuses]);
     } catch (error) {
       showError(formatApiError(error));
       setIntegrationItems([]);
     } finally {
       setLoading(false);
     }
-  }, [providerId, showError]);
+  }, [providerId, showError, isSupplierMode, supplierId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -173,8 +226,43 @@ export default function IntegrationsPage({navigation}) {
     }
   }, [loadIntegrations]);
 
+  const saveSupplierIntegration = useCallback(
+    async (integration, enabled, whatsappNumber) => {
+      const request = buildSupplierRequest({
+        item: integration,
+        enabled,
+        providerId,
+        supplierId,
+        whatsappNumber,
+      });
+      setSavingSupplier(true);
+      try {
+        const response = await api.fetch(request.path, {method: 'POST', body: request.body});
+        setSupplierStatus(response);
+        setNumberModalItem(null);
+      } catch (error) {
+        showError(formatApiError(error));
+      } finally {
+        setSavingSupplier(false);
+      }
+    },
+    [providerId, supplierId, showError],
+  );
+
   const handleOpenIntegration = useCallback(
     integration => {
+      if (isSupplierMode) {
+        if (integration.connected) {
+          saveSupplierIntegration(integration, false);
+        } else if (integration.requiresWhatsappNumber) {
+          setNumberDraft(integration.whatsappNumber || '');
+          setNumberModalItem(integration);
+        } else {
+          saveSupplierIntegration(integration, true);
+        }
+        return;
+      }
+
       if (!integration.route) {
         showInfo(tt('integrations_text', 'unavailable') || 'Essa integracao ainda nao esta disponivel.');
         return;
@@ -184,7 +272,7 @@ export default function IntegrationsPage({navigation}) {
         providerKey: integration.routeParams?.providerKey || integration.key,
       });
     },
-    [navigation, showInfo],
+    [navigation, showInfo, isSupplierMode, saveSupplierIntegration],
   );
 
   if (!providerId) {
@@ -232,9 +320,18 @@ export default function IntegrationsPage({navigation}) {
           />
         }>
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>{tt('integrations_title', 'integrations') || 'Integracoes'}</Text>
+          <Text style={styles.pageTitle}>
+            {isSupplierMode
+              ? tt('integrations_title', 'supplierAutomation') || 'Automatizar fornecedor'
+              : tt('integrations_title', 'integrations') || 'Integracoes'}
+          </Text>
           <Text style={styles.pageSubtitle}>
-            {tt('integrations_text', 'pageSubtitle') ||
+            {isSupplierMode
+              ? `${supplierContext.peopleName ? `${supplierContext.peopleName}: ` : ''}${
+                  tt('integrations_text', 'supplierSubtitle') ||
+                  'Ative uma fonte para coletar os precos deste fornecedor automaticamente. Toque novamente para desativar.'
+                }`
+              : tt('integrations_text', 'pageSubtitle') ||
               'Toque em uma integracao para abrir a configuracao. O status mostra se a empresa ativa ja tem as credenciais necessarias.'}
           </Text>
         </View>
@@ -246,8 +343,8 @@ export default function IntegrationsPage({navigation}) {
               ? (integrationColors.textSuccess || integrationColors.badgeSelectedText)
               : (integrationColors.textWarning || integrationColors.badgeText);
             const statusText = connected
-              ? tt('integrations_status', 'connected') || 'Conectado'
-              : tt('integrations_status', 'pending') || 'Pendente';
+              ? (isSupplierMode ? tt('integrations_status', 'active') || 'Ativo' : tt('integrations_status', 'connected') || 'Conectado')
+              : (isSupplierMode ? tt('integrations_status', 'inactive') || 'Inativo' : tt('integrations_status', 'pending') || 'Pendente');
             const statusBackgroundColor = connected
               ? (integrationColors.badgeSelectedBackground || withOpacity(statusTone, 0.12))
               : (integrationColors.badgeBackground || withOpacity(statusTone, 0.12));
@@ -293,6 +390,38 @@ export default function IntegrationsPage({navigation}) {
           })}
         </View>
       </ScrollView>
+      <Modal
+        visible={Boolean(numberModalItem)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNumberModalItem(null)}>
+        <View style={styles.centerState}>
+          <View style={styles.integrationCard}>
+            <Text style={styles.integrationTitle}>
+              {tt('integrations_title', 'supplierWhatsapp') || 'Numero de WhatsApp do fornecedor'}
+            </Text>
+            <TextInput
+              value={numberDraft}
+              onChangeText={setNumberDraft}
+              keyboardType="phone-pad"
+              placeholder="(11) 99999-9999"
+              style={styles.integrationTitle}
+              autoFocus
+            />
+            <TouchableOpacity
+              disabled={savingSupplier || !isValidWhatsappNumber(numberDraft)}
+              style={styles.integrationStatus}
+              onPress={() => saveSupplierIntegration(numberModalItem, true, numberDraft)}>
+              <Text style={styles.integrationStatusText}>
+                {savingSupplier ? '...' : tt('integrations_status', 'activate') || 'Ativar'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.integrationStatus} onPress={() => setNumberModalItem(null)}>
+              <Text style={styles.integrationStatusText}>{tt('integrations_status', 'cancel') || 'Cancelar'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

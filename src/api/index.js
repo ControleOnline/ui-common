@@ -4,6 +4,7 @@ import axios from 'axios';
 import {env as APP_ENV} from '@env';
 import { resolveAppDomain } from '@controleonline/ui-common/src/utils/appDomain';
 import { resolveApiEntryPoint } from '@controleonline/ui-common/src/utils/apiEntryPoint';
+import {getFreshSessionToken, ssoTenantOverride} from '@controleonline/ui-common/src/utils/ssoSession';
 
 const MIME_TYPE = 'application/ld+json';
 const DOMAIN_QUERY_PARAM_KEYS = new Set(['app-domain', 'appdomain']);
@@ -32,6 +33,13 @@ function stripDomainQueryParams(uri) {
   return `${path}${query ? `?${query}` : ''}${hash}`;
 }
 
+// While currentCompany lives in another tenant (SSO switch, app-community#2331) the calls go to that tenant.
+export const requestAppDomain = configuredDomain =>
+  ssoTenantOverride()?.appDomain || resolveAppDomain(configuredDomain);
+
+export const requestApiBase = configuredBase =>
+  ssoTenantOverride()?.apiBaseUrl || configuredBase;
+
 function encodeBasicAuth(user, password) {
   const credentials = `${String(user || '').trim()}:${String(password || '').trim()}`;
 
@@ -52,7 +60,7 @@ function encodeBasicAuth(user, password) {
 
 function resolveApiRuntimeConfig(config = {}) {
   return {
-    apiBaseUrl: String(config.apiBaseUrl || APP_ENV.API_ENTRYPOINT || '').trim(),
+    apiBaseUrl: String(config.apiBaseUrl || requestApiBase(APP_ENV.API_ENTRYPOINT) || '').trim(),
     domain: String(config.domain || APP_ENV.DOMAIN || '').trim(),
     htaccessUser: String(config.htaccessUser || APP_ENV.HTACCESS_USER || '').trim(),
     htaccessPassword: String(config.htaccessPassword || APP_ENV.HTACCESS_PASSWORD || '').trim(),
@@ -144,7 +152,7 @@ async function requestSmoke(path, options = {}, config = {}) {
     headers.set('Authorization', `Basic ${basicAuth}`);
   }
 
-  const appDomain = resolveAppDomain(runtimeConfig.domain);
+  const appDomain = requestAppDomain(runtimeConfig.domain);
   if (appDomain !== '' && !headers.has('App-Domain')) {
     headers.set('App-Domain', appDomain);
   }
@@ -220,8 +228,8 @@ export const api = {
 
   upload: async function (uri, formData) {
     const token = await this.getToken();
-    const appDomain = resolveAppDomain(APP_ENV.DOMAIN);
-    const apiEntryPoint = resolveApiEntryPoint(APP_ENV.API_ENTRYPOINT);
+    const appDomain = requestAppDomain(APP_ENV.DOMAIN);
+    const apiEntryPoint = resolveApiEntryPoint(requestApiBase(APP_ENV.API_ENTRYPOINT));
     const entryPoint = apiEntryPoint + (apiEntryPoint.endsWith("/") ? "" : "/");
     const url = new URL(uri.startsWith('/') ? uri.substring(1) : uri, entryPoint).href;
     const basicAuth = encodeBasicAuth(APP_ENV.HTACCESS_USER, APP_ENV.HTACCESS_PASSWORD);
@@ -301,7 +309,7 @@ export const api = {
       options.headers.set('Content-Type', MIME_TYPE);
       options.headers.set('Accept', MIME_TYPE);
     }
-    options.headers.set('App-Domain', resolveAppDomain(APP_ENV.DOMAIN));
+    options.headers.set('App-Domain', requestAppDomain(APP_ENV.DOMAIN));
 
     if (options.body && typeof options.body != 'string') {
       options.body = JSON.stringify(options.body);
@@ -316,7 +324,12 @@ export const api = {
     });
   },
   async getToken() {
-    return readStoredSessionToken();
+    // SSO sessions refresh the central token shortly before it expires; legacy sessions return their api_key.
+    try {
+      return (await getFreshSessionToken()) || readStoredSessionToken();
+    } catch {
+      return readStoredSessionToken();
+    }
   },
   serialize(obj, prefix = '') {
     const pairs = [];

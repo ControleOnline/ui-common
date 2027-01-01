@@ -1,66 +1,39 @@
-class Queue {
-  constructor() {
-    this.queue = [];
-    this.isProcessing = false;
-    this.timeout = [];
-    this.onFinish = null;
-  }
-  addToQueue(func) {
-    this.queue.push(func);
-  }
-  executeQueue(func, callback) {
-    this.addToQueue(func);
-    this.initQueue(callback);
-  }
+import {AppState} from 'react-native';
+import {api} from '@controleonline/ui-common/src/api';
+import {Queue} from '@controleonline/ui-common/src/react/utils/retryQueue';
 
-  execute(func, id, wait = 10) {
-    const debounced = function (...args) {
-      clearTimeout(this.timeout[id]);
-      this.timeout[id] = setTimeout(() => {
-        this.addToQueue(() => func(...args));
-      }, wait);
-    };
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-    debounced.cancel = id => {
-      clearTimeout(this.timeout[id]);
-    };
-    return debounced;
-  }
+// Waits for the app to come back to the foreground (and, on web, online).
+const waitUntilActive = () => {
+  const background = AppState.currentState === 'background';
+  if (!background && !isOffline()) return null;
 
-  finalize = () => {
-    if (this.onFinish && typeof this.onFinish == 'function') this.onFinish();
-    this.isProcessing = false;
-    this.onFinish = null;
-  };
-
-  processQueue() {
-    if (this.queue.length === 0) return this.finalize();
-    else this.isProcessing = true;
-
-    if (this.isProcessing === false) return;
-
-    const func = this.queue[0];
-
-    return func()
-      .then(() => {
-        this.queue.shift();
-        return this.processQueue();
-      })
-      .catch(error => {
-        console.log(
-          'Erro ao processar a fila. Nova tentativa em 5 segundos',
-          error,
-        );
-
-        setTimeout(() => {
-          return this.processQueue();
-        }, 10);
+  return new Promise(resolve => {
+    if (background) {
+      const subscription = AppState.addEventListener('change', state => {
+        if (state !== 'active') return;
+        subscription?.remove?.();
+        resolve();
       });
-  }
-  initQueue(callback) {
-    if (typeof callback == 'function') this.onFinish = callback;
-    if (this.isProcessing === true) return;
-    this.processQueue();
-  }
-}
-export const queue = new Queue();
+      return;
+    }
+    window.addEventListener('online', resolve, {once: true});
+  });
+};
+
+const onDrop = (error, attempts) => {
+  api
+    .fetch('/logs/frontend-debug', {
+      method: 'POST',
+      body: {
+        channel: 'runtime-diagnostics',
+        level: 'error',
+        message: 'Queued job dropped',
+        context: {attempts, error: String(error?.message || error).slice(0, 500)},
+      },
+    })
+    .catch(() => {});
+};
+
+export const queue = new Queue({waitUntilActive, onDrop});

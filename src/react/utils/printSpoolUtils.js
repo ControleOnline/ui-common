@@ -3,7 +3,11 @@
  * Kept small so PrintService stays under the 500-line absolute limit.
  */
 
-export const SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED = 10000;
+// Print commands arrive over realtime (Firebase inbox and/or websocket). Polling is never the
+// primary path: only a slow safety recheck runs, online or offline (websocket shutdown).
+export const PRINT_SPOOL_SAFETY_RECHECK_MS = 5 * 60 * 1000;
+/** @deprecated kept for old imports; same slow safety recheck, no 10 s polling. */
+export const SOCKET_PRINT_POLL_INTERVAL_DISCONNECTED = PRINT_SPOOL_SAFETY_RECHECK_MS;
 export const SOCKET_PRINT_POLL_DELAY_CONNECTED = 60000;
 export const SPOOL_ACK_RETRY_DELAY_MS = 10000;
 
@@ -119,7 +123,8 @@ export const claimSpoolForPrint = async (api, spoolId, deviceId) => {
     return SPOOL_CLAIM_CLAIMED;
   } catch (error) {
     const status = Number(error?.status || error?.code || 0);
-    if (status === 409) return SPOOL_CLAIM_TAKEN;
+    // 403 = the printer names another device as its gateway (api-platform-common#206): not ours to print.
+    if (status === 409 || status === 403) return SPOOL_CLAIM_TAKEN;
     if (status === 404 || status === 405) return SPOOL_CLAIM_LEGACY;
     throw error;
   }

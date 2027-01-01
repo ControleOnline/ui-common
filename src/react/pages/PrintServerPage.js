@@ -32,7 +32,7 @@ const TEST_TEXT =
 /**
  * Screen of the tablet that works as print server (app-community#2164): shows the printers plugged
  * into this device, their connection/paper status, the spool queue waiting for them and the
- * WebSocket state. The jobs themselves are printed by PrintService, always mounted in the app.
+ * realtime state (Firebase inbox and/or WebSocket). The jobs themselves are printed by PrintService, always mounted in the app.
  */
 const PrintServerPage = () => {
   const peopleStore = useStore('people');
@@ -121,11 +121,11 @@ const PrintServerPage = () => {
         printers,
         statusByDevice,
         spool,
-        websocketConnected: websocketSummary?.connected === true,
+        realtimeSummary: websocketSummary,
         lastCompletedRequest,
         error,
       }),
-    [error, lastCompletedRequest, printers, spool, statusByDevice, websocketSummary?.connected],
+    [error, lastCompletedRequest, printers, spool, statusByDevice, websocketSummary],
   );
 
   return (
@@ -135,8 +135,8 @@ const PrintServerPage = () => {
         <Text style={styles.title}>Servidor de impressao</Text>
         <Text style={styles.line}>
           {snapshot.online
-            ? 'Online: recebendo trabalhos pelo WebSocket.'
-            : 'Offline: o WebSocket caiu, consultando a fila de tempos em tempos.'}
+            ? `Online: recebendo trabalhos pelo ${snapshot.realtimeLabel || 'tempo real'}.`
+            : 'Offline: sem conexao de tempo real (Firebase/WebSocket); a fila e conferida a cada 5 minutos.'}
         </Text>
         {!isThermalPrinterRuntimeSupported ? (
           <Text style={styles.warn}>

@@ -36,6 +36,10 @@ export const getConfigFields = providerConfig => {
   return providerConfig.fields || [];
 };
 
+/** Adds the keys a field only reads (e.g. an older setting); they are never saved. */
+export const withReadKeys = fields =>
+  fields.concat(fields.flatMap(field => (field.readKeys || []).map(key => ({ key }))));
+
 export const mergeTabValues = (fields, source, current = {}) => {
   const sourceMap = Array.isArray(source)
     ? source.reduce((acc, item) => {

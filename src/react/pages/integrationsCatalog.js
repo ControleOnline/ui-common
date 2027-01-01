@@ -1,4 +1,10 @@
 import {getOrderChannelLogo} from '@assets/ppc/channels';
+import {SUPPLIER_INTEGRATION_LIST} from './supplierIntegrations';
+import {
+  LEGACY_DFE_SYNC_KEY,
+  resolveDfeAcknowledge,
+  resolveDfeDownload,
+} from './fiscalDfeSettings';
 
 const buildLogo = app => {
   try {
@@ -40,6 +46,26 @@ export const INTEGRATION_LIST = [
     icon: 'shopping-bag',
   },
   {
+    key: 'shopee',
+    label: 'Shopee',
+    route: 'MarketplaceIntegrationPage',
+    routeParams: {
+      providerKey: 'shopee',
+    },
+    accent: '#EE4D2D',
+    icon: 'shopping-bag',
+  },
+  {
+    key: 'amazon',
+    label: 'Amazon',
+    route: 'MarketplaceIntegrationPage',
+    routeParams: {
+      providerKey: 'amazon',
+    },
+    accent: '#FF9900',
+    icon: 'package',
+  },
+  {
     key: 'linkedin',
     label: 'LinkedIn',
     route: 'MarketplaceIntegrationPage',
@@ -55,6 +81,13 @@ export const INTEGRATION_LIST = [
     route: 'UberIntegrationPage',
     accent: '#111827',
     icon: 'truck',
+  },
+  {
+    key: 'price-intelligence',
+    label: 'Inteligência de preços',
+    route: 'PriceIntelligencePage',
+    accent: '#16A34A',
+    icon: 'trending-up',
   },
   {
     key: 'asaas',
@@ -213,6 +246,8 @@ export const INTEGRATION_LIST = [
     accent: '#1DB954',
     icon: 'music',
   },
+  // Price sources of a supplier (ui-providers#14): only listed with category=supplier.
+  ...SUPPLIER_INTEGRATION_LIST,
 ];
 
 export const INTEGRATION_CONFIGS = {
@@ -367,6 +402,27 @@ export const INTEGRATION_CONFIGS = {
             key: 'receita-federal-nfe-next-number',
             label: 'Próximo número da NF-e',
             placeholder: 'Ex.: 1501',
+          },
+          {
+            key: 'fiscal-dfe-auto-download',
+            label: 'Baixar NF-e de compra automaticamente',
+            type: 'select',
+            options: [
+              { value: '1', label: 'Ligado' },
+              { value: '0', label: 'Desligado' },
+            ],
+            resolveValue: resolveDfeDownload,
+            readKeys: [LEGACY_DFE_SYNC_KEY],
+          },
+          {
+            key: 'fiscal-dfe-auto-acknowledge',
+            label: 'Ciência da operação automática',
+            type: 'select',
+            options: [
+              { value: '1', label: 'Sim' },
+              { value: '0', label: 'Não' },
+            ],
+            resolveValue: resolveDfeAcknowledge,
           },
         ],
       },

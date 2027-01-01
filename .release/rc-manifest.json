@@ -1,28 +1,27 @@
 {
-  "version": "1.2.215",
+  "version": "1.2.200",
   "rc": 1,
-  "branch": "rc/1.2.215-rc.1",
-  "baseMaster": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0",
-  "baseStaging": "2e2726d9ce3f0cc130cb47e710e22ec6d7498e5c",
+  "branch": "rc/1.2.200-rc.1",
+  "baseMaster": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
+  "baseStaging": "b4bb64816fa49df4860942e3a0b4b915513f0534",
+  "sourceSnapshot": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
   "tasks": [
-    385
+    334
   ],
   "coveredIssues": [
-    "ControleOnline/ui-common#385"
+    334
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "de71aa4d1e24b8a820b775e53ec6c0d92a87d6e0"
+    "ControleOnline/ui-common": "e8db4745ff261a48a1d8776134c0f7a99e7908f6"
   },
+  "policy": "Bloco 8 Jagun\u00e7os (ordem do Luiz 26/12 18:22): master atual + task #334 (cherry-pick do dev)",
+  "force_deploy": true,
   "sources": {
-    "pr-392": [
-      "3430667e17d58c7eb3f942832fa3236b16cddd79"
+    "task-334": [
+      "e0633ef (PR #336)"
     ]
   },
-  "validation": "origin/staging 2e2726d (RC 1.2.214-rc.1 #383, preservado) + cherry-pick -x de 3430667 (PR #392, correcao da recusa do QA: texto de ajuda do Permitir reconferir abaixo do proprio switch). Recurso #385 ja em master/staging pela RC 1.2.210. DeviceLabelPrintSection.js blob-identico ao npm 1.2.213 aceito por QA/Security/Design-UX. Versao 1.2.215 (1.2.212-1.2.214 ja publicadas). App staging fixa 1.2.213 (dev-published, = 1.2.212 + so este fix).",
-  "force_deploy": true,
-  "preservedTasks": [
-    383
-  ]
+  "validation": "master 1.2.198 + cherry-pick -x do commit do PR #336 (npm test verde no PR #336). Versao 1.2.200 (dev publicou 1.2.199)."
 }

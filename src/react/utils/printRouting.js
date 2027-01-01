@@ -99,10 +99,3 @@ export const toBackgroundRuntimePrinter = ({
   const normalizedHost = String(host || '').trim();
   return normalizedHost ? {deviceId: id, host: normalizedHost, port} : null;
 };
-
-// Firebase wake-up for printing (ui-common#361, app-community#2339): the device that prints through the
-// background service registers its FCM token in the "print" slot, so a new spool wakes it with the app closed.
-export const PRINT_WAKE_APP_KEY = 'print';
-
-export const shouldRegisterPrintWake = ({platform, module, printEnabled} = {}) =>
-  platform === 'android' && Boolean(module?.printWake) && Boolean(printEnabled);
