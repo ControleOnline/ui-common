@@ -20,7 +20,7 @@ const requireModule = () => {
   const nativeModule = getNativeModule();
   if (Platform.OS !== 'android' || !nativeModule) {
     throw new Error(
-      'Impressora Bluetooth/USB disponivel apenas no app Android com o modulo de impressao.',
+      'Impressora Bluetooth/USB disponível apenas no app Android com o módulo de impressão.',
     );
   }
   return nativeModule;
