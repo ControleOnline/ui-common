@@ -7,6 +7,7 @@ import {
   isHigherPriorityRuntime,
 } from '@controleonline/ui-common/src/react/utils/websocketLeaderStore';
 import {createSocketConnection} from '@controleonline/ui-common/src/react/utils/websocketSocketConnection';
+import {createRuntimeStateSnapshot} from '@controleonline/ui-common/src/react/utils/websocketRuntimeState';
 
 /*
  * @agents One realtime runtime per browser: the tabs elect a leader over BroadcastChannel + a
@@ -15,7 +16,7 @@ import {createSocketConnection} from '@controleonline/ui-common/src/react/utils/
  * Firebase-only mode: with an empty socketUrl the runtime still elects a leader and runs the
  * Firebase inbox; no socket is opened and nothing reconnects. The Firebase state goes to the
  * summary through pipeline.setFirebaseConnected (summary.connected = socket || Firebase).
- * Leader bookkeeping lives in websocketLeaderStore.js. Covered by websocketSharedRuntime.test.mjs.
+ * Leader bookkeeping lives in websocketLeaderStore.js, the state snapshot in websocketRuntimeState.js. Covered by websocketSharedRuntime.test.mjs.
  */
 
 export {compareRuntimePriority, isHigherPriorityRuntime};
@@ -54,7 +55,6 @@ export const createWebsocketSharedRuntime = ({
   let monitorTimer = null;
   let manualClose = false;
   let destroyed = false;
-  let socketStateSnapshot = pipeline?.getConnectionState?.() || null;
 
   const leaderStore = createLeaderRecordStore({
     storageKey: `${channelName}:leader`,
@@ -101,13 +101,13 @@ export const createWebsocketSharedRuntime = ({
   };
 
   const broadcastState = () => {
-    if (!channel || !socketStateSnapshot) {
+    if (!channel || !runtimeState.get()) {
       return;
     }
 
     broadcast({
       type: 'socket-state',
-      state: socketStateSnapshot,
+      state: runtimeState.get(),
       instanceId,
       startedAt,
     });
@@ -127,36 +127,7 @@ export const createWebsocketSharedRuntime = ({
     });
   };
 
-  const updateSocketState = state => {
-    socketStateSnapshot = pipeline?.updateConnectionState?.(state) || state;
-    return socketStateSnapshot;
-  };
-
-  // Full connection state; the last-event counters carry over unless the caller overrides them.
-  const fullSocketState = ({status, attempts, error = null, code = null, reason = ''}) => ({
-    connected: false,
-    identified: false,
-    status,
-    attempts,
-    updatedAt: new Date().toISOString(),
-    device: normalizeText(getDeviceId()) || null,
-    error,
-    code,
-    reason,
-    lastEventAt: socketStateSnapshot?.lastEventAt || null,
-    lastEventCount: socketStateSnapshot?.lastEventCount || 0,
-    lastStores: socketStateSnapshot?.lastStores || [],
-    lastCompanies: socketStateSnapshot?.lastCompanies || [],
-  });
-
-  const reportState = (fields, {partial = false} = {}) => {
-    updateSocketState(
-      partial
-        ? {connected: false, identified: false, ...fields, updatedAt: new Date().toISOString()}
-        : fullSocketState(fields),
-    );
-    broadcastState();
-  };
+  const runtimeState = createRuntimeStateSnapshot({pipeline, getDeviceId, onChange: () => broadcastState()});
 
   const deduper = createMessageDeduper({now});
   let realtime = null;
@@ -195,20 +166,13 @@ export const createWebsocketSharedRuntime = ({
     isDestroyed: () => destroyed,
     isManualClose: () => manualClose,
     onPayload: handlePayload,
-    reportState,
+    reportState: runtimeState.report,
   });
 
   const handleRealtimeState = connected => {
-    if (destroyed || manualClose) {
-      return;
+    if (!destroyed && !manualClose) {
+      runtimeState.setFirebaseConnected(connected);
     }
-
-    if (typeof pipeline?.setFirebaseConnected === 'function') {
-      socketStateSnapshot = pipeline.setFirebaseConnected(connected);
-    } else {
-      socketStateSnapshot = {...(socketStateSnapshot || {}), firebaseConnected: Boolean(connected)};
-    }
-    broadcastState();
   };
 
   realtime =
@@ -238,13 +202,7 @@ export const createWebsocketSharedRuntime = ({
     connection.stop();
 
     // Not broadcast: the release message below tells the other tabs to take over.
-    updateSocketState({
-      ...fullSocketState({status: 'idle', attempts: 0, reason}),
-      lastEventAt: null,
-      lastEventCount: 0,
-      lastStores: [],
-      lastCompanies: [],
-    });
+    runtimeState.resetIdle(reason);
 
     if (broadcastRelease) {
       broadcast({
@@ -270,7 +228,7 @@ export const createWebsocketSharedRuntime = ({
 
     leader.remember({...selfCandidate, lastSeenAt: now()});
 
-    reportState(
+    runtimeState.report(
       socketUrl
         ? {status: 'connecting', attempts: connection.attempts(), reason}
         : {status: 'idle', attempts: 0, reason: 'socket disabled'},
@@ -422,14 +380,14 @@ export const createWebsocketSharedRuntime = ({
 
     if (message.type === 'socket-state') {
       // The leader sends its pipeline state, which has no `type` of its own.
-      socketStateSnapshot = pipeline?.processPayload?.(
+      runtimeState.set(pipeline?.processPayload?.(
         message.state ? {...message.state, type: 'socket-state'} : message,
-      );
+      ));
       return;
     }
 
     if (message.type === 'socket-payload') {
-      socketStateSnapshot = pipeline?.processPayload?.(message.payload);
+      runtimeState.set(pipeline?.processPayload?.(message.payload));
     }
   };
 
