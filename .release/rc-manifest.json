@@ -1,27 +1,32 @@
 {
-  "version": "1.2.200",
+  "version": "1.2.227",
   "rc": 1,
-  "branch": "rc/1.2.200-rc.1",
-  "baseMaster": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
-  "baseStaging": "b4bb64816fa49df4860942e3a0b4b915513f0534",
-  "sourceSnapshot": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
+  "branch": "rc/1.2.227-rc.1",
+  "baseTag": "v1.2.221",
+  "baseCommit": "4fd3ceacf5b02cf0bacc5c86a12da58ffc335358",
+  "purpose": "app-community pin build",
   "tasks": [
-    334
+    402
   ],
   "coveredIssues": [
-    334
+    "ControleOnline/ui-common#402"
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-common": "e8db4745ff261a48a1d8776134c0f7a99e7908f6"
+    "ControleOnline/ui-common": "4fd3ceacf5b02cf0bacc5c86a12da58ffc335358"
   },
-  "policy": "Bloco 8 Jagun\u00e7os (ordem do Luiz 26/12 18:22): master atual + task #334 (cherry-pick do dev)",
-  "force_deploy": true,
   "sources": {
-    "task-334": [
-      "e0633ef (PR #336)"
+    "pr-417": [
+      "fdac1c3736fbf2619ee2b5d4ec6546a4a64cbf50"
+    ],
+    "pr-418": [
+      "68adc6172f3ba852133cd53ea963bfe8ab351da9"
+    ],
+    "pr-419": [
+      "8f51d7ce58fb687fa7a194a6c687673671e3f95d"
     ]
   },
-  "validation": "master 1.2.198 + cherry-pick -x do commit do PR #336 (npm test verde no PR #336). Versao 1.2.200 (dev publicou 1.2.199)."
+  "validation": "Build do pin do app: v1.2.221 (pin atual de app staging/master, publicado do dev; ja contem f1791c0/PR #403 da #402) + cherry-pick -x dos commits de correcao da #402. Todos os arquivos da #402 blob-identicos a 8f51d7c (aceito QA/Security/Design-UX). Igual a 1.2.225 menos ui-common#406 (Getnet split, sem gates). A RC do modulo para staging/master e rc/1.2.226-rc.1 (base master), que nao serve de pin porque o app ja roda codigo do dev em 1.2.221.",
+  "force_deploy": true
 }
