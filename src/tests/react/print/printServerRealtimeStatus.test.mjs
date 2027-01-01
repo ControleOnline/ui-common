@@ -6,6 +6,8 @@ import {
   buildPrintServerSnapshot,
   describeRealtimeStatus,
   describeRealtimeText,
+  PRINT_SERVER_TEXTS,
+  printServerText,
 } from '../../../react/print/printServerStatus.js';
 import {
   PRINT_SPOOL_SAFETY_RECHECK_MS,
@@ -39,30 +41,37 @@ describe('print server realtime status', () => {
     assert.equal(buildPrintServerSnapshot({}).online, false);
   });
 
-  it('writes the Online/Offline line through translation, with accented pt-BR fallbacks', () => {
+  it('writes the connection line through translation, with accented pt-BR fallbacks and no channel name', () => {
     const firebase = buildPrintServerSnapshot({
       realtimeSummary: {connected: true, firebaseConnected: true, transport: 'firebase'},
     });
+    const both = buildPrintServerSnapshot({realtimeSummary: {socketConnected: true, firebaseConnected: true}});
+    const offline = buildPrintServerSnapshot({});
     assert.equal(firebase.realtimeTransport, 'firebase');
-    assert.equal(describeRealtimeText(firebase), 'Online: recebendo trabalhos pelo Firebase.');
+    assert.equal(describeRealtimeText(firebase), 'Conectado: recebendo trabalhos em tempo real.');
+    assert.equal(describeRealtimeText(both), 'Conectado: recebendo trabalhos em tempo real.');
     assert.equal(
-      describeRealtimeText(buildPrintServerSnapshot({realtimeSummary: {socketConnected: true, firebaseConnected: true}})),
-      'Online: recebendo trabalhos pelo Firebase e WebSocket.',
-    );
-    assert.equal(
-      describeRealtimeText(buildPrintServerSnapshot({})),
-      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.',
+      describeRealtimeText(offline),
+      'Sem conexão em tempo real. A fila de impressão é conferida a cada 5 minutos.',
     );
 
-    const rows = {realtimeOnline: 'Online via', transportFirebase: 'Firebase RTDB', realtimeOffline: 'Sem tempo real'};
+    const rows = {realtimeConnected: 'Conectado agora', realtimeDisconnected: 'Sem tempo real'};
     const asked = [];
     const translate = key => {
       asked.push(key);
       return rows[key];
     };
-    assert.equal(describeRealtimeText(firebase, translate), 'Online via Firebase RTDB.');
-    assert.equal(describeRealtimeText(buildPrintServerSnapshot({}), translate), 'Sem tempo real');
-    assert.deepEqual(asked, ['transportFirebase', 'realtimeOnline', 'realtimeOffline']);
+    assert.equal(describeRealtimeText(firebase, translate), 'Conectado agora');
+    assert.equal(describeRealtimeText(offline, translate), 'Sem tempo real');
+    assert.deepEqual(asked, ['realtimeConnected', 'realtimeDisconnected']);
+  });
+
+  it('keeps engineering terms and unaccented words out of every screen text', () => {
+    Object.entries(PRINT_SERVER_TEXTS).forEach(([key, text]) => {
+      assert.equal(/firebase|websocket|socket/i.test(text), false, `${key}: ${text}`);
+      assert.equal(/\b(impressao|nao|modulo|responsavel|conexao)\b/i.test(text), false, `${key}: ${text}`);
+    });
+    assert.equal(PRINT_SERVER_TEXTS.title, 'Servidor de impressão');
   });
 
   it('treats the untranslated key that global.t.t returns for a missing row as missing', () => {
@@ -72,32 +81,36 @@ describe('print server realtime status', () => {
     const firebase = buildPrintServerSnapshot({
       realtimeSummary: {connected: true, firebaseConnected: true, transport: 'firebase'},
     });
-    const offlineText =
-      'Offline: sem conexão de tempo real (Firebase/WebSocket); a fila é conferida a cada 5 minutos.';
 
-    assert.equal(realLike({})('realtimeOffline'), 'Realtime Offline');
-    assert.equal(describeRealtimeText(offline, realLike({})), offlineText);
-    assert.equal(describeRealtimeText(firebase, realLike({})), 'Online: recebendo trabalhos pelo Firebase.');
+    assert.equal(realLike({})('realtimeDisconnected'), 'Realtime Disconnected');
+    assert.equal(describeRealtimeText(offline, realLike({})), PRINT_SERVER_TEXTS.realtimeDisconnected);
+    assert.equal(describeRealtimeText(firebase, realLike({})), PRINT_SERVER_TEXTS.realtimeConnected);
+    assert.equal(printServerText('noPrinters', realLike({})), PRINT_SERVER_TEXTS.noPrinters);
 
     // Rows persisted from the missing key (backend Title Case) or holding the raw key.
     const persisted = realLike({
-      realtimeOffline: 'Realtime Offline',
-      realtimeOnline: 'Realtime Online',
-      transportFirebase: 'transportFirebase',
+      realtimeDisconnected: 'Realtime Disconnected',
+      realtimeConnected: 'realtimeConnected',
+      title: 'Title',
     });
-    assert.equal(describeRealtimeText(offline, persisted), offlineText);
-    assert.equal(describeRealtimeText(firebase, persisted), 'Online: recebendo trabalhos pelo Firebase.');
+    assert.equal(describeRealtimeText(offline, persisted), PRINT_SERVER_TEXTS.realtimeDisconnected);
+    assert.equal(describeRealtimeText(firebase, persisted), PRINT_SERVER_TEXTS.realtimeConnected);
+    assert.equal(printServerText('title', persisted), 'Servidor de impressão');
 
     // A real translation row still wins.
-    const translated = realLike({realtimeOffline: 'Sem conexão em tempo real.'});
-    assert.equal(describeRealtimeText(offline, translated), 'Sem conexão em tempo real.');
+    const translated = realLike({realtimeDisconnected: 'Offline agora.', title: 'Print server'});
+    assert.equal(describeRealtimeText(offline, translated), 'Offline agora.');
+    assert.equal(printServerText('title', translated), 'Print server');
   });
 
-  it('the print server page reads the realtime line from describeRealtimeText (configs/print_server)', () => {
+  it('the print server page reads its texts from configs/print_server', () => {
     const page = source('pages/PrintServerPage.js');
     assert.match(page, /global\.t\?\.t\('configs', 'print_server', key\)/);
-    assert.match(page, /describeRealtimeText\(snapshot, translateRealtime\)/);
-    assert.equal(page.includes('sem conexao'), false);
+    assert.match(page, /describeRealtimeText\(snapshot, translatePrintServer\)/);
+    ['title', 'noThermalModule', 'noPrinters'].forEach(key => {
+      assert.ok(page.includes(`printServerText('${key}', translatePrintServer)`), key);
+    });
+    assert.equal(/\b(impressao|nao|modulo|responsavel|conexao)\b/i.test(page.replace(/TEST_TEXT =[^;]+;/, '')), false);
   });
 
   it('only rechecks the spool every 5 minutes, connected or not', () => {
