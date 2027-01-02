@@ -130,3 +130,94 @@ test('disabled, 404, no config or failure stay on the websocket', async () => {
   assert.equal(listener.isActive(), false);
   assert.equal(state.timers.length, 1);
 });
+
+// WebSocket shutdown: Firebase is the primary path, so its state drives online/offline.
+const connectedHarness = ({withInfo = true} = {}) => {
+  const base = harness();
+  const states = [];
+  const info = [];
+  const {state} = base;
+  const sdk = {
+    getApps: () => state.apps,
+    initializeApp: (config, name) => {
+      const app = {config, name};
+      state.apps.push(app);
+      return app;
+    },
+    getAuth: app => app,
+    signInWithCustomToken: async (auth, token) => state.tokens.push(token),
+    getDatabase: () => ({}),
+    ref: (db, path) => path,
+    onChildAdded: (path, next, cancel) => {
+      state.handlers.push({path, next, cancel});
+      return () => {
+        state.unsubscribed += 1;
+      };
+    },
+    remove: async () => {},
+  };
+  if (withInfo) {
+    sdk.onValue = (path, next) => {
+      info.push({path, next});
+      return () => {
+        state.infoUnsubscribed = (state.infoUnsubscribed || 0) + 1;
+      };
+    };
+  }
+  const listener = createRealtimeFirebaseListener({
+    config: {apiKey: 'k'},
+    getDeviceId: () => 'device-1',
+    fetchSession: async () => {
+      state.fetches += 1;
+      if (state.fetchError) throw state.fetchError;
+      return {enabled: true, databaseUrl: 'https://db.example', path: 'inbox', customToken: 't'};
+    },
+    loadSdk: async () => sdk,
+    onPayload: () => true,
+    onStateChange: connected => states.push(connected),
+    setTimeoutImpl: (fn, ms) => state.timers.push({fn, ms}),
+    clearTimeoutImpl: () => {},
+  });
+  return {listener, state, states, info};
+};
+
+test('reports connected only while subscribed and the database link is up', async () => {
+  const {listener, state, states, info} = connectedHarness();
+  await listener.start();
+  assert.equal(info[0].path, '.info/connected');
+  assert.equal(listener.isConnected(), false);
+  assert.deepEqual(states, []);
+  info[0].next({val: () => true});
+  assert.equal(listener.isConnected(), true);
+  info[0].next({val: () => false});
+  info[0].next({val: () => true});
+  assert.deepEqual(states, [true, false, true]);
+  listener.stop();
+  assert.deepEqual(states, [true, false, true, false]);
+  assert.equal(state.infoUnsubscribed, 1);
+});
+
+test('without onValue a subscribed inbox counts as connected', async () => {
+  const {listener, states} = connectedHarness({withInfo: false});
+  await listener.start();
+  assert.deepEqual(states, [true]);
+  listener.stop();
+  assert.deepEqual(states, [true, false]);
+});
+
+test('retries a failed first sign-in with backoff instead of waiting 5 minutes', async () => {
+  const {listener, state} = connectedHarness();
+  state.fetchError = new Error('network');
+  await listener.start();
+  await state.timers[0].fn();
+  await state.timers[1].fn();
+  assert.deepEqual(state.timers.map(timer => timer.ms), [15000, 30000, 60000]);
+  state.fetchError = null;
+  await state.timers[2].fn();
+  assert.equal(listener.isActive(), true);
+  assert.equal(state.timers[3].ms, 50 * 60 * 1000);
+  // Listener cancelled by the database: sign in again soon.
+  state.handlers[0].cancel();
+  assert.equal(listener.isActive(), false);
+  assert.equal(state.timers[4].ms, 15000);
+});

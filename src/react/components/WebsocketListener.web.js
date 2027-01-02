@@ -62,9 +62,11 @@ export const WebsocketListener = () => {
   };
 
   useEffect(() => {
+    // Firebase is the primary realtime path; the websocket is optional (empty env.SOCKET = off).
     const socketUrl = String(env.SOCKET || '').trim();
+    const firebaseConfig = resolveFirebaseMessagingConfig(env);
 
-    if (!device?.id || !socketUrl) {
+    if (!device?.id || (!socketUrl && !firebaseConfig)) {
       runtimeRef.current?.stop?.();
       runtimeRef.current = null;
       pipelineRef.current = null;
@@ -85,14 +87,17 @@ export const WebsocketListener = () => {
       socketUrl,
       getDeviceId: () => contextRef.current.deviceId,
       pipeline,
-      createRealtimeListener: onPayload =>
-        createRealtimeFirebaseListener({
-          config: resolveFirebaseMessagingConfig(env),
-          getDeviceId: () => contextRef.current.deviceId,
-          fetchSession: deviceId =>
-            api.fetch('realtime/firebase', {params: {device: deviceId}}),
-          onPayload,
-        }),
+      createRealtimeListener: firebaseConfig
+        ? (onPayload, {onStateChange} = {}) =>
+            createRealtimeFirebaseListener({
+              config: firebaseConfig,
+              getDeviceId: () => contextRef.current.deviceId,
+              fetchSession: deviceId =>
+                api.fetch('realtime/firebase', {params: {device: deviceId}}),
+              onPayload,
+              onStateChange,
+            })
+        : null,
     });
 
     runtimeRef.current = runtime;

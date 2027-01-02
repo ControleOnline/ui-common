@@ -1,9 +1,11 @@
 /*
  * @agents Realtime over Firebase Realtime Database (ui-common#383, api-platform-integration#659).
- * Runs beside the websocket during the migration: GET /realtime/firebase answers a custom token and
- * the inbox path of the device; each child is {payload: <exact websocket text>}, handled like a
- * websocket message and then removed (the only write the database rules allow).
- * Any failure means "websocket only": nothing is thrown or shown.
+ * Primary realtime path (the websocket server is being switched off; it runs alone when env.SOCKET is
+ * empty): GET /realtime/firebase answers a custom token and the inbox path of the device; each child
+ * is {payload: <exact websocket text>}, handled like a websocket message and then removed (the only
+ * write the database rules allow). onStateChange(connected) reports whether the inbox is subscribed
+ * and the database link is up (`.info/connected`), so screens can show online/offline from Firebase.
+ * Failures are never thrown: the listener retries with backoff (15s doubling up to 5 min).
  * Covered by src/tests/react/utils/realtimeFirebase.test.js.
  */
 
@@ -16,6 +18,7 @@ const DEDUPE_MAX_ENTRIES = 1000;
 // The custom token lives 1h: sign in again before that.
 const REFRESH_MS = 50 * 60 * 1000;
 const RETRY_MS = 5 * 60 * 1000;
+const RETRY_BASE_MS = 15 * 1000;
 
 const normalizeText = value => String(value ?? '').trim();
 
@@ -95,21 +98,49 @@ const createRealtimeFirebaseListener = ({
   clearTimeoutImpl = clearTimeout,
   refreshMs = REFRESH_MS,
   retryMs = RETRY_MS,
+  retryBaseMs = RETRY_BASE_MS,
+  // (connected: boolean) => void, called on every change of isConnected().
+  onStateChange = null,
 } = {}) => {
   let generation = 0;
   let timer = null;
   let unsubscribe = null;
+  let unsubscribeInfo = null;
+  let linkUp = false;
   let listeningTo = '';
+  let failures = 0;
+  let lastReported = false;
+
+  const nextRetryMs = () => Math.min(retryMs, retryBaseMs * 2 ** Math.max(failures - 1, 0));
+
+  const isConnected = () => Boolean(unsubscribe) && linkUp;
+
+  const reportState = () => {
+    const connected = isConnected();
+    if (connected === lastReported) return;
+    lastReported = connected;
+    try {
+      onStateChange?.(connected);
+    } catch {
+      // A broken observer must not stop the listener.
+    }
+  };
 
   const detach = () => {
     const stopListening = unsubscribe;
+    const stopInfo = unsubscribeInfo;
     unsubscribe = null;
+    unsubscribeInfo = null;
+    linkUp = false;
     listeningTo = '';
-    try {
-      stopListening?.();
-    } catch {
-      // websocket only
+    for (const stop of [stopListening, stopInfo]) {
+      try {
+        stop?.();
+      } catch {
+        // already detached
+      }
     }
+    reportState();
   };
 
   const schedule = (current, delayMs) => {
@@ -142,7 +173,8 @@ const createRealtimeFirebaseListener = ({
       const target = `${session.databaseUrl}/${session.path}`;
       if (target !== listeningTo) {
         detach();
-        const inbox = sdk.ref(sdk.getDatabase(app, session.databaseUrl), session.path);
+        const database = sdk.getDatabase(app, session.databaseUrl);
+        const inbox = sdk.ref(database, session.path);
         listeningTo = target;
         unsubscribe = sdk.onChildAdded(
           inbox,
@@ -157,27 +189,42 @@ const createRealtimeFirebaseListener = ({
             }
           },
           () => {
-            // Listener cancelled by the database (session lost): try again later.
+            // Listener cancelled by the database (session lost): sign in again soon.
             if (isStale()) return;
             detach();
-            schedule(current, retryMs);
+            failures += 1;
+            schedule(current, nextRetryMs());
           },
         );
+        // Without onValue (old SDK/fakes) a subscribed inbox counts as connected.
+        linkUp = typeof sdk.onValue !== 'function';
+        if (!linkUp) {
+          unsubscribeInfo = sdk.onValue(sdk.ref(database, '.info/connected'), snapshot => {
+            if (isStale()) return;
+            linkUp = snapshot?.val?.() === true;
+            reportState();
+          });
+        }
+        reportState();
       }
+      failures = 0;
       schedule(current, refreshMs);
     } catch (error) {
       if (isStale()) return;
-      // 404: unknown device. Anything else may be transient; the websocket keeps working meanwhile.
+      // 404: unknown device.
       if (Number(error?.status || error?.code) === 404) {
         detach();
         return;
       }
-      schedule(current, retryMs);
+      // Transient: keep the current listener (if any) and retry; without one retry sooner, with backoff.
+      failures += 1;
+      schedule(current, unsubscribe ? retryMs : nextRetryMs());
     }
   };
 
   const stop = () => {
     generation += 1;
+    failures = 0;
     clearTimeoutImpl(timer);
     timer = null;
     detach();
@@ -191,6 +238,7 @@ const createRealtimeFirebaseListener = ({
     },
     stop,
     isActive: () => Boolean(unsubscribe),
+    isConnected,
   };
 };
 
